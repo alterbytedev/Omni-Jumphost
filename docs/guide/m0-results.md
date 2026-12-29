@@ -1,20 +1,46 @@
 # Results of M0
 
-Step 1 of 7 is done: SSH, with a test server in a container. No real device was used yet.
+Steps 1 and 2 of 7 are done: SSH, and old devices, with test servers in containers. No real device was used yet.
 
 Different from the M0 prompt: Rama chose on 29 December 2026 to build M0 on the Alterbyte kit. So there is a sign-in and the
-database of the kit. The hosts still come from `.env`, and M0 adds no table.
+database of the kit, and its sidebar shows the hosts. They still come from `.env`, and M0 adds no table.
 
 ## The eight questions
 
 ### 1. Do older switches and routers connect over SSH?
 
-Open. Step 2.
+- **Answer:** yes for the old algorithms that we could test. Open for real devices, until Rama tried them.
+- **Evidence:** `node test/ssh.mjs` and `npm test`:
+
+  | The server only has | What happens |
+  | --- | --- |
+  | group1-sha1, ssh-rsa of 1024 bits, 3des-cbc, hmac-sha1 | Opens, with a warning that names the old algorithms |
+  | A DSA host key (ssh-dss) | Opens, with the same warning. guacd cannot do this |
+  | The first one again, without permission for old algorithms | "No common key exchange. The host only has: diffie-hellman-group1-sha1. That is old and less safe. An admin can allow old algorithms for this host." |
+  | Key exchange sntrup761 | "No common key exchange. The host only has: sntrup761x25519-sha512@openssh.com." |
+  | MAC umac-64 | "No common MAC. The host only has: umac-64@openssh.com." |
+  | A closed port | "Port 2299 of this host is closed." |
+  | Another host key than last time | Refused before the password is sent, with the old and the new fingerprint |
+
+  When several parts do not fit, the message names the first one, because the handshake stops there.
+- **Tested on:** container only (OpenSSH 9.2 and 10.0, and the server of `ssh2`)
+- **What it means for the PRD:** SSH does not go through guacd, see [Which engine for which protocol](#which-engine-for-which-protocol).
+  Keep "allow old algorithms" as a choice for each host.
+
+Old algorithms that our SSH engine supports, from `services/gateway/src/algorithms.ts`: key exchange group-exchange-sha1, group14-sha1 and
+group1-sha1; host keys ssh-rsa and ssh-dss; ciphers aes256-cbc, aes192-cbc, aes128-cbc and 3des-cbc; MACs hmac-sha1-96, hmac-md5, hmac-md5-96 and
+hmac-ripemd160. "Old" means that OpenSSH does not offer it by itself any more. So hmac-sha1 is always on. A group
+exchange with less than 2048 bits is refused, also when old algorithms are allowed.
+
+The prompt also asks for the old algorithms of the guacd 1.6.0 image (libssh2 1.11.1): the same three key exchanges; host key ssh-rsa but **not ssh-dss**;
+ciphers aes256-cbc, rijndael-cbc, aes192-cbc, aes128-cbc, blowfish-cbc, arcfour128, arcfour, cast128-cbc and 3des-cbc; MACs hmac-sha1, hmac-sha1-96, hmac-md5,
+hmac-md5-96 and hmac-ripemd160. Found by letting guacd connect to a server that only writes down the list guacd offers in the first
+message of the handshake.
 
 ### 2. Can guacamole-lite work with an opaque ticket, or is a small relay of our own simpler?
 
 - **Answer:** yes, it can, but our own relay is simpler and safer. Advice: our own relay.
-- **Evidence:** `node test/step1.mjs`, the same checks for both:
+- **Evidence:** a browser test with the same checks for both. The code of this comparison is in commit `a067236`; guacamole-lite is gone since then:
 
   | Check | guacamole-lite, adapted | Our own relay |
   | --- | --- | --- |
@@ -24,18 +50,17 @@ Open. Step 2.
   | Terminal follows the window; nothing left on the server after Disconnect | pass | pass |
 
   By itself guacamole-lite 1.2.0 puts the settings in an encrypted token that the browser holds. To avoid
-  that, the gateway redeems the ticket first, and then makes such a token inside its own process
-  (`services/gateway/src/lite-relay.ts`). What stays wrong in the library:
+  that, the gateway redeems the ticket first, and then makes such a token inside its own process. What stays wrong in the library:
 
   | Problem | How we know |
   | --- | --- |
-  | A password with a letter such as é arrives broken, because settings are read as ASCII. We escape around it | `npm test` |
+  | A password with a letter such as é arrives broken, because settings are read as ASCII. We escape around it | A unit test |
   | `processConnectionSettings` is not waited for, so the ticket cannot be redeemed there | Read in `Server.js` and `ClientConnection.js` |
   | The password stays in its session list while the session runs, and the log level DEBUG writes it out | Read in `Server.js` and `GuacdClient.js` |
   | The browser gets the connection id of guacd. Whoever has it and reaches guacd can join the session | Read in `GuacdClient.js` |
   | No place to look at instructions, which question 5 needs | Read in `Server.js` |
 
-  Our own relay is `own-relay.ts` and `protocol.ts` in the same folder, about 150 lines, with only `ws` as a package.
+  Our own relay was about 150 lines, with only `ws` as a package. It comes back with RDP in step 3, because SSH does not need it.
 - **Tested on:** container only
 - **What it means for the PRD:** under "Gateway library", replace the last sentence with: "M0 chose a small relay of our own."
 
@@ -69,8 +94,7 @@ Open. Step 7.
 
 ## Which engine for which protocol
 
-Assessed on 29 December 2026, before more is built on guacd. Status: **proposal, Rama decides**. The PRD now says that guacd carries
-SSH, RDP and VNC.
+Decided by Rama on 29 December 2026, before more was built on guacd. The PRD still says that guacd carries SSH, RDP and VNC.
 
 ### What was found
 
@@ -97,7 +121,7 @@ SSH against one algorithm at a time, with OpenSSH 9.2 as the server. "Works" mea
 
 Not known: hosts whose group exchange only has 1024 bits. The test server did not offer it.
 
-### The proposal
+### The decision
 
 | Protocol | Engine | Why | Change course when |
 | --- | --- | --- | --- |
@@ -117,26 +141,27 @@ What could still change the plan comes first: RDP to the real Windows server, th
 
 ## Measurements
 
-SSH to the test container, on one computer with 8 cores and 15 GB of memory. The browser ran on the same computer, so a
+SSH to the test containers, on one computer with 8 cores and 15 GB of memory. The browser ran on the same computer, so a
 real network adds time. Container only.
 
-| Milliseconds from click, 10 rounds: middle (lowest to highest) | guacamole-lite | Our own relay |
+| Milliseconds from click to the prompt, 10 rounds | Middle | Lowest to highest |
 | --- | --- | --- |
-| First picture from guacd | 520 (487 to 534) | 480 (454 to 550) |
-| Prompt on the screen, so usable | 537 (504 to 549) | 491 (468 to 562) |
+| Test server | 482 | 457 to 512 |
+| Old switch, all old algorithms | 561 | 529 to 579 |
 
-The ranges overlap, so this is no reason to choose one. The target of the PRD is 3 seconds. The very first connection after
-a start took 2.8 seconds.
+The target of the PRD is 3 seconds. The first connection after a start took about 1 second.
 
-| Container (our own relay) | Idle | One session that waits | One session that prints `ls -la /etc` 6 times a second |
+| Container | Idle | One session that waits | One session that prints `ls -la /etc` 6 times a second |
 | --- | --- | --- | --- |
-| guacd | 1.1 %, 51 MB | 0.1 %, 70 MB | 39 %, 71 MB |
-| gateway | 0.0 %, 44 MB | 0.2 %, 49 MB | 3.1 %, 49 MB |
-| caddy | 0.0 %, 18 MB | 0.1 %, 18 MB | 2.0 %, 18 MB |
-| app | 0.0 %, 233 MB | 0.1 %, 234 MB | 0.0 %, 234 MB |
-| db | 4.6 %, 35 MB | 2.6 %, 35 MB | 2.8 %, 35 MB |
+| gateway | 0.0 %, 57 MB | 0.0 %, 57 MB | 1.1 %, 57 MB |
+| caddy | 0.0 %, 26 MB | 0.0 %, 26 MB | 0.6 %, 26 MB |
+| app | 4.6 %, 249 MB | 0.1 %, 267 MB | 0.0 %, 267 MB |
+| db | 2.4 %, 21 MB | 4.1 %, 21 MB | 4.2 %, 21 MB |
 
-How: `node test/measure.mjs`. The time runs from the click event until text is on the canvas. CPU is the average of five
+With guacd, in step 1, the same session took 491 ms, but the last column was 39 % and 71 MB for guacd plus 3.1 % and 49 MB for the gateway.
+There the server draws the letters, here the browser does.
+
+How: `node test/measure.mjs`. The time runs from the click event until the prompt is on the screen. CPU is the average of five
 samples of `docker stats`, where 100 % is one core; memory is the last sample, in MiB. "Idle" was measured
 after earlier sessions, not after a fresh start.
 
@@ -144,8 +169,10 @@ after earlier sessions, not after a fresh start.
 
 - **guacd 1.6.0 is the newest release** (22 June 2025), and the security page lists nothing that is fixed later. Read on 29 December 2026.
 - **Its image has no support any more:** see [Which engine for which protocol](#which-engine-for-which-protocol).
-- **guacd runs** without root, without capabilities and with a read-only file system.
+- **guacd runs** without root, without capabilities and with a read-only file system. So does our gateway, except for its volume with host keys.
 - **The browser client** `guacamole-common-js` 1.6.0 on npm is published by a person, not by Apache. All 35 modules in it are the same as in Apache's 1.6.0 source.
-- **The host key is not checked yet.** guacd accepts any host when `host-key` is not set. So the network `targets` has no way out until step 2.
+- **The password is tried once per connection.** The gateway asks which ways the host has, and uses one, so a wrong password does not lock the account sooner.
 - **Not tested:** login with a private key, copy and paste, another browser than Chromium, and more than one session at once.
 - **For M1:** the tickets are in the memory of the app. Several copies of the app need a table.
+- **For M1:** one key is saved for each host. A device that gets a second, newer type of key after an update looks like a changed key. OpenSSH then first asks for the type it knows.
+- **For M1:** the terminal takes every key, also Tab. People who only use a keyboard need a way out of it.

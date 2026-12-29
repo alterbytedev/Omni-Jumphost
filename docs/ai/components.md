@@ -68,7 +68,7 @@ from `@/components/layout`, the charts and the two editors from `@/components/ui
 | Appointments and deadlines by month | `MonthCalendar` |
 | Work that moves through states | `Board`, with `moveItem` from `@/lib/reorder` |
 | List that people put in order | `SortableList` |
-| Folders, departments, categories inside each other | `Tree` |
+| Folders, departments, categories inside each other | `Tree`; in a sidebar with `isCompact`, and `renderMenu` for a menu on right-click |
 | Many records from a file | `CsvImport`, with the schema that the server action checks again |
 | Go to a page or do something by typing | `CommandPalette`. The dashboard has one for every page of the menu (Ctrl+K) |
 | Paper: invoice, delivery note, report | `PrintButton`. The menu and top bar are not printed; give other parts `print:hidden`, rows `break-inside-avoid` |

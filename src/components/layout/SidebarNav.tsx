@@ -3,15 +3,19 @@
 import { useState, type ReactNode } from "react";
 import { ChevronRight } from "lucide-react";
 import { usePathname } from "next/navigation";
+import { HostTree } from "@/components/dashboard/hosts/HostTree";
 import { useTenantWords } from "@/components/providers/tenant-words-provider";
 import { Link } from "@/components/ui/link";
 import { dashboardNav, getCurrentNav, getVisibleNav, type NavSection } from "@/config/nav";
 import type { Permission } from "@/lib/rbac";
+import type { HostInfo } from "@/lib/types";
 import { getPageName } from "@/lib/tenant-words";
 import { cn } from "@/lib/utils";
 
 interface SidebarNavProps {
   userPermissions: readonly Permission[];
+  /** The hosts this person can open, as a tree of folders. */
+  hosts?: readonly HostInfo[];
   /** Icons only. Labels stay available to screen readers and as tooltips. */
   collapsed?: boolean;
 }
@@ -22,6 +26,7 @@ const rowClass =
 /** Dashboard menu list, shared by the desktop sidebar and the mobile menu. */
 export function SidebarNav({
   userPermissions,
+  hosts = [],
   collapsed = false,
 }: SidebarNavProps) {
   const words = useTenantWords();
@@ -75,10 +80,16 @@ export function SidebarNav({
   );
 
   return (
-    <nav aria-label="Dashboard" className="flex-1 overflow-y-auto p-2.5">
+    <nav aria-label="Dashboard" className="flex min-h-0 flex-1 flex-col">
+      <div className="min-h-24 flex-1 overflow-y-auto p-2.5">
+        {sections.map((section, index) => !section.group && renderSection(section, index > 0))}
+        {!collapsed && hosts.length > 0 && <HostTree hosts={hosts} />}
+      </div>
+      {/* The hosts keep a part of the height, also when everything here is open. */}
+      <div className="max-h-3/5 shrink-0 space-y-px overflow-y-auto border-t border-border p-2.5">
       {sections.map((section, index) => {
         const { group } = section;
-        if (!group) return renderSection(section, index > 0);
+        if (!group) return null;
         // The first section of a group draws all of it.
         if (sections[index - 1]?.group === group) return null;
         const members = sections.filter((other) => other.group === group);
@@ -93,6 +104,7 @@ export function SidebarNav({
           </NavGroup>
         );
       })}
+      </div>
     </nav>
   );
 }
@@ -113,7 +125,7 @@ function NavGroup({
   const open = chosen ?? hasCurrent;
 
   return (
-    <div className="mt-2 border-t border-border pt-2">
+    <div>
       <button
         type="button"
         onClick={() => setChosen(!open)}

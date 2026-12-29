@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const { SECRET, target } = vi.hoisted(() => ({
   SECRET: `whsec_${"A".repeat(43)}=`,
-  target: { id: "SWITCH", label: "Core switch", type: "ssh" as const, host: "10.0.0.9", port: 22, username: "ops", password: "very-secret" },
+  target: { id: "SWITCH", label: "Core switch", folder: "Jakarta/Switches", type: "ssh" as const, host: "10.0.0.9", port: 22, username: "ops", password: "very-secret", oldAlgorithms: false },
 }));
 
 vi.mock("@/config/env", async (load) => {
@@ -16,7 +16,7 @@ import { POST as redeem } from "@/app/api/sessions/redeem/route";
 import { issueTicket, listHosts, redeemTicket, TICKET_LIFETIME_MS } from "@/lib/server/services/session-ticket.service";
 import { signBody } from "@/lib/server/signature";
 
-const request = { target: "SWITCH", relay: "own" as const, width: 800, height: 600 };
+const request = { target: "SWITCH" };
 
 describe("a session ticket", () => {
   beforeEach(() => vi.useFakeTimers());
@@ -60,7 +60,7 @@ describe("trading a ticket", () => {
 
 describe("the hosts in the settings", () => {
   it("names a wrong setting, never its value", () => {
-    const settings = { JUMP_TARGETS: "A", TARGET_A_TYPE: "ssh", TARGET_A_HOST: "h", TARGET_A_PORT: "secret-in-wrong-place", TARGET_A_USERNAME: "u" };
-    expect(() => readTargets(settings)).toThrow("Missing or wrong: TARGET_A_PORT, TARGET_A_PASSWORD.");
+    const settings = { JUMP_TARGETS: "A", TARGET_A_TYPE: "ssh", TARGET_A_HOST: "h", TARGET_A_PORT: "secret-in-wrong-place", TARGET_A_USERNAME: "u", TARGET_A_OLD_ALGORITHMS: "perhaps" };
+    expect(() => readTargets(settings)).toThrow("Missing or wrong: TARGET_A_PORT, TARGET_A_PASSWORD, TARGET_A_OLD_ALGORITHMS.");
   });
 });

@@ -149,6 +149,7 @@ than another tab. Text in a closed tab stays in the page (`keepMounted`).
 
 Add it to a section in `src/config/nav.ts` with its `permission`, `from` and `actions`.
 The sidebar, phone menu, breadcrumb, Ctrl+K search and Roles page read from there.
+The hosts have the top of the sidebar. Every other page gets `group: settings`, so it stands under Settings at the bottom.
 A long list of pages that would push the others out of sight: give their sections the same
 `group`, and the menu shows them as one entry that opens on click.
 Hiding a link is not access control: the page must also call a guard from

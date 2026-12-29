@@ -2,12 +2,8 @@ import { createHmac, randomUUID } from "node:crypto";
 
 /** The answer of the app for one ticket: `GatewaySession` in session-ticket.service.ts. */
 export type Session = {
-  relay: "lite" | "own";
-  screen: { width: number; height: number };
-  target: { id: string; type: "ssh"; host: string; port: number; username: string; password: string };
+  target: { id: string; type: "ssh"; host: string; port: number; username: string; password: string; oldAlgorithms: boolean };
 };
-
-export type Guacd = { host: string; port: number };
 
 /** Signed as in src/lib/server/signature.ts of the app. */
 function signBody(secret: string, body: string): Record<string, string> {
@@ -30,16 +26,4 @@ export async function redeemTicket(appUrl: string, secret: string, ticket: strin
   if (response.status === 410) return undefined;
   if (!response.ok) throw new Error(`the app answered ${response.status}`);
   return ((await response.json()) as { data: Session }).data;
-}
-
-/** guacd parameters, named as in https://guacamole.apache.org/doc/gug/configuring-guacamole.html#ssh */
-export function guacdParameters({ target }: Session): Record<string, string> {
-  return {
-    hostname: target.host,
-    port: String(target.port),
-    username: target.username,
-    password: target.password,
-    "terminal-type": "xterm-256color",
-    "server-alive-interval": "30",
-  };
 }

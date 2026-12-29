@@ -48,7 +48,7 @@ function changedFiles(names: Names, fields: Field[]): Record<string, string> {
   return {
     "prisma/schema.prisma": `${schema.slice(0, end)}\n  ${names.camels} ${names.pascal}[]${schema.slice(end).trimEnd()}\n\n${server.model(names, fields)}`,
     // Below "Overview", with the other pages of a tenant.
-    [nav]: insert(nav, '    ],\n  },\n  {\n    label: "Platform",\n', menuItem(names), withIcon),
+    [nav]: insert(nav, '    ],\n  },\n  {\n    group: settings,\n    label: "Platform",\n', menuItem(names), withIcon),
     "eslint.config.mjs": insert("eslint.config.mjs", '  "@/lib/server/services/user.service",\n', `  "@/lib/server/services/${names.slug}.service",\n`),
     "tests/speed/fill.sql": insert("tests/speed/fill.sql", "ANALYZE;\n", tests.speedRows(names, fields)),
     "tests/speed/functions.speed.ts": insert("tests/speed/functions.speed.ts", "};\n\n/** These take the transaction", tests.speedCalls(names, fields)),

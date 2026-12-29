@@ -72,6 +72,16 @@ export interface BackgroundTaskRow {
   createdAt: Date;
 }
 
+/** A host as a browser may see it: never its address, username or password. */
+export interface HostInfo {
+  id: string;
+  label: string;
+  /** Folders in the menu, with a slash between them. Empty: at the top. */
+  folder: string;
+  type: string;
+  oldAlgorithms: boolean;
+}
+
 /** The tenant that a request works in, with the role of the person in it. */
 export interface ActiveTenant {
   id: string;

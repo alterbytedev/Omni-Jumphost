@@ -1,66 +1,74 @@
-import type { Status } from "guacamole-common-js";
+import "@xterm/xterm/css/xterm.css";
 
 /** Where the proxy sends the WebSocket on to the gateway, see services/gateway/Caddyfile. */
 const GATEWAY_PATH = "/gateway";
-/** `Guacamole.Client.State.CONNECTED`: the first picture is there. */
-const CONNECTED = 3;
-const DISCONNECTED = 5;
 
 export interface OpenSession {
+  /** Ends the session, and leaves its last text on the screen. */
   close: () => void;
+  /** Ends the session and clears the screen. */
+  dispose: () => void;
 }
 
 interface Events {
-  /** With the milliseconds since `startedAt`. */
-  onConnected: (milliseconds: number) => void;
+  /** With the old algorithms that the host needed. */
+  onConnected: (old: string[]) => void;
   onClosed: (reason: string) => void;
 }
 
-/** Shows the remote screen in `element`, and sends its keys, mouse and size back. */
-export async function openSession(element: HTMLElement, ticket: string, startedAt: number, { onConnected, onClosed }: Events): Promise<OpenSession> {
-  // Needs a window, so it is not loaded on the server.
-  const { default: Guacamole } = await import("guacamole-common-js");
-  const client = new Guacamole.Client(new Guacamole.WebSocketTunnel(GATEWAY_PATH));
-  const display = client.getDisplay().getElement();
-  element.replaceChildren(display);
+/** What services/gateway/src/ssh.ts sends next to the text of the terminal. */
+type GatewayMessage = { type: "ready"; old: string[] } | { type: "closed"; reason: string };
 
-  let problem = "";
-  const onError = (status: Status) => {
-    problem ||= `${status.message || "The connection was lost"} (code ${status.code})`;
+/** Shows the terminal in `element`, and sends its keys and size back. */
+export async function openSession(element: HTMLElement, ticket: string, { onConnected, onClosed }: Events): Promise<OpenSession> {
+  // They need a window, so they are not loaded on the server.
+  const [{ Terminal }, { FitAddon }] = await Promise.all([import("@xterm/xterm"), import("@xterm/addon-fit")]);
+  const { fontFamily } = getComputedStyle(element);
+  // The terminal measures a letter once, so the font has to be there first. This fails when a computer lacks one of
+  // the spare fonts, and then the session must still open.
+  await Promise.allSettled([document.fonts.load(`14px ${fontFamily}`)]);
+  const terminal = new Terminal({ fontFamily, fontSize: 14, scrollback: 5000 });
+  const fit = new FitAddon();
+  terminal.loadAddon(fit);
+  terminal.open(element);
+  fit.fit();
+
+  const socket = new WebSocket(`wss://${location.host}${GATEWAY_PATH}?ticket=${encodeURIComponent(ticket)}`);
+  socket.binaryType = "arraybuffer";
+  const isOpen = () => socket.readyState === WebSocket.OPEN;
+  const sendSize = () => {
+    if (isOpen()) socket.send(JSON.stringify({ type: "resize", cols: terminal.cols, rows: terminal.rows }));
   };
-  client.onerror = (status) => {
-    onError(status);
-    client.disconnect();
-  };
+  const resize = new ResizeObserver(() => fit.fit());
+  resize.observe(element);
+  terminal.onResize(sendSize);
 
-  const keyboard = new Guacamole.Keyboard(element);
-  keyboard.onkeydown = (key) => client.sendKeyEvent(1, key);
-  keyboard.onkeyup = (key) => client.sendKeyEvent(0, key);
-  const releaseKeys = () => keyboard.reset();
-  element.addEventListener("blur", releaseKeys);
+  const encoder = new TextEncoder();
+  terminal.onData((text) => { if (isOpen()) socket.send(encoder.encode(text)); });
+  // Mouse reports of some programs: every character is one byte.
+  terminal.onBinary((text) => { if (isOpen()) socket.send(Uint8Array.from(text, (letter) => letter.charCodeAt(0))); });
 
-  const mouse = new Guacamole.Mouse(display);
-  mouse.on("mousedown", () => element.focus({ preventScroll: true }));
-  mouse.onEach(["mousedown", "mouseup", "mousemove"], (event) => {
-    if (event instanceof Guacamole.Mouse.Event) client.sendMouseState(event.state, true);
-  });
-
-  const resize = new ResizeObserver(() => client.sendSize(element.clientWidth, element.clientHeight));
-
-  client.onstatechange = (state) => {
-    if (state === CONNECTED) {
-      resize.observe(element);
-      element.focus({ preventScroll: true });
-      onConnected(Math.round(performance.now() - startedAt));
+  let reason = "The connection to the gateway was lost.";
+  socket.onopen = sendSize;
+  socket.onmessage = ({ data }: MessageEvent<ArrayBuffer | string>) => {
+    if (typeof data !== "string") return terminal.write(new Uint8Array(data));
+    const message = JSON.parse(data) as GatewayMessage;
+    if (message.type === "closed") {
+      reason = message.reason;
+    } else {
+      terminal.focus();
+      onConnected(message.old);
     }
-    if (state === DISCONNECTED) {
-      resize.disconnect();
-      element.removeEventListener("blur", releaseKeys);
-      keyboard.onkeydown = keyboard.onkeyup = null;
-      onClosed(problem || "The session ended.");
-    }
+  };
+  socket.onclose = () => {
+    resize.disconnect();
+    terminal.options.disableStdin = true;
+    onClosed(reason);
   };
 
-  client.connect(`ticket=${encodeURIComponent(ticket)}`);
-  return { close: () => client.disconnect() };
+  const close = () => {
+    reason = "The session ended.";
+    socket.close();
+  };
+  return { close, dispose: () => { close(); terminal.dispose(); } };
 }

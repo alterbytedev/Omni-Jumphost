@@ -31,7 +31,7 @@ to the data of other tenants.
 
 ## Change what a role can do
 
-1. Open **Roles** in the menu (`/dashboard/platform/roles`).
+1. Open **Settings** and then **Roles** in the menu (`/dashboard/platform/roles`).
 2. Search the page or action, then tick the roles that need it. Ticks follow each other: a tick for Viewer also ticks Operator, and an action ticks its page.
 3. Save. It applies at once in every tenant, without a deploy.
 

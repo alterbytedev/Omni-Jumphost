@@ -12,6 +12,7 @@ import { TenantWordsProvider } from "@/components/providers/tenant-words-provide
 import { InvitesForMe } from "@/components/dashboard/tenant/InvitesForMe";
 import { listNotifications } from "@/lib/server/services/notification.service";
 import { listInvitesFor } from "@/lib/server/services/tenant.service";
+import { listHosts } from "@/lib/server/services/session-ticket.service";
 import { isMultiTenant } from "@/lib/server/site-config";
 import { findTenant } from "@/lib/server/tenant";
 import { KeepPushDevice } from "@/components/dashboard/PushSettings";
@@ -37,6 +38,7 @@ export default async function DashboardLayout({
     getPushPublicKey(),
   ]);
   if (!tenant && !user.superAdmin) redirect(WELCOME_PATH);
+  const hosts = userPermissions.includes("hosts:connect") ? listHosts() : [];
 
   return (
     <TenantWordsProvider multiTenant={multiTenant}>
@@ -48,11 +50,12 @@ export default async function DashboardLayout({
             <DashboardToasts />
           </Suspense>
           {pushKey && !impersonated && <KeepPushDevice publicKey={pushKey} />}
-          <Sidebar userPermissions={userPermissions} />
+          <Sidebar userPermissions={userPermissions} hosts={hosts} />
           <div className="flex min-w-0 flex-1 flex-col">
             <Navbar
               user={user}
               userPermissions={userPermissions}
+              hosts={hosts}
               tenant={tenant}
               // Dates as text, the same as from the API.
               notifications={notifications.map((row) => ({ ...row, createdAt: row.createdAt.toISOString() }))}

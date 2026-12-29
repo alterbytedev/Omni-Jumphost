@@ -4,16 +4,18 @@ import { useState } from "react";
 import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { Button } from "@/components/ui";
 import type { Permission } from "@/lib/rbac";
+import type { HostInfo } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { Brand } from "./Brand";
 import { SidebarNav } from "./SidebarNav";
 
 interface SidebarProps {
+  hosts: readonly HostInfo[];
   userPermissions: readonly Permission[];
 }
 
 /** Desktop sidebar. Below `md` the Navbar shows the same menu in a panel. */
-export function Sidebar({ userPermissions }: SidebarProps) {
+export function Sidebar({ userPermissions, hosts }: SidebarProps) {
   const [collapsed, setCollapsed] = useState(false);
 
   return (
@@ -42,7 +44,7 @@ export function Sidebar({ userPermissions }: SidebarProps) {
           {collapsed ? <PanelLeftOpen /> : <PanelLeftClose />}
         </Button>
       </div>
-      <SidebarNav userPermissions={userPermissions} collapsed={collapsed} />
+      <SidebarNav userPermissions={userPermissions} hosts={hosts} collapsed={collapsed} />
     </aside>
   );
 }

@@ -13,7 +13,7 @@ interface MobileMenuProps {
 
 /**
  * Hamburger button with a slide-in panel, for screens below `md`. The panel
- * closes as soon as a link is tapped, so the loading bar is in plain view.
+ * closes as soon as a link or a host is tapped, so the loading bar is in plain view.
  */
 export function MobileMenu({ title, side = "left", children }: MobileMenuProps) {
   const [open, setOpen] = useState(false);
@@ -34,7 +34,7 @@ export function MobileMenu({ title, side = "left", children }: MobileMenuProps) 
         <div
           className="flex flex-1 flex-col"
           onClick={(event) => {
-            if ((event.target as Element).closest("a")) setOpen(false);
+            if ((event.target as Element).closest("a, [role=treeitem]:not([aria-expanded])")) setOpen(false);
           }}
         >
           {children}

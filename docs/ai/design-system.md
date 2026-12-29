@@ -65,6 +65,7 @@ Numbers in tables and totals use `tabular-nums`; number columns align right.
 | Top bar | 48px |
 | Table header, buttons, fields, menu items | 32px |
 | Table row | 36px |
+| Host or folder in the sidebar | 24px |
 | Same controls on touch screens | 36 to 44px, already built into the components |
 | Corners | `rounded-lg` for panels and tables, `rounded-md` for controls |
 

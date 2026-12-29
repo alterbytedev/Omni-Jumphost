@@ -50,30 +50,14 @@ services:
     # Never `env_file`: the gateway gets the login of one session at a time, from the app.
     environment:
       APP_URL: http://app:3000
-      GUACD_HOST: guacd
       GATEWAY_SECRET: ${GATEWAY_SECRET}
       PUBLIC_ORIGIN: https://localhost:${PORT:-10002}
-    networks: [web, guac]
+    networks: [web, targets, test-hosts]
+    volumes: ["gateway-data:/data"]
     read_only: true
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
     init: true
-    depends_on:
-      guacd: { condition: service_healthy }
-
-  guacd:
-    image: guacamole/guacd:1.6.0@sha256:8974eaa9ba32f713daf311e7cc8cd7e4cdfba1edea39eed75524e78ef4b08f4f
-    networks: [guac, targets]
-    read_only: true
-    tmpfs: [/tmp]
-    cap_drop: [ALL]
-    security_opt: ["no-new-privileges:true"]
-    init: true
-    healthcheck:
-      test: ["CMD-SHELL", "nc -z 127.0.0.1 4822"]
-      interval: 10s
-      start_period: 10s
-      start_interval: 500ms
 
   ssh-test:
     build:
@@ -82,9 +66,23 @@ services:
     environment:
       SSH_USERNAME: ${TARGET_TEST_USERNAME}
       SSH_PASSWORD: ${TARGET_TEST_PASSWORD}
-    networks: [targets]
+    networks: [test-hosts]
     cap_drop: [ALL]
-    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETUID, SETGID, SYS_CHROOT, AUDIT_WRITE]
+    cap_add: &sshd [CHOWN, DAC_OVERRIDE, FOWNER, SETUID, SETGID, SYS_CHROOT, AUDIT_WRITE]
+    security_opt: ["no-new-privileges:true"]
+    init: true
+
+  # Pretends to be old and unusual devices, each on a port of its own: ssh-old/entrypoint.sh
+  ssh-old:
+    build:
+      context: ./ssh-old
+      args: { OPENSSH_VERSION: "1:9.2p1-2+deb12u10" }
+    environment:
+      SSH_USERNAME: ${TARGET_TEST_USERNAME}
+      SSH_PASSWORD: ${TARGET_TEST_PASSWORD}
+    networks: [test-hosts]
+    cap_drop: [ALL]
+    cap_add: *sshd
     security_opt: ["no-new-privileges:true"]
     init: true
 
@@ -92,10 +90,11 @@ networks:
   edge: {}
   web: { internal: true }
   data: { internal: true }
-  guac: { internal: true }
-  # Internal until step 2: without a host key check, no real device can be reached.
-  targets: { internal: true }
+  # The way to real devices.
+  targets: {}
+  test-hosts: { internal: true }
 
 volumes:
   caddy-data: {}
   db-data: {}
+  gateway-data: {}

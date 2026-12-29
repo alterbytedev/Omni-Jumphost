@@ -7,6 +7,7 @@ import {
   KeyRound,
   LayoutDashboard,
   Server,
+  Settings,
   SlidersHorizontal,
   UserRound,
   Users,
@@ -43,6 +44,9 @@ export interface NavSection {
   items: readonly NavItem[];
 }
 
+/** All that is not a host stands together at the bottom of the menu, so the hosts get the room. */
+const settings = { label: "Settings", icon: Settings };
+
 /**
  * Every dashboard page, in menu order. Add a page here and the menu, the
  * breadcrumb, its permissions and the Roles page follow. `from` is the start:
@@ -53,13 +57,6 @@ const sections = [
   {
     items: [
       {
-        href: "/dashboard",
-        label: "Overview",
-        icon: LayoutDashboard,
-        permission: "app:dashboard",
-        from: "viewer",
-      },
-      {
         href: "/dashboard/hosts",
         label: "Hosts",
         icon: Server,
@@ -69,6 +66,19 @@ const sections = [
     ],
   },
   {
+    group: settings,
+    items: [
+      {
+        href: "/dashboard",
+        label: "Overview",
+        icon: LayoutDashboard,
+        permission: "app:dashboard",
+        from: "viewer",
+      },
+    ],
+  },
+  {
+    group: settings,
     label: "Platform",
     items: [
       {
@@ -116,6 +126,7 @@ const sections = [
     ],
   },
   {
+    group: settings,
     label: "Account",
     items: [
       {

@@ -1,85 +1,94 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Server } from "lucide-react";
-import { Button, Callout, EmptyState, ListGroup, ListGroupItem, SegmentedControl } from "@/components/ui";
+import { Page } from "@/components/layout/Page";
+import { Button, Callout, Status } from "@/components/ui";
 import { apiFetch } from "@/lib/api";
+import type { HostInfo } from "@/lib/types";
 import type { StartSession } from "@/lib/validation/session";
 import { openSession, type OpenSession } from "./open-session";
 
-interface HostSessionProps {
-  hosts: { id: string; label: string; type: string }[];
-}
-
 type State =
-  | { name: "idle" | "connecting" }
-  | { name: "connected"; milliseconds: number }
+  | { name: "connecting" }
+  | { name: "connected"; milliseconds: number; old: string[] }
   | { name: "closed"; reason: string };
 
-export function HostSession({ hosts }: HostSessionProps) {
+/** One session with one host. It connects by itself, and ends when people leave the page. */
+export function HostSession({ host }: { host: HostInfo }) {
   const screen = useRef<HTMLDivElement>(null);
-  const session = useRef<OpenSession | null>(null);
-  const [relay, setRelay] = useState<StartSession["relay"]>("lite");
-  const [state, setState] = useState<State>({ name: "idle" });
-  const isOpen = state.name === "connecting" || state.name === "connected";
+  const session = useRef<OpenSession>(null);
+  const [attempt, setAttempt] = useState(1);
+  const [state, setState] = useState<State>({ name: "connecting" });
 
-  useEffect(() => () => session.current?.close(), []);
-
-  async function connect(target: string, startedAt: number) {
+  useEffect(() => {
     const element = screen.current;
     if (!element) return;
-    setState({ name: "connecting" });
-    try {
-      const size = { width: Math.floor(element.clientWidth), height: Math.floor(element.clientHeight) };
-      const { ticket } = await apiFetch<{ ticket: string }>("/api/sessions", {
-        method: "POST",
-        body: JSON.stringify({ target, relay, ...size } satisfies StartSession),
-      });
-      session.current = await openSession(element, ticket, startedAt, {
-        onConnected: (milliseconds) => setState({ name: "connected", milliseconds }),
-        onClosed: (reason) => setState({ name: "closed", reason }),
-      });
-    } catch (error) {
-      setState({ name: "closed", reason: error instanceof Error ? error.message : "The session could not start" });
-    }
-  }
+    const startedAt = performance.now();
+    let hasLeft = false;
+    let opened: OpenSession | undefined;
+    const show = (next: State) => { if (!hasLeft) setState(next); };
 
-  if (hosts.length === 0) {
-    return <EmptyState icon={Server} title="No hosts" description="Add one to services/gateway/.env and start again." />;
+    async function start(room: HTMLElement) {
+      try {
+        const { ticket } = await apiFetch<{ ticket: string }>("/api/sessions", {
+          method: "POST",
+          body: JSON.stringify({ target: host.id } satisfies StartSession),
+        });
+        if (hasLeft) return;
+        opened = await openSession(room, ticket, {
+          onConnected: (old) => show({ name: "connected", milliseconds: Math.round(performance.now() - startedAt), old }),
+          onClosed: (reason) => show({ name: "closed", reason }),
+        });
+        if (hasLeft) opened.dispose();
+        else session.current = opened;
+      } catch (error) {
+        show({ name: "closed", reason: error instanceof Error ? error.message : "The session could not start" });
+      }
+    }
+    void start(element);
+
+    return () => {
+      hasLeft = true;
+      opened?.dispose();
+    };
+  }, [host.id, attempt]);
+
+  function connectAgain() {
+    setState({ name: "connecting" });
+    setAttempt(attempt + 1);
   }
 
   return (
-    <>
-      <SegmentedControl
-        label="Relay"
-        value={relay}
-        onValueChange={setRelay}
-        options={[{ value: "lite", label: "guacamole-lite" }, { value: "own", label: "Our own relay" }]}
-      />
-      <ListGroup>
-        {hosts.map(({ id, label, type }) => (
-          <ListGroupItem
-            key={id}
-            icon={Server}
-            title={label}
-            description={type.toUpperCase()}
-            end={<Button disabled={isOpen} aria-label={`Connect to ${label}`} onClick={(event) => connect(id, event.timeStamp)}>Connect</Button>}
-          />
-        ))}
-      </ListGroup>
-      <div role="status">
-        {state.name === "connecting" && <Callout>Connecting…</Callout>}
-        {state.name === "connected" && <Callout variant="success">Connected. First picture after {state.milliseconds} ms.</Callout>}
-        {state.name === "closed" && <Callout variant="warning">{state.reason}</Callout>}
-      </div>
-      {isOpen && <Button variant="outline" onClick={() => session.current?.close()}>Disconnect</Button>}
+    <Page
+      width="full"
+      title={host.label}
+      description={
+        <span role="status" className="flex flex-wrap gap-x-4">
+          {state.name === "connecting" && <Status tone="neutral">Connecting…</Status>}
+          {state.name === "connected" && <Status tone="success">Connected in {state.milliseconds} ms</Status>}
+          {state.name === "connected" && state.old.length > 0 && (
+            <Status tone="warning"><span className="whitespace-normal">Less safe, old algorithms: {state.old.join(", ")}</span></Status>
+          )}
+          {state.name === "closed" && <Status tone="neutral">Not connected</Status>}
+        </span>
+      }
+      actions={
+        state.name === "closed" ? (
+          <Button onClick={connectAgain}>Connect again</Button>
+        ) : (
+          <Button variant="outline" disabled={state.name === "connecting"} onClick={() => session.current?.close()}>Disconnect</Button>
+        )
+      }
+    >
+      {state.name === "closed" && <div role="alert"><Callout variant="warning">{state.reason}</Callout></div>}
+      {/* The rest of the window: all but the top bar, the title and the space around them. */}
       <div
         ref={screen}
-        tabIndex={0}
         role="application"
         aria-label="Remote screen"
-        className="h-[70vh] w-full overflow-hidden rounded-lg border border-border bg-black outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        data-session-open={state.name === "connected" || undefined}
+        className="h-[calc(100dvh-9.5rem)] min-h-80 w-full overflow-hidden rounded-lg border border-border bg-black p-2 font-mono focus-within:ring-2 focus-within:ring-ring"
       />
-    </>
+    </Page>
   );
 }

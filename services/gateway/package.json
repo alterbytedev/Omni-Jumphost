@@ -2,17 +2,20 @@
   "name": "jumphost-gateway",
   "private": true,
   "type": "module",
-  "engines": { "node": "26.x" },
+  "engines": {
+    "node": "26.x"
+  },
   "scripts": {
     "check": "tsc",
     "test": "node --test 'test/*.test.ts'"
   },
   "dependencies": {
-    "guacamole-lite": "1.2.0",
+    "ssh2": "2.0.0",
     "ws": "8.23.4"
   },
   "devDependencies": {
     "@types/node": "26.6.12",
+    "@types/ssh2": "1.15.6",
     "@types/ws": "8.18.2",
     "typescript": "7.1.2"
   }

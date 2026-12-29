@@ -16,7 +16,7 @@ import { useAppName } from "@/components/providers/app-name-provider";
 import { useTenantWords } from "@/components/providers/tenant-words-provider";
 import { ButtonLink } from "@/components/ui/button-link";
 import type { Permission } from "@/lib/rbac";
-import type { ActiveTenant } from "@/lib/types";
+import type { ActiveTenant, HostInfo } from "@/lib/types";
 import { useSignOut } from "@/hooks/use-sign-out";
 import { Breadcrumb } from "./Breadcrumb";
 import { MobileMenu } from "./MobileMenu";
@@ -27,12 +27,13 @@ import { SidebarNav } from "./SidebarNav";
 interface NavbarProps {
   user: { id: string; email: string; superAdmin: boolean };
   userPermissions: readonly Permission[];
+  hosts: readonly HostInfo[];
   /** Missing for a super admin who is in no tenant. */
   tenant: ActiveTenant | null;
   notifications: NotificationsProps["initial"];
 }
 
-export function Navbar({ user, userPermissions, tenant, notifications }: NavbarProps) {
+export function Navbar({ user, userPermissions, hosts, tenant, notifications }: NavbarProps) {
   const { signOut, isPending } = useSignOut();
   const { multiTenant, roles } = useTenantWords();
   const appName = useAppName();
@@ -48,7 +49,7 @@ export function Navbar({ user, userPermissions, tenant, notifications }: NavbarP
         {isPending && <LoadingBar />}
         <div className="flex min-w-0 items-center gap-1">
           <MobileMenu title={appName}>
-            <SidebarNav userPermissions={userPermissions} />
+            <SidebarNav userPermissions={userPermissions} hosts={hosts} />
           </MobileMenu>
           <Breadcrumb />
         </div>

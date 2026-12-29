@@ -1,9 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { createServer } from "node:http";
 import { WebSocketServer } from "ws";
-import { liteRelay } from "./lite-relay.ts";
-import { ownRelay } from "./own-relay.ts";
 import { redeemTicket, type Session } from "./session.ts";
+import { startSsh } from "./ssh.ts";
 
 const setting = (name: string): string => {
   const value = process.env[name];
@@ -14,10 +13,8 @@ const setting = (name: string): string => {
 const APP_URL = setting("APP_URL");
 const SECRET = setting("GATEWAY_SECRET");
 const PUBLIC_ORIGIN = setting("PUBLIC_ORIGIN");
-const guacd = { host: setting("GUACD_HOST"), port: 4822 };
 
-const startLite = liteRelay(guacd);
-const sockets = new WebSocketServer({ noServer: true });
+const sockets = new WebSocketServer({ noServer: true, maxPayload: 1024 * 1024 });
 const server = createServer((_request, response) => response.writeHead(404).end());
 
 server.on("upgrade", async (request, socket, head) => {
@@ -43,13 +40,9 @@ server.on("upgrade", async (request, socket, head) => {
   if (socket.destroyed) return log("the browser left before the session started");
 
   socket.off("error", onEarlyError);
-  log(`start: target ${session.target.id}, relay ${session.relay}`);
-  if (session.relay === "lite") {
-    startLite(request, socket, head, session);
-  } else {
-    const opened = session;
-    sockets.handleUpgrade(request, socket, head, (ws) => ownRelay(ws, opened, guacd, log));
-  }
+  const opened = session;
+  log(`start: target ${opened.target.id}`);
+  sockets.handleUpgrade(request, socket, head, (ws) => startSsh(ws, opened.target, log));
 });
 
 server.listen(3000, () => console.log("Gateway ready"));

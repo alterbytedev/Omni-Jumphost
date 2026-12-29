@@ -7,9 +7,14 @@ import { Link } from "@/components/ui/link";
 import { dashboardNav, getCurrentNav, getVisibleNav } from "@/config/nav";
 import { PERMISSIONS } from "@/lib/rbac";
 
-const state = vi.hoisted(() => ({ pathname: "/dashboard", pending: false }));
+const state = vi.hoisted(() => ({ pathname: "/dashboard", search: "", pending: false, push: vi.fn() }));
 
-vi.mock("next/navigation", () => ({ usePathname: () => state.pathname }));
+vi.mock("next/navigation", () => ({
+  usePathname: () => state.pathname,
+  useSearchParams: () => new URLSearchParams(state.search),
+  useRouter: () => ({ push: state.push }),
+  unstable_rethrow: () => {},
+}));
 vi.mock("next/link", () => ({
   default: (props: React.ComponentProps<"a">) => <a {...props} />,
   useLinkStatus: () => ({ pending: state.pending }),
@@ -42,6 +47,8 @@ beforeEach(() => {
     this.dispatchEvent(new Event("close"));
   };
   state.pathname = "/dashboard";
+  state.search = "";
+  state.push.mockClear();
   state.pending = false;
   container = document.body.appendChild(document.createElement("div"));
   root = createRoot(container);
@@ -89,9 +96,58 @@ describe("SidebarNav", () => {
   });
 });
 
+describe("The hosts in the sidebar", () => {
+  const host = (id: string, folder: string) => ({ id, label: `Host ${id}`, folder, type: "ssh", oldAlgorithms: false });
+  const hosts = [host("A", ""), host("B", "Jakarta/Switches"), host("C", "Jakarta")];
+  const rows = () => [...container.querySelectorAll("[role=treeitem]")].map((row) => `${row.getAttribute("aria-level")} ${row.textContent}`);
+  const row = (name: string) => [...container.querySelectorAll("[role=treeitem]")].find(({ textContent }) => textContent === name);
+  const show = () => render(<SidebarNav userPermissions={PERMISSIONS} hosts={hosts} />);
+
+  it("stand in their folders, folders first, and a click on a folder closes it", () => {
+    show();
+    expect(rows()).toEqual(["1 Jakarta", "2 Switches", "3 Host B", "2 Host C", "1 Host A"]);
+    click(row("Switches"));
+    expect(rows()).toEqual(["1 Jakarta", "2 Switches", "2 Host C", "1 Host A"]);
+    expect(state.push).not.toHaveBeenCalled();
+  });
+
+  it("open with a click, also the same one again", () => {
+    show();
+    click(row("Host B"));
+    expect(state.push).toHaveBeenLastCalledWith("/dashboard/hosts?host=B");
+    state.pathname = "/dashboard/hosts";
+    state.search = "host=B";
+    show();
+    expect(row("Host B")?.getAttribute("aria-selected")).toBe("true");
+    click(row("Host B"));
+    expect(state.push).toHaveBeenLastCalledWith("/dashboard/hosts?host=B&try=2");
+  });
+
+  it("ask first when a session is open", () => {
+    const session = document.body.appendChild(document.createElement("div"));
+    session.dataset.sessionOpen = "true";
+    show();
+    click(row("Host A"));
+    expect(state.push).not.toHaveBeenCalled();
+    click([...container.querySelectorAll("button")].find(({ textContent }) => textContent === "End and connect"));
+    expect(state.push).toHaveBeenCalledWith("/dashboard/hosts?host=A");
+    session.remove();
+  });
+
+  it("leave the other pages in one entry, closed until someone needs it", () => {
+    const settings = () => [...container.querySelectorAll("button[aria-expanded]")].find(({ textContent }) => textContent === "Settings");
+    state.pathname = "/dashboard/hosts";
+    show();
+    expect(settings()?.getAttribute("aria-expanded")).toBe("false");
+    expect(container.querySelector('a[href="/dashboard/platform/users"]')).toBeNull();
+    click(settings());
+    expect(container.querySelector('a[href="/dashboard/platform/users"]')).not.toBeNull();
+  });
+});
+
 // samples:start
 describe("SidebarNav with a group", () => {
-  const toggle = () => container.querySelector("button[aria-expanded]");
+  const toggle = () => [...container.querySelectorAll("button[aria-expanded]")].find(({ textContent }) => textContent === "Samples") ?? null;
   const link = () => container.querySelector('a[href="/dashboard/samples/buttons"]');
 
   it("keeps the group closed until it is clicked", () => {

@@ -61,7 +61,7 @@ The homepage follows the switch: with one team it leaves out the items with `for
 
 Only a super admin can.
 
-1. Open **Tenants** in the menu and choose **New tenant**.
+1. Open **Settings** and then **Tenants** in the menu and choose **New tenant**.
 2. Enter its name and the email of the first tenant admin.
 3. That person gets an invitation. After accepting it, they invite the others.
 
@@ -72,7 +72,7 @@ people stay.
 
 ## Add a member
 
-1. Open **Tenant** in the menu.
+1. Open **Settings** and then **Tenant** in the menu.
 2. Choose **Add member**, enter the email and pick a role below your own.
 3. They sign in, or sign up, with **that email address** and accept.
 
