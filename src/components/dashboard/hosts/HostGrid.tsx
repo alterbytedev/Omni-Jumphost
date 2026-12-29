@@ -17,7 +17,7 @@ const columns: DataTableColumn<HostInfo>[] = [
     key: "old",
     header: "Old algorithms",
     sortValue: ({ oldAlgorithms }) => Number(oldAlgorithms),
-    cell: ({ oldAlgorithms }) => <Status tone={oldAlgorithms ? "warning" : "success"}>{oldAlgorithms ? "Allowed" : "Not allowed"}</Status>,
+    cell: ({ type, oldAlgorithms }) => type !== "ssh" ? "—" : <Status tone={oldAlgorithms ? "warning" : "success"}>{oldAlgorithms ? "Allowed" : "Not allowed"}</Status>,
   },
 ];
 

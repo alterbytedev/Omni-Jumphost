@@ -1,7 +1,8 @@
 import { Client, type AuthenticationType, type ClientChannel } from "ssh2";
 import type { WebSocket } from "ws";
 import { HostOffer, offer, oldOnes } from "./algorithms.ts";
-import { refuseHostKey, saveHostKey } from "./host-keys.ts";
+import { keepAlive } from "./heartbeat.ts";
+import { refuseHostKey, saveHostKey, sshKey } from "./host-keys.ts";
 import type { Session } from "./session.ts";
 
 const READY_TIMEOUT_MS = 15_000;
@@ -52,13 +53,12 @@ export function startSsh(ws: WebSocket, target: Target, log: (text: string) => v
   let old: string[] = [];
   let methods: string[] = [];
   let isConnected = false;
-  let isAlive = true;
   let closed = false;
 
   const close = (reason: string, isError = true): void => {
     if (closed) return;
     closed = true;
-    clearInterval(heartbeat);
+    stopHeartbeat();
     log(`closed: ${reason}`);
     if (ws.readyState === ws.OPEN) ws.send(JSON.stringify({ type: "closed", reason, isError }));
     ws.close(1000);
@@ -67,15 +67,7 @@ export function startSsh(ws: WebSocket, target: Target, log: (text: string) => v
     setTimeout(() => client.destroy(), 2000).unref();
   };
 
-  // A laptop that goes to sleep does not say goodbye, and its login must not stay open.
-  const heartbeat = setInterval(() => {
-    // While a long paste waits for a slow host, nothing of the browser is read, also not its answer.
-    if (ws.isPaused) return;
-    if (!isAlive) { close("the browser stopped answering"); ws.terminate(); return; }
-    isAlive = false;
-    ws.ping();
-  }, KEEPALIVE_MS);
-  ws.on("pong", () => { isAlive = true; });
+  const stopHeartbeat = keepAlive(ws, () => close("the browser stopped answering"));
   ws.on("error", (error) => log(`browser: ${error.message}`));
   ws.on("close", () => close("the browser left", false));
 
@@ -104,7 +96,7 @@ export function startSsh(ws: WebSocket, target: Target, log: (text: string) => v
     try {
       old = oldOnes(negotiated);
       const { kex, serverHostKey, cs } = negotiated;
-      log(`handshake: ${kex}, ${serverHostKey}, ${cs.cipher}, ${cs.mac || "no MAC"}; ${saveHostKey(name, hostKey)}`);
+      log(`handshake: ${kex}, ${serverHostKey}, ${cs.cipher}, ${cs.mac || "no MAC"}; ${saveHostKey(name, sshKey(hostKey))}`);
       if (old.length) log(`warning: old algorithms: ${old.join(", ")}`);
     } catch (error) {
       log(`host key not saved: ${(error as Error).message}`);
@@ -143,7 +135,7 @@ export function startSsh(ws: WebSocket, target: Target, log: (text: string) => v
     debug: (line) => hostOffer.read(line),
     hostVerifier: (key: Buffer) => {
       try {
-        const refused = refuseHostKey(name, key);
+        const refused = refuseHostKey(name, sshKey(key));
         if (refused) close(refused);
         hostKey = key;
         return !refused;

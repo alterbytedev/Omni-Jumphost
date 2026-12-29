@@ -2,7 +2,8 @@ import { createHmac, randomUUID } from "node:crypto";
 
 /** The answer of the app for one ticket: `GatewaySession` in session-ticket.service.ts. */
 export type Session = {
-  target: { id: string; type: "ssh"; host: string; port: number; username: string; password: string; oldAlgorithms: boolean };
+  screen: { width: number; height: number };
+  target: { id: string; type: "ssh" | "rdp"; host: string; port: number; username: string; password: string; oldAlgorithms: boolean };
 };
 
 /** Signed as in src/lib/server/signature.ts of the app. */

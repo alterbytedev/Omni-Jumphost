@@ -22,20 +22,26 @@ function usage(title) {
 
 usage("Idle, no session");
 
-// Usable: the prompt of the server is on the screen.
+// Usable: the prompt of the SSH server, or the white terminal of the RDP server, is on the screen.
 const { browser, page } = await openHosts((opened) => opened.addInitScript(() => {
   addEventListener("click", (event) => {
     if (!event.target.closest?.("[role=treeitem]:not([aria-expanded])")) return;
     window.usable = null;
+    const white = () => [...document.querySelectorAll("main [role=application] canvas")].some((canvas) => {
+      const pixel = canvas.width > 200 && canvas.getContext("2d").getImageData(100, 100, 1, 1).data;
+      return pixel && pixel[0] > 240 && pixel[3] > 0;
+    });
     const look = () => {
-      if (/\$\s*$/.test(document.querySelector(".xterm-rows")?.innerText ?? "")) window.usable = performance.now() - event.timeStamp;
+      if (/\$\s*$/.test(document.querySelector(".xterm-rows")?.innerText ?? "") || white()) window.usable = performance.now() - event.timeStamp;
       else requestAnimationFrame(look);
     };
     look();
   }, true);
 }));
 
-for (const id of ["TEST", "OLD"]) {
+for (const [id, protocol] of [["TEST", "SSH"], ["OLD"], ["WIN", "RDP"]]) {
+  // The test server for RDP keeps its screen of 1024x768, so the window gives it exactly that room.
+  if (id === "WIN") await page.setViewportSize({ width: 1360, height: 1046 });
   const times = [];
   for (let round = 0; round <= ROUNDS; round++) {
     await page.goto(`${url}/dashboard/hosts`);
@@ -44,18 +50,18 @@ for (const id of ["TEST", "OLD"]) {
     const usable = await (await page.waitForFunction(() => window.usable, null, { timeout: 20_000 })).jsonValue();
     // The first round only warms up.
     if (round > 0) times.push(Math.round(usable));
-    if (id === "TEST" && round === ROUNDS) {
-      usage("One SSH session that waits");
+    if (protocol && round === ROUNDS) {
+      usage(`One ${protocol} session that waits`);
       // The loop runs on the server: `usage` blocks this script, so typing here would stop.
       await page.keyboard.type("while :; do ls -la /etc; sleep 0.15; done\n");
       await wait(2000);
-      usage("One SSH session that prints /etc about 6 times a second");
+      usage(`One ${protocol} session that prints /etc about 6 times a second`);
       await page.keyboard.press("Control+C");
     }
     await page.getByRole("button", { name: "Disconnect" }).click();
     await wait(300);
   }
   times.sort((a, b) => a - b);
-  console.log(`\n${id}: ${times[ROUNDS / 2]} ms from click to the prompt, the middle of ${ROUNDS} rounds (${times[0]} to ${times.at(-1)})`);
+  console.log(`\n${id}: ${times[ROUNDS / 2]} ms from click to a usable screen, the middle of ${ROUNDS} rounds (${times[0]} to ${times.at(-1)})`);
 }
 await browser.close();

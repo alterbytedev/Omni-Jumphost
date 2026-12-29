@@ -4,11 +4,12 @@ import { readFileSync, renameSync, writeFileSync } from "node:fs";
 /** In M0 a file. The product keeps this in the table HostKey, where an admin approves a change. */
 const FILE = process.env.HOST_KEYS_FILE ?? "/data/host-keys.json";
 
-type HostKey = { type: string; key: string; fingerprint: string };
+/** The SSH key or the RDP certificate that shows who a host is. */
+export type HostKey = { type: string; key: string; fingerprint: string };
 type Saved = Record<string, HostKey & { firstSeen: string }>;
 
-/** `blob` is the key as the host sends it: the length of its type, its type, and the rest. */
-function describe(blob: Buffer): HostKey {
+/** `blob` is the key as an SSH host sends it: the length of its type, its type, and the rest. */
+export function sshKey(blob: Buffer): HostKey {
   return {
     type: blob.toString("latin1", 4, 4 + blob.readUInt32BE(0)),
     key: blob.toString("base64"),
@@ -32,20 +33,20 @@ function write(keys: Saved): void {
 }
 
 /** Why this key is refused, or undefined when it is the saved one or the host is new. */
-export function refuseHostKey(name: string, blob: Buffer): string | undefined {
+export function refuseHostKey(name: string, found: HostKey): string | undefined {
   const saved = read()[name];
-  const found = describe(blob);
   if (!saved || saved.key === found.key) return undefined;
-  return `The host key changed, so the connection is refused. Saved: ${saved.type} ${saved.fingerprint}. ` +
-    `Now: ${found.type} ${found.fingerprint}. Someone may be between you and the host. An admin has to approve the new key.`;
+  const what = found.type === "certificate" ? "certificate" : "host key";
+  return `The ${what} changed, so the connection is refused. Saved: ${saved.type} ${saved.fingerprint}. ` +
+    `Now: ${found.type} ${found.fingerprint}. Someone may be between you and the host. An admin has to approve the new one.`;
 }
 
-/** Only after the handshake: before that, the host has not proved that the key is its own. */
-export function saveHostKey(name: string, blob: Buffer): string {
+/** Only for a key that the host has proved to be its own. */
+export function saveHostKey(name: string, found: HostKey): string {
   const keys = read();
-  const found = describe(blob);
   if (!keys[name]) write({ ...keys, [name]: { ...found, firstSeen: new Date().toISOString() } });
-  return `${keys[name] ? "known" : "new"} host key ${found.type} ${found.fingerprint}`;
+  const what = found.type === "certificate" ? "certificate" : `host key ${found.type}`;
+  return `${keys[name] ? "known" : "new"} ${what} ${found.fingerprint}`;
 }
 
 /** `node src/host-keys.ts` shows the keys, `node src/host-keys.ts forget <host:port>` trusts the next one. */

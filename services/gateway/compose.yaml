@@ -51,10 +51,40 @@ services:
     environment:
       APP_URL: http://app:3000
       GATEWAY_SECRET: ${GATEWAY_SECRET}
+      GUACD_HOST: guacd
+      DRIVE_DIR: /drive
       PUBLIC_ORIGIN: ${PUBLIC_URL:-https://localhost:${PORT:-10002}}
-    networks: [web, targets, test-hosts]
-    volumes: ["gateway-data:/data"]
+    networks: [web, rdp, targets, test-hosts]
+    volumes: ["gateway-data:/data", "drive:/drive"]
     read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    init: true
+
+  # Speaks RDP to the host. It gets the login of one session at a time, from the gateway, and publishes no port.
+  guacd:
+    build: ./guacd
+    image: jumphost-m0-guacd
+    networks: [rdp, targets, test-hosts]
+    volumes: ["drive:/drive"]
+    read_only: true
+    tmpfs: ["/tmp", "/home/guacd:uid=1000,gid=1000,mode=0700"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    init: true
+    healthcheck:
+      test: ["CMD-SHELL", "nc -z 127.0.0.1 4822"]
+      interval: 10s
+      start_period: 10s
+      start_interval: 500ms
+
+  # Pretends to be a Windows server.
+  rdp-test:
+    build: ./rdp-test
+    environment:
+      RDP_USERNAME: ${TARGET_TEST_USERNAME}
+      RDP_PASSWORD: ${TARGET_TEST_PASSWORD}
+    networks: [test-hosts]
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
     init: true
@@ -89,6 +119,7 @@ services:
 networks:
   edge: {}
   web: { internal: true }
+  rdp: { internal: true }
   data: { internal: true }
   # The way to real devices.
   targets: {}
@@ -98,3 +129,6 @@ volumes:
   caddy-data: {}
   db-data: {}
   gateway-data: {}
+  # Files of RDP sessions, in memory only. The gateway removes them when a session ends.
+  drive:
+    driver_opts: { type: tmpfs, device: tmpfs, o: "size=512m,uid=1000,gid=1000,mode=0700" }

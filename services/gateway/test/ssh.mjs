@@ -1,34 +1,13 @@
 // The checks of SSH in a real browser, against the running stack: node test/ssh.mjs [folder for pictures]
 import { randomBytes } from "node:crypto";
-import { compose, connect, env, hostRow, openHosts, url, wait } from "./browser.mjs";
+import { check, checkPorts, checkSecrets, compose, connect, env, finish, hostRow, openHosts, record, url, wait } from "./browser.mjs";
 
-let failed = 0;
-const check = (name, ok, detail = "") => {
-  if (!ok) failed++;
-  console.log(`${ok ? "PASS" : "FAIL"}  ${name}${detail && `  (${detail})`}`);
-};
 const picture = (name) => process.argv[2] && page.screenshot({ path: `${process.argv[2]}/${name}.png` });
 
 // Everything that crosses the wire, both ways.
 const traffic = [];
 const tickets = [];
-const { browser, context, page } = await openHosts((opened) => {
-  opened.on("request", (r) => {
-    traffic.push(r.url(), JSON.stringify(r.headers()));
-    if (r.postData()) traffic.push(r.postData());
-  });
-  opened.on("response", async (r) => {
-    traffic.push(JSON.stringify(r.headers()));
-    const body = await r.text().catch(() => "");
-    traffic.push(body);
-    if (r.url().endsWith("/api/sessions")) tickets.push(JSON.parse(body).data?.ticket);
-  });
-  opened.on("websocket", (ws) => {
-    traffic.push(ws.url());
-    ws.on("framesent", ({ payload }) => traffic.push(String(payload)));
-    ws.on("framereceived", ({ payload }) => traffic.push(String(payload)));
-  });
-});
+const { browser, context, page } = await openHosts((opened) => record(opened, traffic, tickets));
 
 /** Opens a WebSocket with this ticket, and says whether the gateway accepted it. */
 const tryTicket = (ticket) => page.evaluate((t) => new Promise((done) => {
@@ -142,22 +121,10 @@ const redeem = await context.request.post(`${url}/api/sessions/redeem`, { data: 
 check("the browser cannot trade a ticket", redeem.status() === 404, `HTTP ${redeem.status()}`);
 
 console.log("\n== secrets");
-const wire = traffic.join("\n");
-const logs = compose("logs", "--no-color");
-const secrets = { "password of the host": env.TARGET_TEST_PASSWORD, "gateway secret": env.GATEWAY_SECRET };
-for (const [name, value] of Object.entries(secrets)) {
-  const forms = [value, Buffer.from(value).toString("base64").replace(/=+$/, ""), encodeURIComponent(value)];
-  check(`${name} is not in the browser traffic`, !forms.some((form) => wire.includes(form)), `${traffic.length} messages`);
-  check(`${name} is not in the logs`, !forms.some((form) => logs.includes(form)));
-}
-const names = [env.TARGET_TEST_HOST, env.TARGET_OLD_HOST];
-check("no address of a host is in the browser traffic", !names.some((name) => wire.includes(name)));
-check("no ticket is in the logs", tickets.length > 0 && !tickets.some((ticket) => logs.includes(ticket)), `${tickets.length} tickets`);
+checkSecrets(traffic, tickets, [env.TARGET_TEST_HOST, env.TARGET_OLD_HOST]);
 
 console.log("\n== ports");
-const ports = compose("ps", "--format", "{{.Service}} {{.Ports}}").split("\n").filter((line) => line.includes("->"));
-check("only the proxy has a port on this computer", ports.length === 1 && ports[0].startsWith("caddy"), ports.join("; "));
+checkPorts();
 
 await browser.close();
-console.log(failed ? `\n${failed} failed` : "\nAll passed");
-process.exit(failed ? 1 : 0);
+finish();

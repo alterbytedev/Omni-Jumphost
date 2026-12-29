@@ -16,7 +16,7 @@ export function HostSettings({ host, onClose }: { host: HostInfo | undefined; on
             { label: "ID", value: host.id },
             { label: "Folder", value: host.folder || "None" },
             { label: "Protocol", value: host.type.toUpperCase() },
-            { label: "Old algorithms", value: host.oldAlgorithms ? "Allowed" : "Not allowed" },
+            ...(host.type === "ssh" ? [{ label: "Old algorithms", value: host.oldAlgorithms ? "Allowed" : "Not allowed" }] : []),
           ]}
         />
       )}

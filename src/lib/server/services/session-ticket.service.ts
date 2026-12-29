@@ -10,6 +10,7 @@ export const TICKET_LIFETIME_MS = 30_000;
 
 /** All the gateway needs for one session. It never goes to a browser. */
 export interface GatewaySession {
+  screen: { width: number; height: number };
   target: Omit<Target, "label" | "folder">;
 }
 
@@ -28,7 +29,7 @@ export const listHosts = (): HostInfo[] =>
   env.targets.map(({ id, label, folder, type, oldAlgorithms }) => ({ id, label, folder, type, oldAlgorithms }));
 
 /** A random ticket that works once, for 30 seconds, or null when there is no such host. */
-export function issueTicket({ target: id }: StartSession): string | null {
+export function issueTicket({ target: id, width = 1280, height = 800 }: StartSession): string | null {
   const found = env.targets.find((target) => target.id === id);
   if (!found) return null;
   const now = Date.now();
@@ -36,7 +37,7 @@ export function issueTicket({ target: id }: StartSession): string | null {
   const { type, host, port, username, password, oldAlgorithms } = found;
   const ticket = randomBytes(32).toString("base64url");
   tickets.set(ticket, {
-    session: { target: { id, type, host, port, username, password, oldAlgorithms } },
+    session: { screen: { width, height }, target: { id, type, host, port, username, password, oldAlgorithms } },
     expires: now + TICKET_LIFETIME_MS,
   });
   return ticket;

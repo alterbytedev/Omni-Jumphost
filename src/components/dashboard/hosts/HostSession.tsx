@@ -1,14 +1,17 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Plug, SlidersHorizontal, SquareArrowOutUpRight, Unplug } from "lucide-react";
+import { Plug, SlidersHorizontal, SquareArrowOutUpRight, Unplug, Upload } from "lucide-react";
+import { toast } from "sonner";
 import { Page } from "@/components/layout/Page";
 import { Button, Callout, Status } from "@/components/ui";
 import { apiFetch } from "@/lib/api";
 import type { HostInfo } from "@/lib/types";
 import type { StartSession } from "@/lib/validation/session";
+import { cn } from "@/lib/utils";
 import { FactStrip } from "./FactStrip";
 import { HostSettings } from "./HostSettings";
+import { openDesktop } from "./open-desktop";
 import { openSession, type OpenSession } from "./open-session";
 
 type State =
@@ -39,6 +42,8 @@ function getFacts(host: HostInfo, state: State) {
 export function HostSession({ host }: { host: HostInfo }) {
   const screen = useRef<HTMLDivElement>(null);
   const session = useRef<OpenSession>(null);
+  const picker = useRef<HTMLInputElement>(null);
+  const isDesktop = host.type === "rdp";
   const [attempt, setAttempt] = useState(1);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [state, setState] = useState<State>({ name: "connecting" });
@@ -55,12 +60,16 @@ export function HostSession({ host }: { host: HostInfo }) {
       try {
         const { ticket } = await apiFetch<{ ticket: string }>("/api/sessions", {
           method: "POST",
-          body: JSON.stringify({ target: host.id } satisfies StartSession),
+          body: JSON.stringify({
+            target: host.id,
+            ...(isDesktop && { width: Math.max(100, room.clientWidth), height: Math.max(100, room.clientHeight) }),
+          } satisfies StartSession),
         });
         if (hasLeft) return;
-        opened = await openSession(room, ticket, {
+        opened = await (isDesktop ? openDesktop : openSession)(room, ticket, {
           onConnected: (old) => show({ name: "connected", milliseconds: Math.round(performance.now() - startedAt), old }),
           onClosed: (reason) => show({ name: "closed", reason }),
+          onFile: (text, isDone) => (isDone ? toast.success(text) : toast.error(text)),
         });
         if (hasLeft) opened.dispose();
         else session.current = opened;
@@ -74,7 +83,7 @@ export function HostSession({ host }: { host: HostInfo }) {
       hasLeft = true;
       opened?.dispose();
     };
-  }, [host.id, attempt]);
+  }, [host.id, isDesktop, attempt]);
 
   function connectAgain() {
     setState({ name: "connecting" });
@@ -89,6 +98,22 @@ export function HostSession({ host }: { host: HostInfo }) {
         <>
           <Button variant="outline" className="uppercase" onClick={() => setIsSettingsOpen(true)}><SlidersHorizontal />Settings</Button>
           <Button variant="outline" className="uppercase" onClick={() => window.open(`/dashboard/hosts?host=${host.id}`, "_blank", "noopener")}><SquareArrowOutUpRight />New tab</Button>
+          {isDesktop && (
+            <>
+              <Button variant="outline" className="uppercase" disabled={state.name !== "connected"} onClick={() => picker.current?.click()}><Upload />Upload</Button>
+              <input
+                ref={picker}
+                type="file"
+                hidden
+                aria-label="File to upload"
+                onChange={(event) => {
+                  const file = event.target.files?.[0];
+                  if (file) session.current?.upload?.(file);
+                  event.target.value = "";
+                }}
+              />
+            </>
+          )}
           {state.name === "closed" ? (
             <Button className="uppercase" onClick={connectAgain}><Plug />Connect again</Button>
           ) : (
@@ -109,7 +134,7 @@ export function HostSession({ host }: { host: HostInfo }) {
           role="application"
           aria-label="Remote screen"
           data-session-open={state.name === "connected" || undefined}
-          className="h-[calc(100dvh-17.25rem)] min-h-80 w-full overflow-hidden rounded-lg border border-input bg-black p-2 font-mono focus-within:ring-2 focus-within:ring-ring"
+          className={cn("h-[calc(100dvh-17.25rem)] min-h-80 w-full overflow-hidden rounded-lg border border-input bg-black outline-none focus-within:ring-2 focus-within:ring-ring", !isDesktop && "p-2 font-mono")}
         />
       </div>
     </Page>

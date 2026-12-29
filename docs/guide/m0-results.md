@@ -1,6 +1,7 @@
 # Results of M0
 
-Steps 1 and 2 of 7 are done: SSH, and old devices, with test servers in containers. No real device was used yet.
+Steps 1 to 3 of 7 are done with test servers in containers: SSH, old devices, and RDP. No real device was used yet, so
+step 3 still needs a run against a real Windows server.
 
 Different from the M0 prompt: Rama chose on 29 December 2026 to build M0 on the Alterbyte kit. So there is a sign-in and the
 database of the kit, and its sidebar shows the hosts. They still come from `.env`, and M0 adds no table.
@@ -139,6 +140,29 @@ The second cost is there with any choice, unless the project ships the unsupport
 
 What could still change the plan comes first: RDP to the real Windows server, then the web GUI, and only then the parts we write ourselves.
 
+## RDP
+
+Step 3 of the prompt. **Container only:** the test server is `freerdp-shadow` of FreeRDP 3, which is not Windows.
+
+| Check, `node test/rdp.mjs` and `npm test` | Result |
+| --- | --- |
+| Sign-in with NLA, the picture, typing | works |
+| Upload of a file of 3 MB to the drive, compared by its checksum | works |
+| The drive of a session is empty after it ends | works |
+| A wrong password | "The host did not accept the username or password." |
+| Another certificate than last time | Refused before guacd gets the password, with both fingerprints |
+| A server without TLS and NLA; a port that is not RDP | Refused with the reason |
+| Password, address and tickets in the browser traffic and logs | not found |
+
+**Not tested, because the test server cannot:** that Windows shows the drive Jumphost, that a file can be read or
+written there, download through the folder `Download`, a change of the screen size, sound and printing (both off or unused), and letters such as é: the test server drops what its keyboard layout does not have.
+
+**A fault found in guacd** (commit `59fa92b`): when the server uses another screen size than the one asked for, large
+parts of the picture stay black until they change. `xfreerdp` shows the same server correctly. The test server always
+keeps 1024x768, so it looks right only when the window leaves exactly that room (1360x1046 in the test). A Windows
+server takes the size that is asked for, so we do not expect this there. **To check on the real server,** also after
+making the browser window larger.
+
 ## Measurements
 
 SSH to the test containers, on one computer with 8 cores and 15 GB of memory. The browser ran on the same computer, so a
@@ -165,10 +189,32 @@ How: `node test/measure.mjs`. The time runs from the click event until the promp
 samples of `docker stats`, where 100 % is one core; memory is the last sample, in MiB. "Idle" was measured
 after earlier sessions, not after a fresh start.
 
+### RDP, and the same way for SSH
+
+Later runs went through a domain name with a tunnel to this computer, so the times are higher than above. Container only.
+
+| Milliseconds from click to a usable screen, 10 rounds | Middle | Lowest to highest |
+| --- | --- | --- |
+| RDP test server | 524 | 468 to 611 |
+| SSH test server | 723 | 668 to 779 |
+| Old switch | 792 | 746 to 1732 |
+
+| Container | Idle | One RDP session that waits | One RDP session while its terminal prints |
+| --- | --- | --- | --- |
+| guacd | 1.2 %, 11 MB | 107 %, 41 MB | 125 %, 55 MB |
+| gateway | 0.0 %, 46 MB | 0.1 %, 52 MB | 0.1 %, 52 MB |
+
+**Open: a waiting session is busy.** guacd and the test server each use more than one core while nothing changes, and
+the browser gets no pictures. `xfreerdp` on the same server is quiet (2 %). It stays without sound, without the drive and
+without resizing; without the graphics pipeline (`disable-gfx`) it is about 35 % and 50 %. The cause is not found.
+**Measure again with the real Windows server** before this counts, also in the PRD.
+
 ## Other findings
 
 - **guacd 1.6.0 is the newest release** (22 June 2025), and the security page lists nothing that is fixed later. Read on 29 December 2026.
 - **Its image has no support any more:** see [Which engine for which protocol](#which-engine-for-which-protocol).
+- **guacd for RDP is built by us** in `services/gateway/guacd`: 71.6 MB, without SSH and VNC for now. Its sources and FreeRDP are fixed by commit.
+- **The drive of RDP** shows that question 5 has a place to look: each uploaded file passes the gateway with its name, and lands in a folder that the gateway owns. Step 4 proves it.
 - **guacd runs** without root, without capabilities and with a read-only file system. So does our gateway, except for its volume with host keys.
 - **The browser client** `guacamole-common-js` 1.6.0 on npm is published by a person, not by Apache. All 35 modules in it are the same as in Apache's 1.6.0 source.
 - **The password is tried once per connection.** The gateway asks which ways the host has, and uses one, so a wrong password does not lock the account sooner.

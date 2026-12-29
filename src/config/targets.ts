@@ -6,7 +6,7 @@ const targetSchema = z.object({
   label: z.string().min(1),
   /** Where it stands in the menu. A slash makes a folder in a folder: `Jakarta/Switches`. */
   folder: z.string(),
-  type: z.enum(["ssh"], "Only ssh works now"),
+  type: z.enum(["ssh", "rdp"], "Use ssh or rdp"),
   host: z.string().min(1),
   port: z.coerce.number().int().min(1).max(65535),
   username: z.string().min(1),
@@ -22,7 +22,7 @@ export function readTargets(settings: Record<string, string | undefined>): Targe
   return ids.map((id) => {
     const read = (name: string) => settings[`TARGET_${id}_${name}`] || undefined;
     const result = targetSchema.safeParse({
-      id, label: read("LABEL") ?? id, folder: read("FOLDER") ?? "", type: read("TYPE"), host: read("HOST"), port: read("PORT") ?? "22",
+      id, label: read("LABEL") ?? id, folder: read("FOLDER") ?? "", type: read("TYPE"), host: read("HOST"), port: read("PORT") ?? (read("TYPE") === "rdp" ? "3389" : "22"),
       username: read("USERNAME"), password: read("PASSWORD"),
       oldAlgorithms: read("OLD_ALGORITHMS") ?? "false",
     });

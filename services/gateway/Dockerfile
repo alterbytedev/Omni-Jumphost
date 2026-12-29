@@ -4,7 +4,7 @@ COPY package.json package-lock.json ./
 RUN npm ci --omit=dev --ignore-scripts
 COPY src ./src
 # A volume takes over the owner of this folder.
-RUN mkdir /data && chown node:node /data
+RUN mkdir /data /drive && chown node:node /data /drive
 USER node
 # Node.js runs TypeScript directly by leaving out the types. `npm run check` checks them.
 CMD ["node", "src/server.ts"]

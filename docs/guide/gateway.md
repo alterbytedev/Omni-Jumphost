@@ -1,7 +1,8 @@
 # Gateway, and the technical test M0
 
 The page and the tickets are in the app. The service in `services/gateway` carries the session: it trades a ticket for the
-settings of one host, signs in to that host over SSH, and passes the terminal to the browser.
+settings of one host and signs in to that host. SSH it does itself, and passes the terminal to the browser. For RDP it
+asks **guacd**, a service of Apache Guacamole that we build ourselves in `services/gateway/guacd`, and passes the picture.
 M0 is throwaway code that answers questions. The answers are in [the results of M0](./m0-results.md).
 
 ## Start
@@ -22,13 +23,16 @@ sign-in in front of it, because the whole internet can then reach the sign-in pa
 
 ```bash
 node test/ssh.mjs         # the browser checks of SSH, about two minutes
+node test/rdp.mjs         # the browser checks of RDP, about one minute
 node test/measure.mjs     # time from click, CPU and memory
-npm test                  # the SSH engine, without Docker
+npm test                  # the SSH and RDP engines, without Docker
 docker compose logs gateway
 ```
 
-The first two need the packages of the app: `npm ci` in the root folder. `npm test` needs Node.js 24 or newer, and
-`npm ci` in `services/gateway`. `test/ssh.mjs` forgets all saved host keys, and gives the test server a new one.
+The browser checks need the packages of the app: `npm ci` in the root folder. `npm test` needs Node.js 24 or newer, and
+`npm ci` in `services/gateway`. `test/ssh.mjs` forgets all saved host keys, and gives the test server a new one. `npm test` also needs `openssl`.
+The page allows 10 sign-ins for one account in 15 minutes, so after a few runs a check cannot sign in for a while.
+The first build also compiles FreeRDP and guacd, which takes a few minutes.
 
 ## Stop
 
@@ -61,9 +65,27 @@ TARGET_CORE_PASSWORD='<password>'
 Does the page say "No common …" and that an admin can allow old algorithms? Then add `TARGET_CORE_OLD_ALGORITHMS=true`.
 The page keeps showing a warning with the old algorithms that the device uses.
 
-## Host keys
+To add a Windows server, put `SRV` in `JUMP_TARGETS`, and:
 
-The first connection saves the key of the host. Compare it with the device itself the first time. When the key changes later, the
+```bash
+TARGET_SRV_LABEL='Windows server'
+TARGET_SRV_TYPE=rdp
+TARGET_SRV_HOST=<its address>
+TARGET_SRV_USERNAME='DOMAIN\username'   # only the username without a domain
+TARGET_SRV_PASSWORD='<password>'
+```
+
+The server must offer TLS or NLA. The gateway must reach its port 3389.
+
+## Files over RDP
+
+A remote desktop has a drive **Jumphost** (in Windows: under This PC). **Upload** on the page puts a file in it. A file
+that you put in its folder `Download` on the server is saved by your browser. The files are in memory only, 512 MB
+for all sessions together, and are removed when the session ends. The clipboard is off.
+
+## Host keys and certificates
+
+The first connection saves the SSH key of the host, or the certificate of an RDP server. Compare it with the device itself the first time. When the key changes later, the
 gateway refuses the host before it sends the password. Is the new key right, for example after a new
 installation? Then approve it:
 

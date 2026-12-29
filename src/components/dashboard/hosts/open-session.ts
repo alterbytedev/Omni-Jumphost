@@ -1,26 +1,30 @@
 import "@xterm/xterm/css/xterm.css";
 
 /** Where the proxy sends the WebSocket on to the gateway, see services/gateway/Caddyfile. */
-const GATEWAY_PATH = "/gateway";
+export const GATEWAY_PATH = "/gateway";
 
 export interface OpenSession {
   /** Ends the session, and leaves its last text on the screen. */
   close: () => void;
   /** Ends the session and clears the screen. */
   dispose: () => void;
+  /** Puts a file on the drive of a remote desktop. A terminal has none. */
+  upload?: (file: File) => void;
 }
 
-interface Events {
+export interface SessionEvents {
   /** With the old algorithms that the host needed. */
   onConnected: (old: string[]) => void;
   onClosed: (reason: string) => void;
+  /** How a file on the drive went. */
+  onFile: (text: string, isDone: boolean) => void;
 }
 
 /** What services/gateway/src/ssh.ts sends next to the text of the terminal. */
 type GatewayMessage = { type: "ready"; old: string[] } | { type: "closed"; reason: string };
 
 /** Shows the terminal in `element`, and sends its keys and size back. */
-export async function openSession(element: HTMLElement, ticket: string, { onConnected, onClosed }: Events): Promise<OpenSession> {
+export async function openSession(element: HTMLElement, ticket: string, { onConnected, onClosed }: SessionEvents): Promise<OpenSession> {
   // They need a window, so they are not loaded on the server.
   const [{ Terminal }, { FitAddon }] = await Promise.all([import("@xterm/xterm"), import("@xterm/addon-fit")]);
   const { fontFamily } = getComputedStyle(element);

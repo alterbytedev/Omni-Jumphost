@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { createServer } from "node:http";
 import { WebSocketServer } from "ws";
+import { clearDrives, startRdp } from "./rdp.ts";
 import { redeemTicket, type Session } from "./session.ts";
 import { startSsh } from "./ssh.ts";
 
@@ -13,6 +14,10 @@ const setting = (name: string): string => {
 const APP_URL = setting("APP_URL");
 const SECRET = setting("GATEWAY_SECRET");
 const PUBLIC_ORIGIN = setting("PUBLIC_ORIGIN");
+
+const guacd = { host: setting("GUACD_HOST"), port: 4822 };
+const drives = setting("DRIVE_DIR");
+clearDrives(drives);
 
 const sockets = new WebSocketServer({ noServer: true, maxPayload: 1024 * 1024 });
 const server = createServer((_request, response) => response.writeHead(404).end());
@@ -42,7 +47,10 @@ server.on("upgrade", async (request, socket, head) => {
   socket.off("error", onEarlyError);
   const opened = session;
   log(`start: target ${opened.target.id}`);
-  sockets.handleUpgrade(request, socket, head, (ws) => startSsh(ws, opened.target, log));
+  sockets.handleUpgrade(request, socket, head, (ws) => {
+    if (opened.target.type === "rdp") void startRdp(ws, opened, { guacd, drives }, log);
+    else startSsh(ws, opened.target, log);
+  });
 });
 
 server.listen(3000, () => console.log("Gateway ready"));
