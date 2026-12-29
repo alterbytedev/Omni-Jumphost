@@ -1,0 +1,157 @@
+{
+  "samples": {
+    "paths": [
+      "docs/guide/samples.md",
+      "docs/specs/projects-feature",
+      "public/samples",
+      "src/app/api/samples",
+      "src/app/dashboard/samples",
+      "src/app/survey",
+      "tests/e2e/editor.spec.ts",
+      "tests/e2e/systems.spec.ts",
+      "tests/e2e/tasks.spec.ts",
+      "tests/unit/photos.test.ts",
+      "tests/unit/samples-docs.test.ts",
+      "tests/unit/samples-projects.test.ts",
+      "tests/unit/samples-survey-export.test.ts",
+      "tests/unit/samples-survey.test.ts"
+    ],
+    "packages": [],
+    "scripts": [
+      "samples:remove"
+    ],
+    "words": [
+      "survey",
+      "/samples",
+      "samples/",
+      "samples:remove"
+    ],
+    "env": [],
+    "usedBy": [],
+    "note": "What you changed for the samples on the Roles page may stay in the database. It gives access to nothing."
+  },
+  "home": {
+    "paths": [
+      "src/app/home",
+      "src/components/home",
+      "src/config/home-features.ts",
+      "src/config/home.ts",
+      "tests/component/home.test.tsx",
+      "tests/e2e/example.spec.ts"
+    ],
+    "packages": [
+      "react-markdown",
+      "remark-gfm"
+    ],
+    "scripts": [],
+    "words": [
+      "/home",
+      "home-features",
+      "homepage",
+      "userguide",
+      "marketingNavLinks",
+      "githubUrl",
+      "\"Public site\"",
+      "react-markdown",
+      "remark-gfm"
+    ],
+    "env": [],
+    "usedBy": []
+  },
+  "payments": {
+    "paths": [
+      "docs/guide/payments.md",
+      "src/app/api/payments",
+      "src/components/dashboard/platform/PaymentSetting.tsx",
+      "src/config/payment-providers.ts",
+      "src/config/payments.ts",
+      "src/lib/server/payment-actions.ts",
+      "src/lib/server/payments",
+      "src/lib/server/services/payment.service.ts",
+      "src/lib/validation/payment.ts",
+      "tests/unit/payments.test.ts"
+    ],
+    "packages": [
+      "stripe"
+    ],
+    "scripts": [],
+    "words": [
+      "stripe",
+      "xendit",
+      "payment"
+    ],
+    "env": [
+      "STRIPE_SECRET_KEY",
+      "STRIPE_WEBHOOK_SECRET",
+      "XENDIT_SECRET_KEY",
+      "XENDIT_CALLBACK_TOKEN"
+    ],
+    "usedBy": [
+      {
+        "feature": "samples",
+        "where": "src/app/dashboard/samples/billing"
+      }
+    ],
+    "note": "Subscriptions that run go on being charged after the code is gone: end them at Stripe before this goes online."
+  },
+  "automation": {
+    "paths": [
+      "services",
+      "src/components/home/Systems.tsx"
+    ],
+    "packages": [],
+    "scripts": [
+      "test:automation"
+    ],
+    "words": [
+      "services/automation",
+      "automation_url",
+      "test:automation",
+      "python ",
+      "python,",
+      "python.",
+      "python-",
+      "\"python",
+      "fastapi",
+      "pypi"
+    ],
+    "env": [
+      "AUTOMATION_URL",
+      "AUTOMATION_SECRET"
+    ],
+    "usedBy": [
+      {
+        "feature": "samples",
+        "where": "src/app/dashboard/samples/systems"
+      }
+    ],
+    "note": "A service that runs somewhere goes on running: stop it on its host too."
+  },
+  "i18n": {
+    "paths": [
+      "src/lib/i18n",
+      "src/lib/server/locale.ts",
+      "src/components/providers/locale-switch.tsx",
+      "tests/unit/i18n.test.ts"
+    ],
+    "packages": [],
+    "scripts": [],
+    "words": [
+      "i18n",
+      "currentLocale",
+      "LocaleSwitch",
+      "locale-switch",
+      "server/locale",
+      "server\\/locale",
+      "two languages",
+      "Indonesian"
+    ],
+    "env": [],
+    "usedBy": [
+      {
+        "feature": "samples",
+        "where": "src/app/survey"
+      }
+    ]
+  }
+}
