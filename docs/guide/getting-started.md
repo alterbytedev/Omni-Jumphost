@@ -73,6 +73,7 @@ The app checks them when it starts and names any that are missing.
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | No | Keys for push notifications, all three or none. Left out: the app makes them by itself. `VAPID_SUBJECT` is your address, as `mailto:you@example.com` |
 | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `XENDIT_SECRET_KEY`, `XENDIT_CALLBACK_TOKEN` | For payments | The keys of the provider you chose in the site settings: [Payments](./payments.md) | <!-- payments:start, payments:end -->
 | `AUTOMATION_URL`, `AUTOMATION_SECRET` | For a Python service | Where it is and the secret both sides have: [Other systems](./other-systems.md#start-the-python-service) | <!-- automation:start, automation:end -->
+| `GATEWAY_SECRET`, `JUMP_TARGETS` | For remote sessions | The secret that the app and the gateway share, and the hosts on the page: [Gateway](./gateway.md) |
 
 ### In the dashboard or in the environment
 

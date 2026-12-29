@@ -1,0 +1,66 @@
+import { NextRequest } from "next/server";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+const { SECRET, target } = vi.hoisted(() => ({
+  SECRET: `whsec_${"A".repeat(43)}=`,
+  target: { id: "SWITCH", label: "Core switch", type: "ssh" as const, host: "10.0.0.9", port: 22, username: "ops", password: "very-secret" },
+}));
+
+vi.mock("@/config/env", async (load) => {
+  const { env } = await load<typeof import("@/config/env")>();
+  return { env: { ...env, targets: [target], GATEWAY_SECRET: SECRET } };
+});
+
+import { readTargets } from "@/config/targets";
+import { POST as redeem } from "@/app/api/sessions/redeem/route";
+import { issueTicket, listHosts, redeemTicket, TICKET_LIFETIME_MS } from "@/lib/server/services/session-ticket.service";
+import { signBody } from "@/lib/server/signature";
+
+const request = { target: "SWITCH", relay: "own" as const, width: 800, height: 600 };
+
+describe("a session ticket", () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  it("works once", () => {
+    const ticket = issueTicket(request)!;
+    expect(redeemTicket(ticket)?.target.password).toBe("very-secret");
+    expect(redeemTicket(ticket)).toBeNull();
+  });
+
+  it("works for 30 seconds", () => {
+    const [early, late] = [issueTicket(request)!, issueTicket(request)!];
+    vi.advanceTimersByTime(TICKET_LIFETIME_MS - 1);
+    expect(redeemTicket(early)).not.toBeNull();
+    vi.advanceTimersByTime(1001);
+    expect(redeemTicket(late)).toBeNull();
+  });
+
+  it("says nothing about the host", () => {
+    expect(issueTicket(request)).toMatch(/^[\w-]{43}$/);
+    expect(JSON.stringify(listHosts())).not.toMatch(/10\.0\.0\.9|ops|very-secret/);
+    expect(issueTicket({ ...request, target: "OTHER" })).toBeNull();
+  });
+});
+
+describe("trading a ticket", () => {
+  const send = (body: string, headers: Record<string, string>) =>
+    redeem(new NextRequest("http://app/api/sessions/redeem", { method: "POST", body, headers }));
+
+  it("is only for the gateway", async () => {
+    const body = JSON.stringify({ ticket: issueTicket(request) });
+    expect((await send(body, {})).status).toBe(401);
+    expect((await send(body, signBody(`whsec_${"B".repeat(43)}=`, body))).status).toBe(401);
+    // A refused request does not use up the ticket.
+    const answer = await send(body, signBody(SECRET, body));
+    expect(await answer.json()).toMatchObject({ data: { target: { host: "10.0.0.9" } } });
+    expect((await send(body, signBody(SECRET, body))).status).toBe(410);
+  });
+});
+
+describe("the hosts in the settings", () => {
+  it("names a wrong setting, never its value", () => {
+    const settings = { JUMP_TARGETS: "A", TARGET_A_TYPE: "ssh", TARGET_A_HOST: "h", TARGET_A_PORT: "secret-in-wrong-place", TARGET_A_USERNAME: "u" };
+    expect(() => readTargets(settings)).toThrow("Missing or wrong: TARGET_A_PORT, TARGET_A_PASSWORD.");
+  });
+});

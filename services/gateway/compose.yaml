@@ -1,0 +1,101 @@
+# M0, the technical test. How to use it: docs/guide/gateway.md.
+name: jumphost-m0
+
+services:
+  caddy:
+    image: caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+    environment:
+      PORT: ${PORT:-10002}
+    # The only published port of the whole project.
+    ports: ["${BIND_ADDRESS:-127.0.0.1}:${PORT:-10002}:${PORT:-10002}"]
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+    networks: [edge, web]
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
+    security_opt: ["no-new-privileges:true"]
+    depends_on: [app, gateway]
+
+  app:
+    build: ../..
+    # Holds the targets and their passwords, as the vault will in the product.
+    env_file: .env
+    environment:
+      PORT: "3000"
+      APP_URL: https://localhost:${PORT:-10002}
+      DATABASE_URL: postgresql://postgres:${POSTGRES_PASSWORD}@db:5432/jumphost
+      GATEWAY_SECRET: ${GATEWAY_SECRET}
+    networks: [web, data]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    init: true
+    depends_on:
+      db: { condition: service_healthy }
+
+  db:
+    image: postgres:16-alpine@sha256:e7642ac3e515e24afb33f63eb6a21f3326e4c0ae6110129f5ef206ee48502c93
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: jumphost
+    volumes: ["db-data:/var/lib/postgresql/data"]
+    networks: [data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d jumphost"]
+      interval: 3s
+      retries: 20
+
+  gateway:
+    build: .
+    # Never `env_file`: the gateway gets the login of one session at a time, from the app.
+    environment:
+      APP_URL: http://app:3000
+      GUACD_HOST: guacd
+      GATEWAY_SECRET: ${GATEWAY_SECRET}
+      PUBLIC_ORIGIN: https://localhost:${PORT:-10002}
+    networks: [web, guac]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    init: true
+    depends_on:
+      guacd: { condition: service_healthy }
+
+  guacd:
+    image: guacamole/guacd:1.6.0@sha256:8974eaa9ba32f713daf311e7cc8cd7e4cdfba1edea39eed75524e78ef4b08f4f
+    networks: [guac, targets]
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    init: true
+    healthcheck:
+      test: ["CMD-SHELL", "nc -z 127.0.0.1 4822"]
+      interval: 10s
+      start_period: 10s
+      start_interval: 500ms
+
+  ssh-test:
+    build:
+      context: ./ssh-test
+      args: { OPENSSH_VERSION: "1:10.0p1-7+deb13u4" }
+    environment:
+      SSH_USERNAME: ${TARGET_TEST_USERNAME}
+      SSH_PASSWORD: ${TARGET_TEST_PASSWORD}
+    networks: [targets]
+    cap_drop: [ALL]
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETUID, SETGID, SYS_CHROOT, AUDIT_WRITE]
+    security_opt: ["no-new-privileges:true"]
+    init: true
+
+networks:
+  edge: {}
+  web: { internal: true }
+  data: { internal: true }
+  guac: { internal: true }
+  # Internal until step 2: without a host key check, no real device can be reached.
+  targets: { internal: true }
+
+volumes:
+  caddy-data: {}
+  db-data: {}

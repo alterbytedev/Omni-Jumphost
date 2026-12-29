@@ -17,6 +17,8 @@
 | [Background tasks](./guide/background-tasks.md) | Let long work go on in the background, step by step, with code you can copy |
 | [Payments](./guide/payments.md) | Take money with Stripe or Xendit: keys, webhook addresses and plans | <!-- payments:start, payments:end -->
 | [Other systems](./guide/other-systems.md) | Work with programs of your own or tools of others: which way to use, security, going online |
+| [Gateway](./guide/gateway.md) | Open SSH sessions in the browser, and run the technical test M0 |
+| [Results of M0](./guide/m0-results.md) | See what the technical test answered, with the evidence |
 | [Errors](./guide/errors.md) | Find out what went wrong for a user, and let an AI fix it |
 | [Testing](./guide/testing.md) | Run the tests and see what they cover |
 | [Working with AI agents](./guide/ai-agents.md) | Get good results from Cursor, Codex or Claude |

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { readTargets } from "./targets";
 
 /**
  * Single validated server/runtime env surface. Import from server code and route handlers only.
@@ -60,6 +61,8 @@ const envSchema = z.object({
   AUTOMATION_URL: emptyToUndefined,
   AUTOMATION_SECRET: emptyToUndefined,
   // automation:end
+  /** Shared with services/gateway: signs the request that trades a ticket for the settings of a session. */
+  GATEWAY_SECRET: z.preprocess((v) => (v === "" ? undefined : v), z.string().regex(/^whsec_[A-Za-z0-9+/]{32,}={0,2}$/, "Make one: echo \"whsec_$(openssl rand -base64 32)\"").optional()),
   /** Push notifications: all three, or none and the app makes its own keys */
   VAPID_PUBLIC_KEY: emptyToUndefined,
   VAPID_PRIVATE_KEY: emptyToUndefined,
@@ -137,6 +140,7 @@ function loadEnv() {
     AUTOMATION_URL: process.env.AUTOMATION_URL,
     AUTOMATION_SECRET: process.env.AUTOMATION_SECRET,
     // automation:end
+    GATEWAY_SECRET: process.env.GATEWAY_SECRET,
     VAPID_PUBLIC_KEY: process.env.VAPID_PUBLIC_KEY,
     VAPID_PRIVATE_KEY: process.env.VAPID_PRIVATE_KEY,
     VAPID_SUBJECT: process.env.VAPID_SUBJECT,
@@ -170,6 +174,8 @@ function loadEnv() {
   }
   return {
     ...d,
+    /** The machines to connect to, with their passwords: never send this to a browser. */
+    targets: readTargets(process.env),
     BETTER_AUTH_URL: betterAuthUrl,
     isProduction: d.NODE_ENV === "production",
     isDevelopment: d.NODE_ENV === "development",

@@ -1,11 +1,11 @@
 .git
 .next
-node_modules
+**/node_modules
 coverage
 playwright-report
 test-results
-.env
-.env.*
+**/.env
+**/.env.*
 env.development
 .next-live
 *.log

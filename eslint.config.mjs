@@ -35,6 +35,7 @@ const forbiddenServerOnlyImports = [
   "@/lib/server/services/notification.service",
   "@/lib/server/services/push.service",
   "@/lib/server/services/security-log.service",
+  "@/lib/server/services/session-ticket.service",
   "@/lib/server/services/tenant.service",
   "@/lib/server/services/tenancy.service",
   "@/lib/server/services/sso.service",
@@ -120,6 +121,8 @@ const eslintConfig = defineConfig([
   // Override default ignores of eslint-config-next.
   globalIgnores([
     // Default ignores of eslint-config-next:
+    // A package of its own, with its own check.
+    "services/gateway/**",
     ".next/**",
     ".next-live/**",
     ".next-setup/**",

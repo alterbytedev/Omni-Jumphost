@@ -69,6 +69,8 @@ describe("API routes", () => {
     // The secret of the scheduler lets it in.
     "src/app/api/cron/[job]/route.ts",
     "src/app/api/sso/logout/route.ts",
+    // Only for services/gateway: its signature lets it in.
+    "src/app/api/sessions/redeem/route.ts",
     "src/app/api/tasks/[id]/callback/route.ts",
     "src/app/api/webhooks/[sender]/route.ts",
     // payments:start
