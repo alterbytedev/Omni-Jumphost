@@ -142,11 +142,13 @@ What could still change the plan comes first: RDP to the real Windows server, th
 
 ## RDP
 
-Step 3 of the prompt. **Container only:** the test server is `freerdp-shadow` of FreeRDP 3, which is not Windows.
+Step 3 of the prompt. **Container only,** none of this is Windows. There are two test servers: `rdp-test` is `freerdp-shadow` of FreeRDP 3 (NLA,
+keeps its screen of 1024x768), `xrdp-test` is xrdp 0.10.1 (TLS, follows the screen size of the browser).
 
 | Check, `node test/rdp.mjs` and `npm test` | Result |
 | --- | --- |
-| Sign-in with NLA, the picture, typing | works |
+| Sign-in with NLA and with TLS, the picture, typing | works |
+| The screen size follows the browser window, larger and smaller | works with xrdp. One run of four did not follow, cause not found |
 | Upload of a file of 3 MB to the drive, compared by its checksum | works |
 | The drive of a session is empty after it ends | works |
 | A wrong password | "The host did not accept the username or password." |
@@ -154,14 +156,21 @@ Step 3 of the prompt. **Container only:** the test server is `freerdp-shadow` of
 | A server without TLS and NLA; a port that is not RDP | Refused with the reason |
 | Password, address and tickets in the browser traffic and logs | not found |
 
-**Not tested, because the test server cannot:** that Windows shows the drive Jumphost, that a file can be read or
-written there, download through the folder `Download`, a change of the screen size, sound and printing (both off or unused), and letters such as é: the test server drops what its keyboard layout does not have.
+**Not tested, because neither test server can:** that Windows shows the drive Jumphost, that a file can be read or
+written there, download through the folder `Download`, sound and printing (both off or unused), and letters such as é.
+The browser sends é to the gateway; both test servers drop it.
 
-**A fault found in guacd** (commit `59fa92b`): when the server uses another screen size than the one asked for, large
-parts of the picture stay black until they change. `xfreerdp` shows the same server correctly. The test server always
-keeps 1024x768, so it looks right only when the window leaves exactly that room (1360x1046 in the test). A Windows
-server takes the size that is asked for, so we do not expect this there. **To check on the real server,** also after
-making the browser window larger.
+**Faults found on the way, all fixed:**
+
+- The status said "Connected" before the host accepted the password, because `guacamole-common-js` calls itself connected
+  as soon as guacd answers. Now the page waits for the screen of the host.
+- An upload of more than a few seconds broke the session: the library may only start sending after the first answer.
+- An upload ran at about 90 KB a second through the domain name, one part of 6 KB for each round trip. With 32 parts on
+  their way, 1 MB takes 4 seconds instead of 12.
+
+**Behaviour of `freerdp-shadow`, not of our gateway:** it keeps its own screen size, and then parts of the picture can stay
+black (guacd commit `59fa92b`). It also sends pictures without a pause to every client, also to `xfreerdp`, so guacd
+used more than one core while nothing moved. With xrdp the picture is whole and guacd rests.
 
 ## Measurements
 
@@ -191,23 +200,21 @@ after earlier sessions, not after a fresh start.
 
 ### RDP, and the same way for SSH
 
-Later runs went through a domain name with a tunnel to this computer, so the times are higher than above. Container only.
+Later runs went through a domain name with a tunnel to this computer, so the times are higher than above. The RDP server is
+xrdp. Container only.
 
 | Milliseconds from click to a usable screen, 10 rounds | Middle | Lowest to highest |
 | --- | --- | --- |
-| RDP test server | 524 | 468 to 611 |
-| SSH test server | 723 | 668 to 779 |
-| Old switch | 792 | 746 to 1732 |
+| RDP, xrdp test server | 968 | 760 to 1100 |
+| SSH test server | 878 | 812 to 1096 |
+| Old switch | 913 | 826 to 1374 |
 
-| Container | Idle | One RDP session that waits | One RDP session while its terminal prints |
-| --- | --- | --- | --- |
-| guacd | 1.2 %, 11 MB | 107 %, 41 MB | 125 %, 55 MB |
-| gateway | 0.0 %, 46 MB | 0.1 %, 52 MB | 0.1 %, 52 MB |
+| Container | One RDP session that waits | One RDP session while its terminal prints |
+| --- | --- | --- |
+| guacd | 0.1 %, 36 MB | 1.1 %, 38 MB |
+| gateway | 0.1 %, 47 MB | 0.1 %, 48 MB |
 
-**Open: a waiting session is busy.** guacd and the test server each use more than one core while nothing changes, and
-the browser gets no pictures. `xfreerdp` on the same server is quiet (2 %). It stays without sound, without the drive and
-without resizing; without the graphics pipeline (`disable-gfx`) it is about 35 % and 50 %. The cause is not found.
-**Measure again with the real Windows server** before this counts, also in the PRD.
+**Measure again with the real Windows server:** a desktop of Windows draws more than a terminal.
 
 ## Other findings
 

@@ -22,13 +22,13 @@ function usage(title) {
 
 usage("Idle, no session");
 
-// Usable: the prompt of the SSH server, or the white terminal of the RDP server, is on the screen.
+// Usable: the prompt of the SSH server, or the white terminal of the xrdp server, is on the screen.
 const { browser, page } = await openHosts((opened) => opened.addInitScript(() => {
   addEventListener("click", (event) => {
     if (!event.target.closest?.("[role=treeitem]:not([aria-expanded])")) return;
     window.usable = null;
     const white = () => [...document.querySelectorAll("main [role=application] canvas")].some((canvas) => {
-      const pixel = canvas.width > 200 && canvas.getContext("2d").getImageData(100, 100, 1, 1).data;
+      const pixel = canvas.width > 700 && canvas.getContext("2d").getImageData(700, 550, 1, 1).data;
       return pixel && pixel[0] > 240 && pixel[3] > 0;
     });
     const look = () => {
@@ -39,9 +39,7 @@ const { browser, page } = await openHosts((opened) => opened.addInitScript(() =>
   }, true);
 }));
 
-for (const [id, protocol] of [["TEST", "SSH"], ["OLD"], ["WIN", "RDP"]]) {
-  // The test server for RDP keeps its screen of 1024x768, so the window gives it exactly that room.
-  if (id === "WIN") await page.setViewportSize({ width: 1360, height: 1046 });
+for (const [id, protocol] of [["TEST", "SSH"], ["OLD"], ["XRDP", "RDP"]]) {
   const times = [];
   for (let round = 0; round <= ROUNDS; round++) {
     await page.goto(`${url}/dashboard/hosts`);

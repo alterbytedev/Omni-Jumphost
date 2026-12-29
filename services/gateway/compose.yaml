@@ -89,6 +89,16 @@ services:
     security_opt: ["no-new-privileges:true"]
     init: true
 
+  # A second one that follows the screen size of the browser.
+  xrdp-test:
+    build: ./xrdp-test
+    environment:
+      RDP_PASSWORD: ${TARGET_TEST_PASSWORD}
+    networks: [test-hosts]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    init: true
+
   ssh-test:
     build:
       context: ./ssh-test

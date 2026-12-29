@@ -75,6 +75,8 @@ TARGET_SRV_USERNAME='DOMAIN\username'   # only the username without a domain
 TARGET_SRV_PASSWORD='<password>'
 ```
 
+Two test servers are there without this: `rdp-test` has NLA and keeps its own screen size, `xrdp-test` follows the browser.
+
 The server must offer TLS or NLA. The gateway must reach its port 3389.
 
 ## Files over RDP

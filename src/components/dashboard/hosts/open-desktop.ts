@@ -1,9 +1,9 @@
 import type { Status } from "guacamole-common-js";
 import { GATEWAY_PATH, type OpenSession, type SessionEvents } from "./open-session";
 
-/** `Guacamole.Client.State.CONNECTED`: the first picture is there. */
-const CONNECTED = 3;
 const DISCONNECTED = 5;
+/** Parts of an upload that are on their way. One at a time would wait a round trip for every 6 KB. */
+const PARTS_AT_ONCE = 32;
 
 /** Saves what the host put in the folder Download of the drive. */
 function save(blob: Blob, name: string) {
@@ -49,7 +49,6 @@ export async function openDesktop(element: HTMLElement, ticket: string, { onConn
     const [width, height] = [display.getWidth(), display.getHeight()];
     if (width && height) display.scale(Math.min(1, element.clientWidth / width, element.clientHeight / height));
   };
-  display.onresize = fit;
   const resize = new ResizeObserver(() => {
     client.sendSize(element.clientWidth, element.clientHeight);
     fit();
@@ -62,30 +61,42 @@ export async function openDesktop(element: HTMLElement, ticket: string, { onConn
     stream.sendAck("OK", Guacamole.Status.Code.SUCCESS);
   };
 
-  const upload = (file: File) => {
-    const writer = new Guacamole.BlobWriter(client.createFileStream(file.type || "application/octet-stream", file.name));
-    const failed = (status: Status) => {
-      if (status.isError()) onFile(`${file.name} was not uploaded: ${status.message ?? status.code}`, false);
-    };
-    writer.oncomplete = () => {
+  const upload = async (file: File) => {
+    const data = await file.arrayBuffer();
+    const writer = new Guacamole.ArrayBufferWriter(client.createFileStream(file.type || "application/octet-stream", file.name));
+    let sent = 0;
+    // The first answer says that the file is open. After it, each part has its own answer.
+    let unanswered = 1;
+    writer.onack = (status) => {
+      if (status.isError()) {
+        writer.onack = null;
+        onFile(`${file.name} was not uploaded: ${status.message ?? status.code}`, false);
+        return;
+      }
+      unanswered--;
+      while (unanswered < PARTS_AT_ONCE && sent < data.byteLength) {
+        writer.sendData(data.slice(sent, sent + writer.blobLength));
+        sent += writer.blobLength;
+        unanswered++;
+      }
+      if (unanswered > 0) return;
       writer.sendEnd();
       onFile(`${file.name} is on the drive Jumphost`, true);
     };
-    // The first answer says that the file is open. Sending before it sends two parts at once, and the library breaks.
-    writer.onack = (status) => {
-      failed(status);
-      if (status.isError()) return;
-      writer.onack = failed;
-      writer.sendBlob(file);
-    };
+  };
+
+  // The state "connected" of the client comes before the host accepted the password. The screen of the host comes after.
+  let isShown = false;
+  display.onresize = (width) => {
+    fit();
+    if (isShown || !width) return;
+    isShown = true;
+    resize.observe(element);
+    element.focus({ preventScroll: true });
+    onConnected([]);
   };
 
   client.onstatechange = (state) => {
-    if (state === CONNECTED) {
-      resize.observe(element);
-      element.focus({ preventScroll: true });
-      onConnected([]);
-    }
     if (state === DISCONNECTED) {
       resize.disconnect();
       element.removeEventListener("blur", releaseKeys);
@@ -96,5 +107,5 @@ export async function openDesktop(element: HTMLElement, ticket: string, { onConn
 
   client.connect(`ticket=${encodeURIComponent(ticket)}`);
   const close = () => client.disconnect();
-  return { close, dispose: () => { close(); element.replaceChildren(); }, upload };
+  return { close, dispose: () => { close(); element.replaceChildren(); }, upload: (file) => void upload(file) };
 }

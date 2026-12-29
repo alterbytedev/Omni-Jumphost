@@ -1,4 +1,5 @@
 // The checks of RDP in a real browser, against the running stack: node test/rdp.mjs [folder for pictures]
+import { execFileSync } from "node:child_process";
 import { createHash, randomBytes } from "node:crypto";
 import { check, checkPorts, checkSecrets, compose, connect, env, finish, openHosts, record, wait } from "./browser.mjs";
 
@@ -25,7 +26,9 @@ const white = () => remote.evaluate((room) => {
 
 console.log("== a session");
 // A run that stopped halfway may have left another certificate.
-try { forget(); } catch { /* none saved */ }
+for (const host of [env.TARGET_WIN_HOST, env.TARGET_XRDP_HOST]) {
+  try { compose("exec", "-T", "gateway", "node", "src/host-keys.ts", "forget", `${host}:3389`); } catch { /* none saved */ }
+}
 // The test server keeps its screen of 1024x768, so the window gives it exactly that room.
 await page.setViewportSize({ width: 1360, height: 1046 });
 const status = await connect(page, "WIN");
@@ -60,6 +63,26 @@ await disconnect();
 await wait(3000);
 check("the files of the session are gone afterwards", run("gateway", "ls -A /drive") === "", run("gateway", "ls -A /drive"));
 
+console.log("\n== a server that follows the screen size");
+/** The width of the picture. Its canvas is a few pixels wider than the screen: guacamole rounds up to 64. */
+const widths = () => remote.evaluate((room) => [room.clientWidth, Math.max(...[...room.querySelectorAll("canvas")].map((c) => c.width))]);
+const follows = ([room, picture]) => picture >= room && picture < room + 64;
+await page.setViewportSize({ width: 1280, height: 900 });
+const other = await connect(page, "XRDP");
+check("it opens, over TLS", /^status: connected/i.test(other), other);
+await wait(3000);
+check("the picture has the size of the room", follows(await widths()), `room, picture: ${await widths()}`);
+for (const [width, height] of [[1500, 1050], [1100, 800]]) {
+  await page.setViewportSize({ width, height });
+  await wait(4000);
+  check(`and follows a window of ${width}x${height}`, follows(await widths()), `room, picture: ${await widths()}`);
+}
+await wait(5000);
+const busy = execFileSync("docker", ["stats", "--no-stream", "--format", "{{.CPUPerc}}", "jumphost-m0-guacd-1"], { encoding: "utf8" }).trim();
+check("guacd rests while nothing changes on the screen", parseFloat(busy) < 20, busy);
+await disconnect();
+await page.setViewportSize({ width: 1360, height: 1046 });
+
 console.log("\n== refusals");
 const wrong = await connect(page, "BADPW");
 check("a wrong password is named", /did not accept the username or password/.test(wrong), wrong);
@@ -73,7 +96,7 @@ check("it opens after an admin approves the new certificate", /^status: connecte
 await disconnect();
 
 console.log("\n== secrets");
-checkSecrets(traffic, tickets, [env.TARGET_WIN_HOST]);
+checkSecrets(traffic, tickets, [env.TARGET_WIN_HOST, env.TARGET_XRDP_HOST]);
 
 console.log("\n== ports");
 checkPorts();
