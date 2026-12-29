@@ -323,7 +323,7 @@ function SortButton({
     <button
       type="button"
       onClick={onClick}
-      className="-mx-1 inline-flex h-6 cursor-pointer pointer-coarse:h-9 items-center gap-1 rounded-sm px-1 outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+      className="-mx-1 inline-flex h-6 cursor-pointer pointer-coarse:h-9 items-center gap-1 rounded-sm px-1 uppercase outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
     >
       {label}
       <Icon className="size-3" aria-hidden="true" />

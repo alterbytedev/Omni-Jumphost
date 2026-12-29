@@ -11,6 +11,8 @@ export interface TreeNode {
   id: string;
   label: string;
   icon?: LucideIcon;
+  /** The icon while the branch is open. */
+  openIcon?: LucideIcon;
   /** Right side: a count or a status. */
   end?: ReactNode;
   /** An empty list is a branch without anything in it. */
@@ -96,7 +98,8 @@ export function Tree({ label, nodes, selectedId, onSelect, defaultOpen = [], isC
     <ul ref={root} role="tree" aria-label={label} className={isCompact ? "text-xs" : "text-sm"}>
       {rows.map((row) => {
         const { node, level } = row;
-        const { id, icon: Icon, children } = node;
+        const { id, children } = node;
+        const Icon = (open.has(id) && node.openIcon) || node.icon;
         const isSelected = id === selectedId;
         return (
           <li
@@ -117,11 +120,21 @@ export function Tree({ label, nodes, selectedId, onSelect, defaultOpen = [], isC
             }}
             style={{ paddingLeft: `${(level - 1) * (isCompact ? 0.75 : 1.25)}rem` }}
             className={cn(
-              "flex cursor-pointer items-center rounded-md pr-2 outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset pointer-coarse:min-h-11",
+              "relative flex cursor-pointer items-center rounded-md pr-2 outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset pointer-coarse:min-h-11",
               isCompact ? "min-h-6 gap-1 select-none" : "min-h-8 gap-1.5",
               isSelected && "bg-primary-soft font-medium text-primary hover:bg-primary-soft"
             )}
           >
+            {/* A line down from every branch it is in. */}
+            {isCompact &&
+              Array.from({ length: level - 1 }, (_, depth) => (
+                <span
+                  key={depth}
+                  aria-hidden="true"
+                  className="absolute inset-y-0 border-l border-dotted border-input"
+                  style={{ left: `${depth * 0.75 + 0.625}rem` }}
+                />
+              ))}
             {children ? (
               // The arrow keys do this for a keyboard, so it is only for pointers.
               <span

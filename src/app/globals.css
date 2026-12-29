@@ -6,6 +6,9 @@
 
 @theme inline {
   --color-primary-soft: var(--primary-soft);
+  --color-bar: var(--bar);
+  --color-bar-line: var(--bar-line);
+  --color-desk: var(--desk);
   --color-success: var(--success);
   --color-warning: var(--warning);
   --color-info: var(--info);
@@ -62,7 +65,9 @@
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
-:root {
+/* Dialogs that open from the dark bar are light again. */
+:root,
+[data-slot="bar"] dialog {
   --background: oklch(1 0 0);
   --foreground: #16191d;
   --success: #146c43;
@@ -80,25 +85,30 @@
   --popover: oklch(1 0 0);
   --popover-foreground: #16191d;
   --primary: #005597;
-  --primary-soft: #e8f1f8;
+  --primary-soft: #d9e8f7;
   --primary-foreground: #ffffff;
-  --secondary: #eef1f4;
+  --secondary: #dfe6ee;
   --secondary-foreground: #16191d;
-  --muted: #f6f7f8;
-  --muted-foreground: #59616c;
-  --accent: #eef1f4;
+  --muted: #e8edf3;
+  --muted-foreground: #4b5665;
+  --accent: #dfe6ee;
   --accent-foreground: #16191d;
   --destructive: #b42318;
-  --border: #e2e5e9;
-  --input: #cfd4da;
+  --border: #c2ccd8;
+  --input: #9daab9;
   --ring: #005597;
   --chart-1: #005597;
   --chart-2: #f47230;
   --chart-3: #00b894;
   --chart-4: #f2a600;
   --chart-5: #6a4ce2;
-  --radius: 0.5rem;
-  --sidebar: #f6f7f8;
+  --radius: 0.25rem;
+  /* The top bar, the status bar and the heads of panels. The same in both themes. */
+  --bar: #1c2737;
+  --bar-line: #c8322b;
+  /* Around the panels. */
+  --desk: #dde4ec;
+  --sidebar: #ffffff;
   --sidebar-foreground: oklch(0.145 0 0);
   --sidebar-primary: oklch(0.205 0 0);
   --sidebar-primary-foreground: oklch(0.985 0 0);
@@ -110,6 +120,7 @@
 
 .dark {
   --background: #111417;
+  --desk: #0a0d10;
   --foreground: #e8eaed;
   --success: oklch(0.792 0.209 151.711);
   --warning: oklch(0.828 0.189 84.429);

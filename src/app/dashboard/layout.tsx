@@ -6,7 +6,7 @@ import { getPermissions } from "@/lib/server/permissions";
 import { needsSecondStep } from "@/lib/server/second-step";
 import { Callout } from "@/components/ui";
 import { Link } from "@/components/ui/link";
-import { Sidebar, Navbar } from "@/components/layout";
+import { Breadcrumb, Navbar, Sidebar, StatusBar } from "@/components/layout";
 import { QueryProvider } from "@/components/providers/query-provider";
 import { TenantWordsProvider } from "@/components/providers/tenant-words-provider";
 import { InvitesForMe } from "@/components/dashboard/tenant/InvitesForMe";
@@ -45,33 +45,42 @@ export default async function DashboardLayout({
       {/* Another tenant starts all of it again: nothing fetched or typed for the old one stays.
           Around the bell too, so a page can tell it that there is news. */}
       <QueryProvider key={tenant?.id ?? "none"}>
-        <div className="flex min-h-screen">
+        <div className="flex min-h-screen flex-col bg-desk print:bg-background">
           <Suspense>
             <DashboardToasts />
           </Suspense>
           {pushKey && !impersonated && <KeepPushDevice publicKey={pushKey} />}
-          <Sidebar userPermissions={userPermissions} hosts={hosts} />
-          <div className="flex min-w-0 flex-1 flex-col">
-            <Navbar
-              user={user}
-              userPermissions={userPermissions}
-              hosts={hosts}
-              tenant={tenant}
-              // Dates as text, the same as from the API.
-              notifications={notifications.map((row) => ({ ...row, createdAt: row.createdAt.toISOString() }))}
-            />
-            <main className="w-full max-w-400 flex-1 p-4 md:px-5 print:p-0">
-              {impersonated && <ImpersonationBanner email={user.email} />}
-              {needsSecondStep(user) && (
-                <Callout variant="warning" className="mb-4">
-                  Turn on two-factor sign-in under <Link href="/dashboard/settings" className="underline underline-offset-4">Account settings</Link>. Until then the
-                  platform pages are closed for you.
-                </Callout>
-              )}
-              <InvitesForMe invites={invites} current={tenant?.name} />
-              {children}
-            </main>
+          <Navbar
+            user={user}
+            userPermissions={userPermissions}
+            hosts={hosts}
+            tenant={tenant}
+            // Dates as text, the same as from the API.
+            notifications={notifications.map((row) => ({ ...row, createdAt: row.createdAt.toISOString() }))}
+          />
+          <div className="flex flex-1 gap-3 p-2 md:p-3 print:p-0">
+            <Sidebar userPermissions={userPermissions} hosts={hosts} />
+            <div className="flex min-w-0 flex-1 flex-col rounded-lg border border-border bg-background print:border-0">
+              <Breadcrumb />
+              <main className="w-full flex-1 p-3 md:p-4 print:p-0">
+                {impersonated && <ImpersonationBanner email={user.email} />}
+                {needsSecondStep(user) && (
+                  <Callout variant="warning" className="mb-4">
+                    Turn on two-factor sign-in under <Link href="/dashboard/settings" className="underline underline-offset-4">Account settings</Link>. Until then the
+                    platform pages are closed for you.
+                  </Callout>
+                )}
+                <InvitesForMe invites={invites} current={tenant?.name} />
+                {children}
+              </main>
+            </div>
           </div>
+          <StatusBar
+            facts={[
+              ...(tenant && multiTenant ? [{ label: "Tenant", value: tenant.name }] : []),
+              ...(hosts.length > 0 ? [{ label: "Hosts", value: String(hosts.length) }] : []),
+            ]}
+          />
         </div>
       </QueryProvider>
     </TenantWordsProvider>

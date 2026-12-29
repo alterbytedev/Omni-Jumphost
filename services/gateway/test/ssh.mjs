@@ -52,7 +52,7 @@ for (const line of compose("exec", "-T", "gateway", "node", "src/host-keys.ts").
   compose("exec", "-T", "gateway", "node", "src/host-keys.ts", "forget", line.split(" ")[0]);
 }
 const status = await connect(page, "TEST");
-check("SSH session opens", /^Connected in \d+ ms/.test(status), status);
+check("SSH session opens", /time to connect: \d+ ms/i.test(status), status);
 await wait(1000);
 const word = `${randomBytes(6).toString("hex")} é 😀`;
 // Typed in the browser, read on the server: the whole way works. The shell there has no UTF-8, so `cat` takes the letters.
@@ -88,8 +88,8 @@ await question.getByRole("button", { name: "Cancel" }).click();
 await hostRow(page, "OLD").click({ button: "right" });
 await picture("menu");
 const [second] = await Promise.all([context.waitForEvent("page"), page.getByRole("menuitem", { name: "Connect in a new tab" }).click()]);
-await second.getByText(/Connected in \d+ ms/).waitFor({ timeout: 10_000 }).catch(() => {});
-check("two hosts at the same time, in two tabs", await second.getByText(/Connected in/).isVisible() && await page.getByText(/Connected in/).isVisible());
+await second.getByText(/^\d+ ms$/).waitFor({ timeout: 10_000 }).catch(() => {});
+check("two hosts at the same time, in two tabs", await second.getByText(/^\d+ ms$/).isVisible() && await page.getByText(/^\d+ ms$/).isVisible());
 await second.close();
 await hostRow(page, "OLD").click({ button: "right" });
 await page.getByRole("menuitem", { name: "Settings" }).click();
@@ -103,11 +103,11 @@ check("no SSH login is left on the server", !/sshd-session: \w+@/.test(compose("
 
 console.log("\n== old devices");
 const old = await connect(page, "OLD");
-check("an old switch opens, with a warning that names the algorithms", /^Connected/.test(old) && /group1-sha1, ssh-rsa, 3des-cbc/.test(old), old);
+check("an old switch opens, with a warning that names the algorithms", /^status: connected/i.test(old) && /group1-sha1, ssh-rsa, 3des-cbc/.test(old), old);
 await picture("old");
 await disconnect();
 const dsa = await connect(page, "DSA");
-check("a host with only a DSA key opens", /^Connected/.test(dsa) && /ssh-dss/.test(dsa), dsa);
+check("a host with only a DSA key opens", /^status: connected/i.test(dsa) && /ssh-dss/.test(dsa), dsa);
 await disconnect();
 const refusals = {
   STRICT: /No common key exchange\. The host only has: diffie-hellman-group1-sha1\..*allow old algorithms/,
@@ -128,7 +128,7 @@ const changed = await connect(page, "TEST");
 check("another key is refused", /The host key changed.*Saved: \S+ SHA256:\S+\. Now: \S+ SHA256:/.test(changed), changed);
 await picture("changed");
 compose("exec", "-T", "gateway", "node", "src/host-keys.ts", "forget", `${env.TARGET_TEST_HOST}:${env.TARGET_TEST_PORT}`);
-check("it opens after an admin approves the new key", /^Connected/.test(await connect(page, "TEST")));
+check("it opens after an admin approves the new key", /^status: connected/i.test(await connect(page, "TEST")));
 await disconnect();
 
 console.log("\n== tickets");

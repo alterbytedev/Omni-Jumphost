@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Server } from "lucide-react";
+import { HostGrid } from "@/components/dashboard/hosts/HostGrid";
 import { HostSession } from "@/components/dashboard/hosts/HostSession";
 import { Page } from "@/components/layout/Page";
 import { EmptyState } from "@/components/ui";
@@ -21,7 +22,7 @@ export default async function HostsPage({ searchParams }: PageProps<"/dashboard/
       {hosts.length === 0 ? (
         <EmptyState icon={Server} title="No hosts" description="Add one to services/gateway/.env and start again." />
       ) : (
-        <EmptyState icon={Server} title="Choose a host in the menu" description="Click to connect. Right-click for more." />
+        <HostGrid hosts={hosts} />
       )}
     </Page>
   );

@@ -6,7 +6,6 @@ import { Button } from "@/components/ui";
 import type { Permission } from "@/lib/rbac";
 import type { HostInfo } from "@/lib/types";
 import { cn } from "@/lib/utils";
-import { Brand } from "./Brand";
 import { SidebarNav } from "./SidebarNav";
 
 interface SidebarProps {
@@ -22,19 +21,16 @@ export function Sidebar({ userPermissions, hosts }: SidebarProps) {
     <aside
       aria-label="Sidebar"
       className={cn(
-        "sticky top-0 hidden h-dvh shrink-0 flex-col border-r border-border bg-sidebar transition-[width] duration-200 md:flex print:hidden",
-        collapsed ? "w-13" : "w-58"
+        // Between the top bar and the status bar, which stay in place.
+        "sticky top-[4.25rem] hidden h-[calc(100dvh-6.75rem)] shrink-0 flex-col overflow-hidden rounded-lg border border-border bg-sidebar transition-[width] duration-200 md:flex print:hidden",
+        collapsed ? "w-13" : "w-66"
       )}
     >
       <div
-        className={cn(
-          "flex h-12 shrink-0 items-center border-b border-border px-2.5 pl-5",
-          collapsed ? "justify-center px-0 pl-0" : "justify-between"
-        )}
+        data-slot="bar"
+        className={cn("dark flex h-9 shrink-0 items-center bg-bar pr-1 pl-3 text-foreground", collapsed ? "justify-center px-0" : "justify-between")}
       >
-        {!collapsed && (
-          <Brand href="/dashboard" />
-        )}
+        {!collapsed && <p className="text-xs font-semibold uppercase">Inventory</p>}
         <Button
           variant="ghost"
           size="icon-sm"

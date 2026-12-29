@@ -11,6 +11,9 @@ like it shipped with the first release.
 The product is a working tool for business users. Screens are dense, calm and
 predictable: people read tables, change records and leave. Nothing decorates.
 
+It looks like an operations console: a dark bar at the top and the bottom, and framed panels between them. The inventory
+stands left, the page right. Never fill a bar, strip or table with figures that are not real.
+
 ## The six rules
 
 1. **Use what exists.** Look in `src/components/ui` and `src/components/layout` before writing markup. [components.md](./components.md) says which part does which job.
@@ -25,14 +28,17 @@ predictable: people read tables, change records and leave. Nothing decorates.
 | Use | Class | Value (light) |
 | --- | --- | --- |
 | Page | `bg-background` `text-foreground` | white, `#16191d` |
-| Secondary text | `text-muted-foreground` | `#59616c` |
-| Sidebar | `bg-sidebar` | `#f6f7f8` |
-| Table header, page behind a form | `bg-muted` | `#f6f7f8` |
-| Hover, empty part of a bar | `bg-accent` | `#eef1f4` |
+| Top bar, status bar, head of the inventory | `bg-bar` with the class `dark` and `data-slot="bar"` | `#1c2737` |
+| Line under the top bar, nowhere else | `border-bar-line` | `#c8322b` |
+| Around the panels | `bg-desk` | `#dde4ec` |
+| Secondary text | `text-muted-foreground` | `#4b5665` |
+| Sidebar | `bg-sidebar` | white |
+| Table header, head of a page, page behind a form | `bg-muted` | `#e8edf3` |
+| Hover, empty part of a bar | `bg-accent` | `#dfe6ee` |
 | Main action, current item, link | `bg-primary` `text-primary` | `#005597` |
-| Selected row, current menu item | `bg-primary-soft` | `#e8f1f8` |
-| Lines | `border-border` | `#e2e5e9` |
-| Field borders | `border-input` | `#cfd4da` |
+| Selected row, current menu item | `bg-primary-soft` | `#d9e8f7` |
+| Lines | `border-border` | `#c2ccd8` |
+| Field borders | `border-input` | `#9daab9` |
 | Good, needs attention, failed | `success` `warning` `destructive` | `#146c43` `#8a5200` `#b42318` |
 | Chart series 1 to 5 | `chart-1` to `chart-5` | used by the chart components only |
 
@@ -55,23 +61,24 @@ IBM Plex Sans, loaded in `src/app/layout.tsx`. IBM Plex Mono is for code, keys a
 | Text to read: an article, a help page | `Prose`, or `RichText` for what people wrote (16px) |
 | Homepage text | `text-base` and larger | <!-- home:start, home:end -->
 
-Write in sentence case: "Add user", not "Add User". Do not use uppercase labels.
+Write in sentence case: "Add user", not "Add User". The class `uppercase` makes capitals of short labels only: table headers, `Status`, heads
+of panels, facts such as "HOSTS: 7", and the buttons of a session. Never of sentences, titles, names or other buttons.
 Numbers in tables and totals use `tabular-nums`; number columns align right.
 
 ### Size and spacing
 
 | Thing | Size |
 | --- | --- |
-| Top bar | 48px |
-| Table header, buttons, fields, menu items | 32px |
-| Table row | 36px |
+| Top bar, status bar | 56px, 28px |
+| Table header, buttons, fields | 32px |
+| Table row, menu item | 30px, 28px |
 | Host or folder in the sidebar | 24px |
 | Same controls on touch screens | 36 to 44px, already built into the components |
 | Corners | `rounded-lg` for panels and tables, `rounded-md` for controls |
 
 | Gap | Class |
 | --- | --- |
-| Title and parts of a page | `Page` does it (24px) |
+| Title and parts of a page | `Page` does it (16px) |
 | Toolbar and table | `space-y-4` |
 | Heading and its content | `space-y-2` |
 | Fields in a form | `space-y-4` |
@@ -90,7 +97,7 @@ The dashboard layout sets the page padding. Pages do not add their own.
 
 Checked on every page, see [usability.md](./usability.md).
 
-- Colour never carries meaning alone. `Status` pairs the dot with a word.
+- Colour never carries meaning alone. `Status` puts a word on its colour.
 - Icon-only buttons have an `aria-label`.
 - Every action works from the keyboard and shows the focus ring. Do not remove `focus-visible` styles.
 - Text contrast is at least 4.5:1. The tokens above meet it on `bg-background` and `bg-muted`.
@@ -101,7 +108,7 @@ Checked on every page, see [usability.md](./usability.md).
 - Shadows on anything that does not float above the page
 - Centred text in the dashboard
 - A page, section or form with a width of its own
-- Coloured badges for every value in a table
+- More than one coloured `Status` in a table row
 - A page that is only links to other pages
 
 ## Before you finish

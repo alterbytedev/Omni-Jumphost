@@ -28,7 +28,7 @@ interface PageProps extends PageHeaderProps {
  */
 export function Page({ width = "regular", isTitlePrinted = true, children, ...header }: PageProps) {
   return (
-    <div data-page={width} className={cn("space-y-6", WIDTHS[width])}>
+    <div data-page={width} className={cn("space-y-4", WIDTHS[width])}>
       <div className={isTitlePrinted ? undefined : "print:hidden"}>
         <PageHeader {...header} />
       </div>

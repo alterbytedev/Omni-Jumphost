@@ -39,7 +39,7 @@ for (const id of ["TEST", "OLD"]) {
   const times = [];
   for (let round = 0; round <= ROUNDS; round++) {
     await page.goto(`${url}/dashboard/hosts`);
-    await page.getByText("Choose a host in the menu").waitFor();
+    await page.getByRole("heading", { level: 1, name: "Hosts" }).waitFor();
     await connect(page, id);
     const usable = await (await page.waitForFunction(() => window.usable, null, { timeout: 20_000 })).jsonValue();
     // The first round only warms up.

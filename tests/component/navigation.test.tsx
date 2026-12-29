@@ -105,9 +105,11 @@ describe("The hosts in the sidebar", () => {
 
   it("stand in their folders, folders first, and a click on a folder closes it", () => {
     show();
-    expect(rows()).toEqual(["1 Jakarta", "2 Switches", "3 Host B", "2 Host C", "1 Host A"]);
-    click(row("Switches"));
-    expect(rows()).toEqual(["1 Jakarta", "2 Switches", "2 Host C", "1 Host A"]);
+    expect(rows()).toEqual(["1 Jakarta(2)", "2 Switches(1)", "3 Host B", "2 Host C", "1 Host A"]);
+    click(row("Switches(1)"));
+    expect(rows()).toEqual(["1 Jakarta(2)", "2 Switches(1)", "2 Host C", "1 Host A"]);
+    click([...container.querySelectorAll("button")].find(({ textContent }) => textContent === "Collapse"));
+    expect(rows()).toEqual(["1 Jakarta(2)", "1 Host A"]);
     expect(state.push).not.toHaveBeenCalled();
   });
 

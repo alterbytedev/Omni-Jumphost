@@ -32,6 +32,6 @@ export async function connect(page, id) {
   await page.evaluate(() => document.querySelector("main [role=status]")?.setAttribute("data-before", ""));
   await hostRow(page, id).click();
   await page.getByRole("heading", { level: 1, name: env[`TARGET_${id}_LABEL`], exact: true }).waitFor();
-  await page.waitForFunction(() => /^(Connected|Not connected)/.test(document.querySelector("main [role=status]:not([data-before])")?.textContent ?? ""), null, { timeout: 20_000 }).catch(() => {});
+  await page.waitForFunction(() => /^Status:(Connected|Not connected)/.test(document.querySelector("main [role=status]:not([data-before])")?.textContent ?? ""), null, { timeout: 20_000 }).catch(() => {});
   return (await page.locator("main [role=status], main [role=alert]").allInnerTexts()).join(" ").replace(/\s+/g, " ");
 }

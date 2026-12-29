@@ -21,7 +21,7 @@ interface SidebarNavProps {
 }
 
 const rowClass =
-  "flex h-8 items-center gap-2.5 rounded-md px-2.5 outline-none focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:h-11";
+  "flex h-7 items-center gap-2 rounded-md px-2.5 outline-none focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:h-11";
 
 /** Dashboard menu list, shared by the desktop sidebar and the mobile menu. */
 export function SidebarNav({
@@ -42,7 +42,7 @@ export function SidebarNav({
       {label && (
         <p
           className={cn(
-            "px-2.5 pt-4 pb-1 text-xs text-muted-foreground",
+            "px-2.5 pt-3 pb-1 text-xs font-semibold text-muted-foreground uppercase",
             collapsed && "sr-only"
           )}
         >
@@ -81,12 +81,12 @@ export function SidebarNav({
 
   return (
     <nav aria-label="Dashboard" className="flex min-h-0 flex-1 flex-col">
-      <div className="min-h-24 flex-1 overflow-y-auto p-2.5">
+      <div className="min-h-24 flex-1 overflow-y-auto p-2">
         {sections.map((section, index) => !section.group && renderSection(section, index > 0))}
         {!collapsed && hosts.length > 0 && <HostTree hosts={hosts} />}
       </div>
       {/* The hosts keep a part of the height, also when everything here is open. */}
-      <div className="max-h-3/5 shrink-0 space-y-px overflow-y-auto border-t border-border p-2.5">
+      <div className="max-h-3/5 shrink-0 space-y-px overflow-y-auto border-t border-border bg-muted/50 p-2">
       {sections.map((section, index) => {
         const { group } = section;
         if (!group) return null;
