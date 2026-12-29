@@ -67,6 +67,54 @@ Open. Step 6.
 
 Open. Step 7.
 
+## Which engine for which protocol
+
+Assessed on 29 December 2026, before more is built on guacd. Status: **proposal, Rama decides**. The PRD now says that guacd carries
+SSH, RDP and VNC.
+
+### What was found
+
+| Fact | Evidence |
+| --- | --- |
+| The official guacd 1.6.0 image stands on three parts without support: Alpine 3.18 (ended 9 May 2025), OpenSSL 1.1.1 (ended 11 September 2023) and FreeRDP 2 (the security page of FreeRDP only supports 3.x) | `/etc/os-release` and `apk info` in the image; release pages of Alpine, OpenSSL and FreeRDP |
+| guacd 1.6.0 with FreeRDP 3.35.1 builds, but hangs without a message on every RDP connection | Own build on Alpine 3.23, tested with a server that requires NLA |
+| guacd from the branch `staging/1.6.1` (commit `59fa92b`) with FreeRDP 3.35.1, Alpine 3.23 and OpenSSL 3.5 opens RDP with NLA, and refuses a wrong password | The same test. This version is not released yet |
+| For SSH, guacd answers every failed handshake with "Aborted. See logs.", and has no setting to allow or refuse old algorithms | Test below; source of 1.6.0 |
+| The IronRDP web client takes the username and password in the browser | `ConfigBuilder.ts` of IronRDP. This breaks the first rule of the PRD |
+
+SSH against one algorithm at a time, with OpenSSH 9.2 as the server. "Works" means that the server logged the sign-in. Container only.
+
+| The server only has | guacd 1.6.0 | `ssh2` 2.0.0 in Node.js |
+| --- | --- | --- |
+| Key exchange group1-sha1, group14-sha1 or group-exchange-sha1 | works | works |
+| Cipher 3des-cbc, aes128-cbc or aes256-cbc | works | works |
+| MAC hmac-sha1, hmac-sha1-96, hmac-md5 or hmac-md5-96 | works | works |
+| Host key ssh-rsa of 1024 bits | works | works |
+| All old at once, as an old switch | works | works |
+| Host key ssh-dss | **fails**: "Aborted. See logs." | works |
+| Key exchange sntrup761 | fails: "Aborted. See logs." | fails: "no matching key exchange algorithm" |
+| MAC umac-64 | fails: "Aborted. See logs." | fails: "no matching C->S MAC" |
+
+Not known: hosts whose group exchange only has 1024 bits. The test server did not offer it.
+
+### The proposal
+
+| Protocol | Engine | Why | Change course when |
+| --- | --- | --- | --- |
+| SSH, SFTP, SCP | **Our own**: `ssh2` in the gateway, `xterm.js` in the browser. Both MIT | Reaches more old devices, names the reason of a failure, and checks the host key in the same connection. The gateway handles the files itself, so it knows name, size and direction. The recording is text that can be searched. Output of a hostile host is not read by C code | A real device of Rama connects with OpenSSH but not with this |
+| RDP | **guacd, built by us**: 1.6.1, FreeRDP 3 and a supported Alpine | Writing RDP ourselves is not realistic, and guacd keeps the password on the server | It does not open the real Windows server, or the drive or resizing fails there. Then: IronRDP in a Rust service of our own, on the server side, as Warpgate does |
+| Web GUI (VNC) | **The same guacd** | It is there for RDP already, and gives the same recording | Too slow in step 5. Then: noVNC with a relay of our own |
+| TFTP, FTP, file server | **Our own worker** | guacd cannot do this. No change to the PRD | |
+
+The page, tickets, grants and gateway do not depend on the engine: the gateway chooses it by the type of the host.
+
+What it costs: two kinds of recordings and two players, and an image of guacd that we have to build and update ourselves.
+The second cost is there with any choice, unless the project ships the unsupported image.
+
+### Order of the tests
+
+What could still change the plan comes first: RDP to the real Windows server, then the web GUI, and only then the parts we write ourselves.
+
 ## Measurements
 
 SSH to the test container, on one computer with 8 cores and 15 GB of memory. The browser ran on the same computer, so a
@@ -95,7 +143,7 @@ after earlier sessions, not after a fresh start.
 ## Other findings
 
 - **guacd 1.6.0 is the newest release** (22 June 2025), and the security page lists nothing that is fixed later. Read on 29 December 2026.
-- **Its image is old.** It was made in June 2025 on Alpine 3.18 with OpenSSL 1.1. Whether those still get security updates is not confirmed here. If not, the project has to build this image itself. Step 2 looks at it.
+- **Its image has no support any more:** see [Which engine for which protocol](#which-engine-for-which-protocol).
 - **guacd runs** without root, without capabilities and with a read-only file system.
 - **The browser client** `guacamole-common-js` 1.6.0 on npm is published by a person, not by Apache. All 35 modules in it are the same as in Apache's 1.6.0 source.
 - **The host key is not checked yet.** guacd accepts any host when `host-key` is not set. So the network `targets` has no way out until step 2.
