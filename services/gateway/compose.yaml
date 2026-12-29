@@ -5,7 +5,7 @@ services:
   caddy:
     image: caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
     environment:
-      PORT: ${PORT:-10002}
+      SITE_ADDRESS: ${SITE_ADDRESS:-https://localhost:${PORT:-10002}}
     # The only published port of the whole project.
     ports: ["${BIND_ADDRESS:-127.0.0.1}:${PORT:-10002}:${PORT:-10002}"]
     volumes:
@@ -23,7 +23,7 @@ services:
     env_file: .env
     environment:
       PORT: "3000"
-      APP_URL: https://localhost:${PORT:-10002}
+      APP_URL: ${PUBLIC_URL:-https://localhost:${PORT:-10002}}
       DATABASE_URL: postgresql://postgres:${POSTGRES_PASSWORD}@db:5432/jumphost
       GATEWAY_SECRET: ${GATEWAY_SECRET}
     networks: [web, data]
@@ -51,7 +51,7 @@ services:
     environment:
       APP_URL: http://app:3000
       GATEWAY_SECRET: ${GATEWAY_SECRET}
-      PUBLIC_ORIGIN: https://localhost:${PORT:-10002}
+      PUBLIC_ORIGIN: ${PUBLIC_URL:-https://localhost:${PORT:-10002}}
     networks: [web, targets, test-hosts]
     volumes: ["gateway-data:/data"]
     read_only: true

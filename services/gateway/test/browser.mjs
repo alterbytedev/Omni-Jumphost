@@ -5,7 +5,7 @@ import { chromium } from "@playwright/test";
 process.chdir(new URL("..", import.meta.url).pathname);
 process.loadEnvFile(".env");
 export const env = process.env;
-export const url = `https://localhost:${env.PORT}`;
+export const url = env.PUBLIC_URL || `https://localhost:${env.PORT}`;
 export const compose = (...words) => execFileSync("docker", ["compose", ...words], { encoding: "utf8", maxBuffer: 2 ** 30, stdio: ["ignore", "pipe", "ignore"] });
 export const wait = (ms) => new Promise((done) => setTimeout(done, ms));
 

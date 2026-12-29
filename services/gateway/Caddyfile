@@ -2,6 +2,10 @@
 	admin off
 	skip_install_trust
 	auto_https disable_redirects
+	# Only a proxy on this computer can reach the port, so its X-Forwarded headers are true.
+	servers {
+		trusted_proxies static private_ranges
+	}
 	# SEC-10: the ticket is in the query string, so it is hidden in every log line.
 	log default {
 		format filter {
@@ -12,8 +16,8 @@
 	}
 }
 
-https://localhost:{$PORT} {
-	tls internal
+# On localhost, Caddy makes its own certificate.
+{$SITE_ADDRESS} {
 	log
 
 	# Only for the gateway, over the internal network. It also checks a signature.
