@@ -22,13 +22,13 @@ export function Sidebar({ userPermissions, hosts }: SidebarProps) {
       aria-label="Sidebar"
       className={cn(
         // Between the top bar and the status bar, which stay in place.
-        "sticky top-14 hidden h-[calc(100dvh-6rem)] shrink-0 flex-col overflow-hidden rounded-lg border border-border bg-sidebar transition-[width] duration-200 md:flex print:hidden",
-        collapsed ? "w-13" : "w-66"
+        "sticky top-12 hidden h-[calc(100dvh-5.25rem)] shrink-0 group-has-data-fill/app:static group-has-data-fill/app:h-auto flex-col overflow-hidden rounded-lg border border-border bg-sidebar transition-[width] duration-200 md:flex print:hidden",
+        collapsed ? "w-11" : "w-60"
       )}
     >
       <div
         data-slot="bar"
-        className={cn("dark flex h-9 shrink-0 items-center bg-bar pr-1 pl-3 text-foreground", collapsed ? "justify-center px-0" : "justify-between")}
+        className={cn("dark flex h-8 shrink-0 items-center bg-bar pr-1 pl-3 text-foreground", collapsed ? "justify-center px-0" : "justify-between")}
       >
         {!collapsed && <p className="text-xs font-semibold uppercase">Inventory</p>}
         <Button

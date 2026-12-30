@@ -85,11 +85,11 @@ The server must offer TLS or NLA. The gateway must reach its port 3389.
 
 ## Files
 
-**Files** on a session opens a file manager: the jump host on the left, and for SSH the host on the right.
+**File Explorer** on a session opens a file manager: the jump host on the left, and for SSH the host on the right.
 
 Each person has **Temporary files**, removed 24 hours after they arrive, and **Persistent files**, on the jump host.
 Upload from the computer, download to it, keep or delete. One file is at most 2 GB, and each of the two places 5 GB.
-Nobody else sees them.
+Nobody else sees them. **Back to Console** shows the session again.
 
 **SSH:** tick files and use **To host** or **To jump host**, or drag them across. They are copied over SCP, into the
 folder that is on show. A file of the computer dropped on the host side or the terminal goes there too. The folders of

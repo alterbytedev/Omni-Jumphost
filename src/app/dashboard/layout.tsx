@@ -4,8 +4,8 @@ import { WELCOME_PATH } from "@/config/auth-paths";
 import { isImpersonated, requireVerifiedAuth } from "@/lib/server/auth";
 import { getPermissions } from "@/lib/server/permissions";
 import { needsSecondStep } from "@/lib/server/second-step";
-import { Callout } from "@/components/ui";
-import { Link } from "@/components/ui/link";
+import { takeSecondStepNotice } from "@/lib/server/services/second-step-notice.service";
+import { SecondStepNotice } from "@/components/dashboard/SecondStepNotice";
 import { Breadcrumb, Navbar, Sidebar, StatusBar } from "@/components/layout";
 import { QueryProvider } from "@/components/providers/query-provider";
 import { TenantWordsProvider } from "@/components/providers/tenant-words-provider";
@@ -39,6 +39,7 @@ export default async function DashboardLayout({
   ]);
   if (!tenant && !user.superAdmin) redirect(WELCOME_PATH);
   const hosts = tenant && userPermissions.includes("hosts:connect") ? await listHosts(tenant.id) : [];
+  const hasNotice = needsSecondStep(user) && !impersonated && (await takeSecondStepNotice(user.id, user.sessionId));
 
   return (
     <TenantWordsProvider multiTenant={multiTenant}>
@@ -59,20 +60,13 @@ export default async function DashboardLayout({
             // Dates as text, the same as from the API.
             notifications={notifications.map((row) => ({ ...row, createdAt: row.createdAt.toISOString() }))}
           />
-          <div className="flex flex-1 gap-3 p-2 group-has-data-fill/app:min-h-0 md:p-3 print:p-0">
+          <div className="flex flex-1 gap-2 p-1 group-has-data-fill/app:min-h-0 group-has-data-fill/app:gap-1 md:p-2 md:group-has-data-fill/app:p-1 print:p-0">
             <Sidebar userPermissions={userPermissions} hosts={hosts} />
             <div className="flex min-w-0 flex-1 flex-col rounded-lg border border-border bg-background group-has-data-fill/app:min-h-0 print:border-0">
               <Breadcrumb />
-              <main className="w-full flex-1 p-3 group-has-data-fill/app:flex group-has-data-fill/app:min-h-0 group-has-data-fill/app:flex-col group-has-data-fill/app:p-0 md:p-4 md:group-has-data-fill/app:p-0 print:p-0">
+              <main className="w-full flex-1 p-3 group-has-data-fill/app:flex group-has-data-fill/app:min-h-0 group-has-data-fill/app:flex-col group-has-data-fill/app:p-0 md:p-3 md:group-has-data-fill/app:p-0 print:p-0">
                 {impersonated && <ImpersonationBanner email={user.email} />}
-                {needsSecondStep(user) && (
-                  <Callout variant="warning"
-                    // Above a page that fills the window it is a thin line, so the screen of a host keeps its room.
-                    className="mb-4 group-has-data-fill/app:mb-0 group-has-data-fill/app:rounded-none group-has-data-fill/app:border-x-0 group-has-data-fill/app:border-t-0 group-has-data-fill/app:py-1 group-has-data-fill/app:text-xs">
-                    Turn on two-factor sign-in under <Link href="/dashboard/settings" className="underline underline-offset-4">Account settings</Link>. Until then the
-                    platform pages are closed for you.
-                  </Callout>
-                )}
+                {hasNotice && <SecondStepNotice />}
                 <InvitesForMe invites={invites} current={tenant?.name} />
                 {children}
               </main>

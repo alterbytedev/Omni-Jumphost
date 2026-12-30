@@ -20,7 +20,7 @@ and drop: over SCP for SSH, over the RDP drive for a desktop.
 
 **In scope**
 
-- A button **Files** on each session opens a file manager over the screen, as in WinSCP: the jump host on the left,
+- A button **File Explorer** on each session, **Back to Console** while it is open, opens a file manager over the screen, as in WinSCP: the jump host on the left,
   with **Temporary files** and **Persistent files**, and for SSH the folders of the host on the right.
 - Jump host side: upload from the computer, download to the computer, keep, delete, several files at once.
 - SSH: files go both ways between the two sides, by button or drag and drop. A file of the computer dropped on the
@@ -47,7 +47,7 @@ and drop: over SCP for SSH, over the RDP drive for a desktop.
 
 | ID | Requirement |
 |----|-------------|
-| FR-1 | A session has the button **Files**. The jump host side lists name, size and date of the files of this person |
+| FR-1 | A session has the button **File Explorer**. The jump host side lists name, size and date of the files of this person |
 | FR-2 | A temporary file is removed 24 hours after it arrived. A persistent file stays until its owner deletes it |
 | FR-3 | One file is at most 2 GB. One person keeps at most 5 GB persistent and 5 GB temporary. A file over the limit is refused before it is sent |
 | FR-4 | SSH: a file is copied over SCP into the folder that the host side shows, at first the home folder |

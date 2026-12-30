@@ -74,7 +74,7 @@ check("the gateway names it, with size", logged(`file added from the computer ${
 // What the desktop writes to the drive is in the panel.
 const fromHost = `desktop ${randomBytes(4).toString("hex")}.txt`;
 run("guacd", `d=$(dirname /files/*/*/Temporary/"${file.name}"); echo x > "$d/${fromHost}"`);
-const openFiles = () => active(page).getByRole("button", { name: "Files", exact: true }).click();
+const openFiles = () => active(page).getByRole("button", { name: "File Explorer" }).click();
 await openFiles();
 const manager = active(page).getByRole("group", { name: "Files" });
 const listed = (name) => manager.getByRole("cell", { name, exact: true });

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type DragEvent, type ReactNode } from "react";
-import { FolderOpen, Plug, SlidersHorizontal, SquareArrowOutUpRight, Unplug } from "lucide-react";
+import { FolderTree, Plug, SlidersHorizontal, SquareArrowOutUpRight, SquareTerminal, Unplug } from "lucide-react";
 import { toast } from "sonner";
 import { Button, Callout, ConfirmDialog, Status } from "@/components/ui";
 import { apiFetch } from "@/lib/api";
@@ -97,6 +97,11 @@ export function HostSession({ host, isActive, onMoved }: { host: HostInfo; isAct
     else toast.error("Your browser blocked the window. Allow pop-ups for this site.");
   }
 
+  function closeFiles() {
+    setIsShowingFiles(false);
+    session.current?.focus();
+  }
+
   /**
    * A file of the computer dropped on the screen goes into Temporary files first: a desktop finds it on its drive, a
    * terminal gets it over SCP, in the folder that the file manager showed last.
@@ -116,7 +121,7 @@ export function HostSession({ host, isActive, onMoved }: { host: HostInfo; isAct
 
   return (
     <>
-      <div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 border-b border-border px-3 py-1">
+      <div className="flex shrink-0 flex-wrap items-center gap-x-3 border-b border-border py-px pr-1 pl-2">
         <h2 className="truncate text-sm font-semibold">{host.label}</h2>
         <div role="status">
           <dl className="flex flex-wrap items-center gap-x-3 text-xs text-muted-foreground">
@@ -131,8 +136,8 @@ export function HostSession({ host, isActive, onMoved }: { host: HostInfo; isAct
         </div>
         <div className="ml-auto flex items-center gap-1">
           {isActive && (
-            <Button variant={isShowingFiles ? "secondary" : "ghost"} size="sm" aria-pressed={isShowingFiles} onClick={() => setIsShowingFiles(!isShowingFiles)}>
-              <FolderOpen /><span className="max-sm:sr-only">Files</span>
+            <Button variant={isShowingFiles ? "secondary" : "ghost"} size="sm" onClick={() => (isShowingFiles ? closeFiles() : setIsShowingFiles(true))}>
+              {isShowingFiles ? <SquareTerminal /> : <FolderTree />}<span className="max-sm:sr-only">{isShowingFiles ? "Back to Console" : "File Explorer"}</span>
             </Button>
           )}
           <Button variant="ghost" size="sm" onClick={() => setIsSettingsOpen(true)}><SlidersHorizontal /><span className="max-sm:sr-only">Settings</span></Button>
@@ -161,7 +166,7 @@ export function HostSession({ host, isActive, onMoved }: { host: HostInfo; isAct
           ref={screen}
           role="application"
           aria-label="Remote screen"
-          className={cn("min-h-0 w-full flex-1 overflow-hidden bg-black outline-none focus-within:ring-2 focus-within:ring-ring focus-within:ring-inset", !isDesktop && "p-2 font-mono")}
+          className={cn("min-h-0 w-full flex-1 overflow-hidden bg-black outline-none focus-within:ring-2 focus-within:ring-ring focus-within:ring-inset", !isDesktop && "p-1 font-mono")}
           onDragOver={(event) => { if (event.dataTransfer.types.includes("Files")) event.preventDefault(); }}
           onDrop={(event) => void dropOnScreen(event)}
         />
@@ -171,7 +176,7 @@ export function HostSession({ host, isActive, onMoved }: { host: HostInfo; isAct
             terminalId={terminalId}
             hostPath={hostPath}
             onHostPathChange={setHostPath}
-            onClose={() => { setIsShowingFiles(false); session.current?.focus(); }}
+            onClose={closeFiles}
           />
         )}
       </div>

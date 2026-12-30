@@ -17,7 +17,7 @@ const drop = (name, buffer) => active(page).getByRole("application", { name: "Re
 const manager = () => active(page).getByRole("group", { name: "Files" });
 const jump = () => manager().getByRole("region", { name: "Jump host" });
 const host = () => manager().getByRole("region", { name: "Host", exact: true });
-const openFiles = () => active(page).getByRole("button", { name: "Files", exact: true }).click();
+const openFiles = () => active(page).getByRole("button", { name: "File Explorer" }).click();
 const tick = (side, name) => side.getByRole("checkbox", { name: `Select ${name}` }).check();
 const goTo = async (path) => { await host().getByLabel("Folder on the host").fill(path); await host().getByLabel("Folder on the host").press("Enter"); };
 const appears = (side, name) => side.getByRole("cell", { name, exact: true }).first().waitFor({ timeout: 15_000 }).then(() => true, () => false);

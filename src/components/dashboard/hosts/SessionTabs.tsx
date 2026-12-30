@@ -32,7 +32,7 @@ export function SessionTabs({ hosts, sessions, activeId, onShow, onClose }: Sess
 
   return (
     <nav aria-label="Open sessions" className="shrink-0 border-b border-border bg-muted">
-      <ul className="flex h-9 overflow-x-auto text-xs">
+      <ul className="flex h-7 overflow-x-auto text-xs pointer-coarse:h-10">
         <li className={cn(tabClass, !activeId && currentClass)}>
           <Button variant="ghost" size="sm" className="h-full rounded-none font-[inherit] hover:bg-transparent" aria-current={!activeId || undefined} onClick={() => onShow(undefined)}>
             <LayoutList />All hosts

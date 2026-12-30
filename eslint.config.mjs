@@ -19,6 +19,7 @@ const forbiddenServerOnlyImports = [
   "@/lib/server/settings",
   "@/lib/server/vault",
   "@/lib/server/services/host.service",
+  "@/lib/server/services/second-step-notice.service",
   "@/lib/server/services/setup.service",
   "@/lib/server/redact",
   "@/lib/server/report-error",

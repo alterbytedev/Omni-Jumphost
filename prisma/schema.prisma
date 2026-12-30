@@ -24,6 +24,8 @@ model User {
   accounts          Account[]
   /// Second step at sign-in, see the security section of account settings. Only when the site allows it.
   twoFactorEnabled  Boolean            @default(false) @map("two_factor_enabled")
+  /// The note to turn on the second step: the one session that shows it, or "closed". Null: not shown yet
+  secondStepNotice  String?            @map("second_step_notice")
   twoFactors        TwoFactor[]
   passkeys          Passkey[]
   membership        TenantMember?
