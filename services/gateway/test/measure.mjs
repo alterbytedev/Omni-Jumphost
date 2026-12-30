@@ -27,12 +27,12 @@ const { browser, page } = await openHosts((opened) => opened.addInitScript(() =>
   addEventListener("click", (event) => {
     if (!event.target.closest?.("[role=treeitem]:not([aria-expanded])")) return;
     window.usable = null;
-    const white = () => [...document.querySelectorAll("main [role=application] canvas")].some((canvas) => {
+    const white = () => [...document.querySelectorAll("main [data-pane=active] canvas")].some((canvas) => {
       const pixel = canvas.width > 700 && canvas.getContext("2d").getImageData(700, 550, 1, 1).data;
       return pixel && pixel[0] > 240 && pixel[3] > 0;
     });
     const look = () => {
-      if (/\$\s*$/.test(document.querySelector(".xterm-rows")?.innerText ?? "") || white()) window.usable = performance.now() - event.timeStamp;
+      if (/\$\s*$/.test(document.querySelector("main [data-pane=active] .xterm-rows")?.innerText ?? "") || white()) window.usable = performance.now() - event.timeStamp;
       else requestAnimationFrame(look);
     };
     look();

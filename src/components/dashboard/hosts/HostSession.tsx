@@ -1,18 +1,17 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Plug, SlidersHorizontal, SquareArrowOutUpRight, Unplug, Upload } from "lucide-react";
 import { toast } from "sonner";
-import { Page } from "@/components/layout/Page";
 import { Button, Callout, Status } from "@/components/ui";
 import { apiFetch } from "@/lib/api";
 import type { HostInfo } from "@/lib/types";
 import type { StartSession } from "@/lib/validation/session";
 import { cn } from "@/lib/utils";
-import { FactStrip } from "./FactStrip";
 import { HostSettings } from "./HostSettings";
 import { openDesktop } from "./open-desktop";
 import { openSession, type OpenSession } from "./open-session";
+import { connectSession, setSessionState } from "./session-store";
 
 type State =
   | { name: "connecting" }
@@ -25,29 +24,24 @@ const STATUS = {
   closed: { tone: "destructive", text: "Not connected" },
 } as const;
 
-function getFacts(host: HostInfo, state: State) {
-  const { tone, text } = STATUS[state.name];
-  return [
-    { label: "Status", value: <Status tone={tone}>{text}</Status> },
-    { label: "Protocol", value: host.type.toUpperCase() },
-    ...(host.folder ? [{ label: "Folder", value: host.folder }] : []),
-    ...(state.name === "connected" ? [{ label: "Time to connect", value: `${state.milliseconds} ms` }] : []),
-    ...(state.name === "connected" && state.old.length > 0
-      ? [{ label: "Less safe, old algorithms", value: <span className="text-warning">{state.old.join(", ")}</span> }]
-      : []),
-  ];
+/** One fact of the line above the screen. Its name is for screen readers, and shows on hover. */
+function Fact({ label, children, className }: { label: string; children: ReactNode; className?: string }) {
+  return (
+    <div className={cn("flex items-center gap-1", className)} title={label}>
+      <dt className="sr-only">{label}:</dt>
+      <dd className="tabular-nums">{children}</dd>
+    </div>
+  );
 }
 
-/** One session with one host. It connects by itself, and ends when people leave the page. */
-export function HostSession({ host }: { host: HostInfo }) {
+/** One session with one host, in its tab. It connects by itself, and ends when the tab is closed. */
+export function HostSession({ host, isActive }: { host: HostInfo; isActive: boolean }) {
   const screen = useRef<HTMLDivElement>(null);
   const session = useRef<OpenSession>(null);
   const picker = useRef<HTMLInputElement>(null);
   const isDesktop = host.type === "rdp";
-  const [attempt, setAttempt] = useState(1);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [state, setState] = useState<State>({ name: "connecting" });
-
   useEffect(() => {
     const element = screen.current;
     if (!element) return;
@@ -83,24 +77,33 @@ export function HostSession({ host }: { host: HostInfo }) {
       hasLeft = true;
       opened?.dispose();
     };
-  }, [host.id, isDesktop, attempt]);
+  }, [host.id, isDesktop]);
 
-  function connectAgain() {
-    setState({ name: "connecting" });
-    setAttempt(attempt + 1);
-  }
+  useEffect(() => setSessionState(host.id, state.name), [host.id, state.name]);
+  // The keys go to the session that people look at.
+  useEffect(() => { if (isActive && state.name === "connected") session.current?.focus(); }, [isActive, state.name]);
+
+  const { tone, text } = STATUS[state.name];
 
   return (
-    <Page
-      width="full"
-      title={host.label}
-      actions={
-        <>
-          <Button variant="outline" className="uppercase" onClick={() => setIsSettingsOpen(true)}><SlidersHorizontal />Settings</Button>
-          <Button variant="outline" className="uppercase" onClick={() => window.open(`/dashboard/hosts?host=${host.id}`, "_blank", "noopener")}><SquareArrowOutUpRight />New tab</Button>
-          {isDesktop && (
+    <>
+      <div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 border-b border-border px-3 py-1">
+        <h2 className="truncate text-sm font-semibold">{host.label}</h2>
+        <div role="status">
+          <dl className="flex flex-wrap items-center gap-x-3 text-xs text-muted-foreground">
+            <Fact label="Status"><Status tone={tone}>{text}</Status></Fact>
+            <Fact label="Protocol">{host.type.toUpperCase()}</Fact>
+            {host.folder && <Fact label="Folder" className="max-lg:hidden">{host.folder}</Fact>}
+            {state.name === "connected" && <Fact label="Time to connect" className="max-sm:hidden">{state.milliseconds} ms</Fact>}
+            {state.name === "connected" && state.old.length > 0 && (
+              <Fact label="Less safe, old algorithms"><span className="font-semibold text-warning">Old: {state.old.join(", ")}</span></Fact>
+            )}
+          </dl>
+        </div>
+        <div className="ml-auto flex items-center gap-1">
+          {isDesktop && isActive && (
             <>
-              <Button variant="outline" className="uppercase" disabled={state.name !== "connected"} onClick={() => picker.current?.click()}><Upload />Upload</Button>
+              <Button variant="ghost" size="sm" disabled={state.name !== "connected"} onClick={() => picker.current?.click()}><Upload /><span className="max-sm:sr-only">Upload</span></Button>
               <input
                 ref={picker}
                 type="file"
@@ -114,29 +117,23 @@ export function HostSession({ host }: { host: HostInfo }) {
               />
             </>
           )}
+          <Button variant="ghost" size="sm" onClick={() => setIsSettingsOpen(true)}><SlidersHorizontal /><span className="max-sm:sr-only">Settings</span></Button>
+          <Button variant="ghost" size="sm" onClick={() => window.open(`/dashboard/hosts?host=${host.id}`, "_blank", "noopener")}><SquareArrowOutUpRight /><span className="max-sm:sr-only">New tab</span></Button>
           {state.name === "closed" ? (
-            <Button className="uppercase" onClick={connectAgain}><Plug />Connect again</Button>
+            <Button size="sm" onClick={() => connectSession(host.id)}><Plug />Connect again</Button>
           ) : (
-            <Button variant="destructive" className="uppercase" disabled={state.name === "connecting"} onClick={() => session.current?.close()}><Unplug />Disconnect</Button>
+            <Button variant="destructive" size="sm" disabled={state.name === "connecting"} onClick={() => session.current?.close()}><Unplug /><span className="max-sm:sr-only">Disconnect</span></Button>
           )}
           <HostSettings host={isSettingsOpen ? host : undefined} onClose={() => setIsSettingsOpen(false)} />
-        </>
-      }
-    >
-      <div className="space-y-3">
-        <div role="status">
-          <FactStrip facts={getFacts(host, state)} />
         </div>
-        {state.name === "closed" && <div role="alert"><Callout variant="warning">{state.reason}</Callout></div>}
-        {/* The rest of the window: all but the bars, the title and the space around them. */}
-        <div
-          ref={screen}
-          role="application"
-          aria-label="Remote screen"
-          data-session-open={state.name === "connected" || undefined}
-          className={cn("h-[calc(100dvh-17.25rem)] min-h-80 w-full overflow-hidden rounded-lg border border-input bg-black outline-none focus-within:ring-2 focus-within:ring-ring", !isDesktop && "p-2 font-mono")}
-        />
       </div>
-    </Page>
+      {state.name === "closed" && <div role="alert" className="shrink-0 p-2"><Callout variant="warning">{state.reason}</Callout></div>}
+      <div
+        ref={screen}
+        role="application"
+        aria-label="Remote screen"
+        className={cn("min-h-0 w-full flex-1 overflow-hidden bg-black outline-none focus-within:ring-2 focus-within:ring-ring focus-within:ring-inset", !isDesktop && "p-2 font-mono")}
+      />
+    </>
   );
 }

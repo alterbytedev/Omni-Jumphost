@@ -45,7 +45,8 @@ export default async function DashboardLayout({
       {/* Another tenant starts all of it again: nothing fetched or typed for the old one stays.
           Around the bell too, so a page can tell it that there is news. */}
       <QueryProvider key={tenant?.id ?? "none"}>
-        <div className="flex min-h-screen flex-col bg-desk print:bg-background">
+        {/* A page with `data-fill` fills the window and scrolls inside itself. */}
+        <div className="group/app flex min-h-screen flex-col bg-desk has-data-fill:h-dvh print:bg-background">
           <Suspense>
             <DashboardToasts />
           </Suspense>
@@ -58,14 +59,16 @@ export default async function DashboardLayout({
             // Dates as text, the same as from the API.
             notifications={notifications.map((row) => ({ ...row, createdAt: row.createdAt.toISOString() }))}
           />
-          <div className="flex flex-1 gap-3 p-2 md:p-3 print:p-0">
+          <div className="flex flex-1 gap-3 p-2 group-has-data-fill/app:min-h-0 md:p-3 print:p-0">
             <Sidebar userPermissions={userPermissions} hosts={hosts} />
-            <div className="flex min-w-0 flex-1 flex-col rounded-lg border border-border bg-background print:border-0">
+            <div className="flex min-w-0 flex-1 flex-col rounded-lg border border-border bg-background group-has-data-fill/app:min-h-0 print:border-0">
               <Breadcrumb />
-              <main className="w-full flex-1 p-3 md:p-4 print:p-0">
+              <main className="w-full flex-1 p-3 group-has-data-fill/app:flex group-has-data-fill/app:min-h-0 group-has-data-fill/app:flex-col group-has-data-fill/app:p-0 md:p-4 md:group-has-data-fill/app:p-0 print:p-0">
                 {impersonated && <ImpersonationBanner email={user.email} />}
                 {needsSecondStep(user) && (
-                  <Callout variant="warning" className="mb-4">
+                  <Callout variant="warning"
+                    // Above a page that fills the window it is a thin line, so the screen of a host keeps its room.
+                    className="mb-4 group-has-data-fill/app:mb-0 group-has-data-fill/app:rounded-none group-has-data-fill/app:border-x-0 group-has-data-fill/app:border-t-0 group-has-data-fill/app:py-1 group-has-data-fill/app:text-xs">
                     Turn on two-factor sign-in under <Link href="/dashboard/settings" className="underline underline-offset-4">Account settings</Link>. Until then the
                     platform pages are closed for you.
                   </Callout>

@@ -7,6 +7,7 @@ import { ButtonLink } from "@/components/ui/button-link";
 import type { HostInfo } from "@/lib/types";
 import { FactStrip } from "./FactStrip";
 import { HostSettings } from "./HostSettings";
+import { connectSession } from "./session-store";
 
 const columns: DataTableColumn<HostInfo>[] = [
   { key: "id", header: "ID", mobile: "end", className: "font-mono", sortValue: ({ id }) => id, cell: ({ id }) => id },
@@ -45,7 +46,7 @@ export function HostGrid({ hosts }: { hosts: HostInfo[] }) {
         pageSize={50}
         actions={(host) => (
           <>
-            <ButtonLink href={`/dashboard/hosts?host=${host.id}`} variant="link" size="xs" aria-label={`Connect to ${host.label}`}>Connect</ButtonLink>
+            <ButtonLink href={`/dashboard/hosts?host=${host.id}`} onClick={() => connectSession(host.id)} variant="link" size="xs" aria-label={`Connect to ${host.label}`}>Connect</ButtonLink>
             <Button variant="link" size="xs" aria-label={`Settings of ${host.label}`} onClick={() => setSettingsOf(host)}>Settings</Button>
           </>
         )}

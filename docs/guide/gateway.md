@@ -42,8 +42,12 @@ docker compose down       # add -v to delete the database too
 
 ## The screen
 
-The **Hosts** page lists every host in a table. They also stand in the sidebar, in folders that open and close, with a filter above them. A click connects. A right-click has **Connect**, **Connect in a new
-tab** and **Settings**. One browser tab shows one session, so use a new tab for a second host. Leaving the page ends the session.
+The **Hosts** page lists every host in a table. They also stand in the sidebar, in folders that open and close, with a
+filter above them. A click connects, and opens a tab above the screen. Sessions in other tabs keep running; a green dot
+in the sidebar marks a connected host. The **×** of a tab ends its session, after a question when it is connected. A
+right-click on a host has **Connect**, **Connect in a new tab** (of the browser) and **Settings**.
+
+**Leaving the Hosts page ends all sessions,** also to Account settings. A reload or closing the browser tab asks first.
 All other pages are under **Settings** at the bottom of the sidebar.
 
 ## Hosts

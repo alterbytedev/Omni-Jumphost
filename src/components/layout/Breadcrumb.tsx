@@ -13,7 +13,7 @@ export function Breadcrumb() {
   if (!current) return null;
 
   return (
-    <nav aria-label="Breadcrumb" className="flex h-9 min-w-0 shrink-0 items-center gap-1.5 rounded-t-lg border-b border-border bg-muted px-3 text-xs font-medium text-muted-foreground uppercase md:px-4 print:hidden">
+    <nav aria-label="Breadcrumb" className="flex h-9 min-w-0 shrink-0 items-center gap-1.5 rounded-t-lg border-b border-border bg-muted px-3 text-xs font-medium text-muted-foreground uppercase md:px-4 group-has-data-fill/app:hidden print:hidden">
       {current.section && (
         <>
           <span className="max-sm:hidden">{current.section}</span>

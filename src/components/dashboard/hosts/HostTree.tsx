@@ -3,16 +3,17 @@
 import { useState } from "react";
 import { Folder, FolderOpen, Search, Server, SquareMinus, SquarePlus } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { Button, ConfirmDialog, DropdownMenuItem, Input, Tree, type TreeNode } from "@/components/ui";
+import { Button, DropdownMenuItem, Input, Tree, type TreeNode } from "@/components/ui";
 import type { HostInfo } from "@/lib/types";
 import { HostSettings } from "./HostSettings";
+import { connectSession, showInAddress, useSessions } from "./session-store";
 
 const HOSTS_PATH = "/dashboard/hosts";
 /** Apart from the ids of hosts, which have no slash. */
 const folderId = (path: string) => `folder/${path}`;
 
 /** Folders first, then hosts, both in the order of the settings. Works through each host once. */
-function toTree(hosts: readonly HostInfo[]) {
+function toTree(hosts: readonly HostInfo[], isLive: (id: string) => boolean) {
   const top: TreeNode[] = [];
   const folders = new Map<string, TreeNode[]>([["", top]]);
   const open = (path: string): TreeNode[] => {
@@ -27,7 +28,10 @@ function toTree(hosts: readonly HostInfo[]) {
     parent.splice(firstHost === -1 ? parent.length : firstHost, 0, { id: folderId(path), label: path.slice(cut + 1), icon: Folder, openIcon: FolderOpen, children });
     return children;
   };
-  for (const { id, label, folder } of hosts) open(folder).push({ id, label, icon: Server });
+  for (const { id, label, folder } of hosts) {
+    const end = isLive(id) ? <span aria-hidden="true" title="Connected" className="block size-2 rounded-full bg-success" /> : undefined;
+    open(folder).push({ id, label, icon: Server, end });
+  }
   // Children were made before their number was known.
   const count = (nodes: TreeNode[]): number =>
     nodes.reduce((sum, node) => {
@@ -50,20 +54,15 @@ export function HostTree({ hosts }: { hosts: readonly HostInfo[] }) {
   /** Expand and Collapse start the tree again; `turn` makes that happen twice in a row too. */
   const [folders, setFolders] = useState({ areOpen: true, turn: 0 });
   const word = query.trim().toLowerCase();
-  const { nodes, folderIds } = toTree(word ? hosts.filter(({ label, folder }) => `${folder}/${label}`.toLowerCase().includes(word)) : hosts);
+  const sessions = useSessions();
+  const shown = word ? hosts.filter(({ label, folder }) => `${folder}/${label}`.toLowerCase().includes(word)) : hosts;
+  const { nodes, folderIds } = toTree(shown, (id) => sessions.get(id)?.state === "connected");
   const [settingsOf, setSettingsOf] = useState<HostInfo>();
-  const [waiting, setWaiting] = useState<string>();
-
-  function connect(id: string) {
-    // The same host again needs another address, or nothing happens.
-    const again = id === current ? `&try=${Number(params.get("try") ?? 1) + 1}` : "";
-    router.push(`${HOSTS_PATH}?host=${id}${again}`);
-  }
 
   function choose(id: string) {
-    // Another host takes the place of the session that runs, and unsaved work on it would be lost.
-    if (document.querySelector("[data-session-open]")) setWaiting(id);
-    else connect(id);
+    connectSession(id);
+    if (pathname === HOSTS_PATH) showInAddress(id);
+    else router.push(`${HOSTS_PATH}?host=${id}`);
   }
 
   return (
@@ -98,14 +97,6 @@ export function HostTree({ hosts }: { hosts: readonly HostInfo[] }) {
             </>
           ) : null;
         }}
-      />
-      <ConfirmDialog
-        open={waiting !== undefined}
-        onOpenChange={(open) => { if (!open) setWaiting(undefined); }}
-        title="End the open session?"
-        description="This tab shows one host at a time. To keep both, right-click the host and choose Connect in a new tab."
-        confirmLabel="End and connect"
-        onConfirm={() => { if (waiting) connect(waiting); }}
       />
       <HostSettings host={settingsOf} onClose={() => setSettingsOf(undefined)} />
     </>

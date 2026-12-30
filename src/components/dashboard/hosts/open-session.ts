@@ -8,6 +8,8 @@ export interface OpenSession {
   close: () => void;
   /** Ends the session and clears the screen. */
   dispose: () => void;
+  /** Gives it the keyboard. */
+  focus: () => void;
   /** Puts a file on the drive of a remote desktop. A terminal has none. */
   upload?: (file: File) => void;
 }
@@ -74,5 +76,5 @@ export async function openSession(element: HTMLElement, ticket: string, { onConn
     reason = "The session ended.";
     socket.close();
   };
-  return { close, dispose: () => { close(); terminal.dispose(); } };
+  return { close, dispose: () => { close(); terminal.dispose(); }, focus: () => terminal.focus() };
 }

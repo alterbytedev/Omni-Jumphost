@@ -12,7 +12,8 @@ The product is a working tool for business users. Screens are dense, calm and
 predictable: people read tables, change records and leave. Nothing decorates.
 
 It looks like an operations console: a dark bar at the top and the bottom, and framed panels between them. The inventory
-stands left, the page right. Never fill a bar, strip or table with figures that are not real.
+stands left, the page right. A page of its own height, such as the open sessions, puts `data-fill` on its root: it
+fills the window and scrolls inside itself, and takes the place of the head of the panel. Never fill a bar, strip or table with figures that are not real.
 
 ## The six rules
 
@@ -62,14 +63,14 @@ IBM Plex Sans, loaded in `src/app/layout.tsx`. IBM Plex Mono is for code, keys a
 | Homepage text | `text-base` and larger | <!-- home:start, home:end -->
 
 Write in sentence case: "Add user", not "Add User". The class `uppercase` makes capitals of short labels only: table headers, `Status`, heads
-of panels, facts such as "HOSTS: 7", and the buttons of a session. Never of sentences, titles, names or other buttons.
+of panels and facts such as "HOSTS: 7". Never of sentences, titles, names or buttons.
 Numbers in tables and totals use `tabular-nums`; number columns align right.
 
 ### Size and spacing
 
 | Thing | Size |
 | --- | --- |
-| Top bar, status bar | 56px, 28px |
+| Top bar, status bar | 44px, 28px |
 | Table header, buttons, fields | 32px |
 | Table row, menu item | 30px, 28px |
 | Host or folder in the sidebar | 24px |

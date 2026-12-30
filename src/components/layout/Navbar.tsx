@@ -48,7 +48,7 @@ export function Navbar({ user, userPermissions, hosts, tenant, notifications }: 
       <header
         data-slot="bar"
         // The colours of the dark theme, so buttons on it can be read.
-        className="dark sticky top-0 z-30 flex h-14 shrink-0 items-center justify-between gap-3 border-b-3 border-bar-line bg-bar px-2 text-foreground md:px-4 print:hidden"
+        className="dark sticky top-0 z-30 flex h-11 shrink-0 items-center justify-between gap-3 border-b-3 border-bar-line bg-bar px-2 text-foreground md:px-4 print:hidden"
       >
         {isPending && <LoadingBar />}
         <div className="flex min-w-0 items-center gap-1">

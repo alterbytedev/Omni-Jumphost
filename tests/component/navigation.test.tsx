@@ -113,7 +113,7 @@ describe("The hosts in the sidebar", () => {
     expect(state.push).not.toHaveBeenCalled();
   });
 
-  it("open with a click, also the same one again", () => {
+  it("open with a click, and ask nothing when another session runs", () => {
     show();
     click(row("Host B"));
     expect(state.push).toHaveBeenLastCalledWith("/dashboard/hosts?host=B");
@@ -121,19 +121,12 @@ describe("The hosts in the sidebar", () => {
     state.search = "host=B";
     show();
     expect(row("Host B")?.getAttribute("aria-selected")).toBe("true");
-    click(row("Host B"));
-    expect(state.push).toHaveBeenLastCalledWith("/dashboard/hosts?host=B&try=2");
-  });
-
-  it("ask first when a session is open", () => {
-    const session = document.body.appendChild(document.createElement("div"));
-    session.dataset.sessionOpen = "true";
-    show();
+    // On the Hosts page the server is not asked again.
+    const change = vi.spyOn(window.history, "pushState");
     click(row("Host A"));
-    expect(state.push).not.toHaveBeenCalled();
-    click([...container.querySelectorAll("button")].find(({ textContent }) => textContent === "End and connect"));
-    expect(state.push).toHaveBeenCalledWith("/dashboard/hosts?host=A");
-    session.remove();
+    expect(change).toHaveBeenLastCalledWith(null, "", "/dashboard/hosts?host=A");
+    expect(state.push).toHaveBeenCalledTimes(1);
+    change.mockRestore();
   });
 
   it("leave the other pages in one entry, closed until someone needs it", () => {

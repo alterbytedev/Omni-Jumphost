@@ -22,7 +22,7 @@ export function Sidebar({ userPermissions, hosts }: SidebarProps) {
       aria-label="Sidebar"
       className={cn(
         // Between the top bar and the status bar, which stay in place.
-        "sticky top-[4.25rem] hidden h-[calc(100dvh-6.75rem)] shrink-0 flex-col overflow-hidden rounded-lg border border-border bg-sidebar transition-[width] duration-200 md:flex print:hidden",
+        "sticky top-14 hidden h-[calc(100dvh-6rem)] shrink-0 flex-col overflow-hidden rounded-lg border border-border bg-sidebar transition-[width] duration-200 md:flex print:hidden",
         collapsed ? "w-13" : "w-66"
       )}
     >

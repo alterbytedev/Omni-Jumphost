@@ -1,7 +1,7 @@
 // The checks of RDP in a real browser, against the running stack: node test/rdp.mjs [folder for pictures]
 import { execFileSync } from "node:child_process";
 import { createHash, randomBytes } from "node:crypto";
-import { check, checkPorts, checkSecrets, compose, connect, env, finish, openHosts, record, wait } from "./browser.mjs";
+import { active, check, checkPorts, checkSecrets, compose, connect, env, finish, openHosts, record, wait } from "./browser.mjs";
 
 const traffic = [];
 const tickets = [];
@@ -12,7 +12,7 @@ const forget = () => compose("exec", "-T", "gateway", "node", "src/host-keys.ts"
 const remote = page.getByRole("application", { name: "Remote screen" });
 const disconnect = async () => {
   await page.getByRole("button", { name: "Disconnect" }).click();
-  await page.getByText("The session ended.").waitFor({ timeout: 5000 }).catch(() => {});
+  await active(page).getByText("The session ended.").waitFor({ timeout: 5000 }).catch(() => {});
 };
 /** The share of the remote screen that is white: the terminal of the test server. */
 const white = () => remote.evaluate((room) => {
@@ -30,7 +30,7 @@ for (const host of [env.TARGET_WIN_HOST, env.TARGET_XRDP_HOST]) {
   try { compose("exec", "-T", "gateway", "node", "src/host-keys.ts", "forget", `${host}:3389`); } catch { /* none saved */ }
 }
 // The test server keeps its screen of 1024x768, so the window gives it exactly that room.
-await page.setViewportSize({ width: 1360, height: 1046 });
+await page.setViewportSize({ width: 1326, height: 967 });
 const status = await connect(page, "WIN");
 check("RDP session opens", /time to connect: \d+ ms/i.test(status), status);
 await wait(3000);
@@ -51,7 +51,7 @@ check("typed text reaches the server", got === word, got === word ? "" : `typed 
 await page.setViewportSize({ width: 1000, height: 800 });
 await wait(2000);
 check("the session stays when the window gets smaller", await page.getByRole("button", { name: "Disconnect" }).isEnabled());
-await page.setViewportSize({ width: 1360, height: 1046 });
+await page.setViewportSize({ width: 1326, height: 967 });
 
 console.log("\n== the drive");
 const file = { name: `up ${randomBytes(4).toString("hex")} é.bin`, mimeType: "application/octet-stream", buffer: randomBytes(3 * 1024 * 1024) };
@@ -81,7 +81,7 @@ await wait(5000);
 const busy = execFileSync("docker", ["stats", "--no-stream", "--format", "{{.CPUPerc}}", "jumphost-m0-guacd-1"], { encoding: "utf8" }).trim();
 check("guacd rests while nothing changes on the screen", parseFloat(busy) < 20, busy);
 await disconnect();
-await page.setViewportSize({ width: 1360, height: 1046 });
+await page.setViewportSize({ width: 1326, height: 967 });
 
 console.log("\n== refusals");
 const wrong = await connect(page, "BADPW");

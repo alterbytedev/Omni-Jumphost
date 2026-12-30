@@ -1,0 +1,59 @@
+"use client";
+
+import { useSyncExternalStore } from "react";
+
+export type SessionState = "connecting" | "connected" | "closed";
+/** `attempt` goes up with each new connection of the same tab. */
+export type SessionTab = { state: SessionState; attempt: number };
+
+const EMPTY: ReadonlyMap<string, SessionTab> = new Map();
+/** The open tabs by host, in the order in which they were opened. Shared by the tabs and the tree in the sidebar. */
+let sessions = EMPTY;
+const listeners = new Set<() => void>();
+
+function change(next: ReadonlyMap<string, SessionTab>) {
+  sessions = next;
+  for (const tell of listeners) tell();
+}
+
+const set = (id: string, tab: SessionTab) => change(new Map(sessions).set(id, tab));
+
+const subscribe = (tell: () => void) => {
+  listeners.add(tell);
+  return () => { listeners.delete(tell); };
+};
+
+export const useSessions = () => useSyncExternalStore(subscribe, () => sessions, () => EMPTY);
+
+/** For a click on a host: a new tab, or a new connection in the tab whose session ended. */
+export function connectSession(id: string) {
+  const tab = sessions.get(id);
+  if (!tab || tab.state === "closed") set(id, { state: "connecting", attempt: (tab?.attempt ?? 0) + 1 });
+}
+
+/** For an address with a host: opens its tab, and leaves one that is there as it is. */
+export function showSession(id: string) {
+  if (!sessions.has(id)) connectSession(id);
+}
+
+export function setSessionState(id: string, state: SessionState) {
+  const tab = sessions.get(id);
+  if (tab && tab.state !== state) set(id, { ...tab, state });
+}
+
+export function closeSession(id: string) {
+  const next = new Map(sessions);
+  if (next.delete(id)) change(next);
+}
+
+export function closeAllSessions() {
+  if (sessions.size) change(EMPTY);
+}
+
+/**
+ * Changes the host in the address while on the Hosts page. Without the server: a change of tab is there at once, and
+ * the first keys go to the right host. `id` undefined: the list of all hosts.
+ */
+export function showInAddress(id: string | undefined) {
+  window.history.pushState(null, "", id ? `/dashboard/hosts?host=${id}` : "/dashboard/hosts");
+}

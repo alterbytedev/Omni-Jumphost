@@ -1,6 +1,6 @@
 // The checks of SSH in a real browser, against the running stack: node test/ssh.mjs [folder for pictures]
 import { randomBytes } from "node:crypto";
-import { check, checkPorts, checkSecrets, compose, connect, env, finish, hostRow, openHosts, record, url, wait } from "./browser.mjs";
+import { active, check, checkPorts, checkSecrets, compose, connect, env, finish, hostRow, openHosts, record, url, wait } from "./browser.mjs";
 
 const picture = (name) => process.argv[2] && page.screenshot({ path: `${process.argv[2]}/${name}.png` });
 
@@ -21,9 +21,9 @@ const newTicket = () => page.evaluate(async () => (await (await fetch("/api/sess
 const read = (service, file) => { try { return compose("exec", "-T", service, "cat", file).trim(); } catch { return ""; } };
 const disconnect = async () => {
   await page.getByRole("button", { name: "Disconnect" }).click();
-  await page.getByText("The session ended.").waitFor({ timeout: 5000 }).catch(() => {});
+  await active(page).getByText("The session ended.").waitFor({ timeout: 5000 }).catch(() => {});
 };
-const terminal = page.locator(".xterm-rows");
+const terminal = active(page).locator(".xterm-rows");
 
 console.log("== a session");
 // A run that stopped halfway may have left another key.
@@ -53,22 +53,26 @@ const [size, small] = [read("ssh-test", "/tmp/size"), read("ssh-test", "/tmp/sma
 check("the terminal follows the window", size !== "" && small !== "" && size !== small, `${size} -> ${small}`);
 await page.setViewportSize({ width: 1280, height: 900 });
 await page.keyboard.type("seq 1 300000; echo finished-$((40+2))\n");
-await page.waitForFunction(() => document.querySelector(".xterm-rows").innerText.includes("finished-42"), null, { timeout: 30_000 }).catch(() => {});
+await page.waitForFunction(() => document.querySelector("main [data-pane=active] .xterm-rows").innerText.includes("finished-42"), null, { timeout: 30_000 }).catch(() => {});
 check("300,000 lines at once arrive", (await terminal.innerText()).includes("finished-42"));
 await wait(40_000);
 await page.keyboard.type("echo still-$((40+2))\n");
 await wait(500);
 check("still works after 40 idle seconds", (await terminal.innerText()).includes("still-42"));
-await hostRow(page, "OLD").click();
-const question = page.getByRole("dialog", { name: "End the open session?" });
-check("a click on another host asks first", await question.isVisible());
-await picture("question");
-await question.getByRole("button", { name: "Cancel" }).click();
+await connect(page, "OLD");
+await picture("tabs");
+await page.getByRole("navigation", { name: "Open sessions" }).getByRole("button", { name: `${env.TARGET_TEST_LABEL} connected`, exact: true }).click();
+await page.keyboard.type("echo kept-$((40+2))\n");
+await wait(800);
+check("a second host opens in its own tab, and the first one keeps running", (await terminal.innerText()).includes("kept-42"));
+await page.getByRole("button", { name: `Close ${env.TARGET_OLD_LABEL}` }).click();
+await page.getByRole("button", { name: "End session" }).click();
+check("closing a tab ends that session only", await page.getByRole("button", { name: `Close ${env.TARGET_OLD_LABEL}` }).count() === 0 && await active(page).getByText(/^\d+ ms$/).isVisible());
 await hostRow(page, "OLD").click({ button: "right" });
 await picture("menu");
 const [second] = await Promise.all([context.waitForEvent("page"), page.getByRole("menuitem", { name: "Connect in a new tab" }).click()]);
-await second.getByText(/^\d+ ms$/).waitFor({ timeout: 10_000 }).catch(() => {});
-check("two hosts at the same time, in two tabs", await second.getByText(/^\d+ ms$/).isVisible() && await page.getByText(/^\d+ ms$/).isVisible());
+await active(second).getByText(/^\d+ ms$/).waitFor({ timeout: 10_000 }).catch(() => {});
+check("two hosts at the same time, in two tabs", await active(second).getByText(/^\d+ ms$/).isVisible() && await active(page).getByText(/^\d+ ms$/).isVisible());
 await second.close();
 await hostRow(page, "OLD").click({ button: "right" });
 await page.getByRole("menuitem", { name: "Settings" }).click();
@@ -76,7 +80,7 @@ check("the menu shows the settings of a host", (await page.getByRole("dialog", {
 await picture("settings");
 await page.keyboard.press("Escape");
 await disconnect();
-check("Disconnect ends it", await page.getByText("The session ended.").isVisible());
+check("Disconnect ends it", await active(page).getByText("The session ended.").isVisible());
 await wait(1000);
 check("no SSH login is left on the server", !/sshd-session: \w+@/.test(compose("top", "ssh-test")));
 

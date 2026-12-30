@@ -107,5 +107,5 @@ export async function openDesktop(element: HTMLElement, ticket: string, { onConn
 
   client.connect(`ticket=${encodeURIComponent(ticket)}`);
   const close = () => client.disconnect();
-  return { close, dispose: () => { close(); element.replaceChildren(); }, upload: (file) => void upload(file) };
+  return { close, dispose: () => { close(); element.replaceChildren(); }, upload: (file) => void upload(file), focus: () => element.focus({ preventScroll: true }) };
 }
