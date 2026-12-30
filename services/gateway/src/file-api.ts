@@ -21,6 +21,8 @@ export type FileApiOptions = {
   /** The open sessions, over which files are copied to and from their hosts. */
   sessions: ReadonlyMap<string, HostSession>;
   log: (text: string) => void;
+  /** The hosts with an always-on session of a person. */
+  kept?: (owner: Owner) => string[];
 };
 
 function json(response: ServerResponse, status: number, body: unknown): void {
@@ -53,7 +55,7 @@ function items(parts: Part[], open: (path: string) => Promise<Readable>): Item[]
   return found;
 }
 
-export function fileApi({ store, redeem, origins, sessions, log }: FileApiOptions) {
+export function fileApi({ store, redeem, origins, sessions, log, kept = () => [] }: FileApiOptions) {
   /** The open session of the same person. */
   function hostSession(query: URLSearchParams, owner: Owner): HostSession {
     const session = sessions.get(query.get("session") ?? "");
@@ -168,7 +170,8 @@ export function fileApi({ store, redeem, origins, sessions, log }: FileApiOption
       // A ticket for a session holds the password of a host, and opens only that session.
       if (!grant || "target" in grant) throw new FileError("This request is too old. Try again.", 403);
       let data: unknown;
-      if (!query.has("session")) data = await answer(request, response, query, grant.owner);
+      if (query.has("kept") && request.method === "GET") data = { hosts: kept(grant.owner) };
+      else if (!query.has("session")) data = await answer(request, response, query, grant.owner);
       else if (request.method === "POST") data = await transfer(query, grant.owner);
       else if (request.method === "GET") data = await hostSession(query, grant.owner).list(query.get("path") ?? "");
       else throw new FileError("Unknown request.", 404);

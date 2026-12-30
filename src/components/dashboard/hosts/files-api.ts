@@ -24,6 +24,11 @@ async function address(query: Record<string, string>): Promise<string> {
   return `${GATEWAY_PATH}/files?${new URLSearchParams({ ...query, ticket })}`;
 }
 
+/** The hosts with an always-on session of this person. */
+export async function listKept(): Promise<string[]> {
+  return (await apiFetch<{ hosts: string[] }>(await address({ kept: "" }))).hosts;
+}
+
 /** The files in `dir` of a place. Empty: its top. */
 export async function listFiles(place: Place, dir: string): Promise<StoredFile[]> {
   return (await apiFetch<{ files: StoredFile[] }>(await address({ place, dir }))).files;

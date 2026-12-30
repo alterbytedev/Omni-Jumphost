@@ -87,6 +87,18 @@ Two of the test servers are for RDP: `rdp-test` has NLA and keeps its own screen
 
 The server must offer TLS or NLA. The gateway must reach its port 3389.
 
+## Always-on sessions
+
+Right-click a session under **Open sessions**, or use **Always-on** above it, for SSH and Telnet. The gateway then keeps
+the login when you close the browser or sign out, as `screen` or `tmux` would. Open the Hosts page, or connect to the
+host again, and you are back, with the last 512 KB of output. **Disconnect**, the cross and **End session** end it.
+
+- **A restart or update of the gateway ends all of them.** For a job that must survive that, use `tmux` on the host.
+- At most 10 per person. One that nobody looks at for 7 days ends.
+- One window at a time: opening it elsewhere takes it over.
+- Someone who loses the right to connect cannot attach again, but what runs keeps running until the gateway restarts.
+- A Windows desktop needs none of this: the server keeps it.
+
 ## Files
 
 **File Explorer** on a session opens a file manager: the jump host on the left, and the host on the right.

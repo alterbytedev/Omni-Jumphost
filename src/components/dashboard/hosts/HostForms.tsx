@@ -7,7 +7,7 @@ import { Button, Checkbox, ConfirmDialog, Form, FormField, Input, ModalActions, 
 import { addHost, deleteHost, importHosts, loadHost, updateHost } from "@/lib/server/host-actions";
 import type { HostInfo } from "@/lib/types";
 import { HOST_PROTOCOLS, hostSchema, type HostDetails } from "@/lib/validation/host";
-import { closeSession } from "./session-store";
+import { closeSession, endSession } from "./session-store";
 
 function HostFields({ host, onDone }: { host?: HostDetails; onDone: () => void }) {
   return (
@@ -95,6 +95,7 @@ export function HostForms({ change, remove, onClose }: { change?: HostInfo | "ne
           if (!remove) return;
           const result = await deleteHost(remove.id);
           if (!result?.error) {
+            endSession(remove.id);
             closeSession(remove.id);
             toast.success("Host deleted");
           }

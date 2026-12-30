@@ -11,7 +11,7 @@ import { getPermissions } from "@/lib/server/permissions";
 import { listHosts } from "@/lib/server/services/host.service";
 import { getActiveTenant } from "@/lib/server/tenant";
 
-export const metadata: Metadata = { title: "Hosts" };
+export const metadata: Metadata = { title: "All Hosts" };
 
 export default async function HostsPage() {
   const user = await requirePageAccess("/dashboard/hosts");
@@ -23,7 +23,7 @@ export default async function HostsPage() {
     <HostsConsole
       hosts={hosts}
       overview={
-        <Page width="full" title="Hosts" description="Your browser never gets the password of a host." actions={canManage && <AddHostButton />}>
+        <Page width="full" title="All Hosts" description="Click a name to connect. Your browser never gets the password of a host." actions={canManage && <AddHostButton />}>
           {hosts.length === 0 ? (
             <EmptyState
               icon={Server}

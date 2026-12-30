@@ -52,7 +52,7 @@ const sections = [
     items: [
       {
         href: "/dashboard/hosts",
-        label: "Hosts",
+        label: "All Hosts",
         icon: Server,
         permission: "hosts:connect",
         from: "operator",

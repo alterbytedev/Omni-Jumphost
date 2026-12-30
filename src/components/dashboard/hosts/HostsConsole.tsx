@@ -2,11 +2,13 @@
 
 import { useEffect, type ReactNode } from "react";
 import { useSearchParams } from "next/navigation";
+import { toast } from "sonner";
 import type { HostInfo } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { HostSession } from "./HostSession";
 import { SessionTabs } from "./SessionTabs";
-import { closeAllSessions, closeAndShowNext, showInAddress, showSession, useSessions } from "./session-store";
+import { listKept } from "./files-api";
+import { closeAllSessions, closeAndShowNext, endSession, showInAddress, showSession, useSessions } from "./session-store";
 
 /**
  * The Hosts page: the list of hosts, and a tab for each open session. A session that is not on show keeps running
@@ -16,9 +18,17 @@ export function HostsConsole({ hosts, overview }: { hosts: readonly HostInfo[]; 
   const wanted = useSearchParams().get("host");
   const activeId = hosts.find(({ id }) => id === wanted)?.id;
   const sessions = useSessions();
-  const hasLive = [...sessions.values()].some(({ state }) => state === "connected");
+  const hasLive = [...sessions.values()].some(({ state, isKept }) => state === "connected" && !isKept);
 
   useEffect(() => closeAllSessions, []);
+  // Always-on sessions come back into the list, also after the browser was closed.
+  useEffect(() => {
+    let hasLeft = false;
+    listKept()
+      .then((ids) => { if (!hasLeft) ids.forEach(showSession); })
+      .catch(() => toast.error("The always-on sessions could not be listed."));
+    return () => { hasLeft = true; };
+  }, []);
   useEffect(() => { if (activeId) showSession(activeId); }, [activeId]);
 
   useEffect(() => {
@@ -30,7 +40,11 @@ export function HostsConsole({ hosts, overview }: { hosts: readonly HostInfo[]; 
 
   if (sessions.size === 0 && !activeId) return overview;
 
-  const close = (id: string) => closeAndShowNext(id, activeId);
+  const move = (id: string) => closeAndShowNext(id, activeId);
+  const close = (id: string) => {
+    endSession(id);
+    move(id);
+  };
 
   return (
     <div data-fill className="flex min-h-0 flex-1 flex-col overflow-hidden">
@@ -42,7 +56,7 @@ export function HostsConsole({ hosts, overview }: { hosts: readonly HostInfo[]; 
           const isActive = id === activeId;
           return host ? (
             <div key={id} data-pane={isActive ? "active" : "hidden"} className={cn("absolute inset-0 flex flex-col", !isActive && "invisible")}>
-              <HostSession key={attempt} host={host} isActive={isActive} onMoved={() => close(id)} />
+              <HostSession key={attempt} host={host} isActive={isActive} onMoved={() => move(id)} />
             </div>
           ) : null;
         })}

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type DragEvent, type ReactNode } from "react";
-import { FolderTree, Plug, SlidersHorizontal, SquareArrowOutUpRight, SquareTerminal, Unplug } from "lucide-react";
+import { FolderTree, Pin, PinOff, Plug, SlidersHorizontal, SquareArrowOutUpRight, SquareTerminal, Unplug } from "lucide-react";
 import { toast } from "sonner";
 import { Button, Callout, ConfirmDialog, Status } from "@/components/ui";
 import { apiFetch } from "@/lib/api";
@@ -13,7 +13,7 @@ import { addFiles, dropped, sendToHost } from "./files-api";
 import { HostSettings } from "./HostSettings";
 import { openDesktop } from "./open-desktop";
 import { openSession, type OpenSession } from "./open-session";
-import { connectSession, openWindow, setSessionState } from "./session-store";
+import { connectSession, keepSession, openWindow, setSessionControls, setSessionKept, setSessionState, useSessions } from "./session-store";
 
 type State =
   | { name: "connecting" }
@@ -50,6 +50,7 @@ export function HostSession({ host, isActive, onMoved }: { host: HostInfo; isAct
   const [isAsking, setIsAsking] = useState(false);
   const [state, setState] = useState<State>({ name: "connecting" });
   const [isShowingFiles, setIsShowingFiles] = useState(false);
+  const isKept = Boolean(useSessions().get(host.id)?.isKept);
   const [hostPath, setHostPath] = useState("");
   const sessionId = state.name === "connected" ? state.id : undefined;
   useEffect(() => {
@@ -73,9 +74,17 @@ export function HostSession({ host, isActive, onMoved }: { host: HostInfo; isAct
         opened = await (isDesktop ? openDesktop : openSession)(room, ticket, {
           onConnected: (old, id) => show({ name: "connected", milliseconds: Math.round(performance.now() - startedAt), old, id }),
           onClosed: (reason) => show({ name: "closed", reason }),
+          onKept: (on, reason) => {
+            if (hasLeft) return;
+            setSessionKept(host.id, on);
+            if (reason) toast.error(reason);
+          },
         });
         if (hasLeft) opened.dispose();
-        else session.current = opened;
+        else {
+          session.current = opened;
+          setSessionControls(host.id, opened);
+        }
       } catch (error) {
         show({ name: "closed", reason: error instanceof Error ? error.message : "The session could not start" });
       }
@@ -84,6 +93,7 @@ export function HostSession({ host, isActive, onMoved }: { host: HostInfo; isAct
 
     return () => {
       hasLeft = true;
+      setSessionControls(host.id, undefined);
       opened?.dispose();
     };
   }, [host.id, isDesktop]);
@@ -140,6 +150,11 @@ export function HostSession({ host, isActive, onMoved }: { host: HostInfo; isAct
           {isActive && hasFiles && (
             <Button variant={isShowingFiles ? "secondary" : "ghost"} size="sm" onClick={() => (isShowingFiles ? closeFiles() : setIsShowingFiles(true))}>
               {isShowingFiles ? <SquareTerminal /> : <FolderTree />}<span className="max-sm:sr-only">{isShowingFiles ? "Back to Console" : "File Explorer"}</span>
+            </Button>
+          )}
+          {!isDesktop && state.name === "connected" && (
+            <Button variant={isKept ? "secondary" : "ghost"} size="sm" aria-pressed={isKept} title="Keeps running when you close the browser" onClick={() => keepSession(host.id, !isKept)}>
+              {isKept ? <PinOff /> : <Pin />}<span className="max-sm:sr-only">{isKept ? "Disable always-on" : "Always-on"}</span>
             </Button>
           )}
           <Button variant="ghost" size="sm" onClick={() => setIsSettingsOpen(true)}><SlidersHorizontal /><span className="max-sm:sr-only">Settings</span></Button>

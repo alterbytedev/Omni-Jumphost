@@ -4,7 +4,9 @@ import { useSyncExternalStore } from "react";
 
 export type SessionState = "connecting" | "connected" | "closed";
 /** `attempt` goes up with each new connection of the same tab. */
-export type SessionTab = { state: SessionState; attempt: number };
+export type SessionTab = { state: SessionState; attempt: number; isKept?: boolean };
+/** What the list of sessions can ask of an open one. */
+export type SessionControls = { end?: () => void; keep?: (on: boolean) => void };
 
 const EMPTY: ReadonlyMap<string, SessionTab> = new Map();
 /** The open tabs by host, in the order in which they were opened. Shared by the tabs and the tree in the sidebar. */
@@ -40,6 +42,20 @@ export function setSessionState(id: string, state: SessionState) {
   const tab = sessions.get(id);
   if (tab && tab.state !== state) set(id, { ...tab, state });
 }
+
+export function setSessionKept(id: string, isKept: boolean) {
+  const tab = sessions.get(id);
+  if (tab && Boolean(tab.isKept) !== isKept) set(id, { ...tab, isKept });
+}
+
+const controls = new Map<string, SessionControls>();
+export function setSessionControls(id: string, own: SessionControls | undefined) {
+  if (own) controls.set(id, own);
+  else controls.delete(id);
+}
+/** Ends it on the host too, before its tab goes. Without this an always-on session stays. */
+export const endSession = (id: string) => controls.get(id)?.end?.();
+export const keepSession = (id: string, on: boolean) => controls.get(id)?.keep?.(on);
 
 export function closeSession(id: string) {
   const next = new Map(sessions);

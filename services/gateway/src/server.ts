@@ -7,6 +7,7 @@ import { fileStore } from "./files.ts";
 import { hostSessions } from "./host-files.ts";
 import { startRdp } from "./rdp.ts";
 import { encode } from "./protocol.ts";
+import { keptHosts, openTerminal } from "./keep.ts";
 import { redeemTicket, type Session } from "./session.ts";
 import { startSsh } from "./ssh.ts";
 import { startTelnet } from "./telnet.ts";
@@ -34,6 +35,7 @@ const files = fileApi({
   redeem: (ticket) => redeemTicket(APP_URL, SECRET, ticket),
   origins: PUBLIC_ORIGINS,
   sessions: hostSessions,
+  kept: keptHosts,
   log: (text) => console.log(`${new Date().toISOString()} ${text}`),
 });
 const server = createServer((request, response) => {
@@ -86,8 +88,10 @@ server.on("upgrade", async (request, socket, head) => {
       return ws.close(opened.target.type === "rdp" ? 1011 : 1000, opened.target.type === "rdp" ? "515" : "");
     }
     if (opened.target.type === "rdp") void startRdp(ws, opened, { address, guacd, store }, log);
-    else if (opened.target.type === "telnet") startTelnet(ws, opened.target, address, log);
-    else startSsh(ws, opened.target, address, log, opened.owner);
+    else openTerminal(ws, opened, log, (screen) => {
+      if (opened.target.type === "telnet") startTelnet(screen, opened.target, address, log);
+      else startSsh(screen, opened.target, address, log, opened.owner);
+    });
   });
 });
 

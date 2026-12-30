@@ -6,8 +6,12 @@ export const GATEWAY_PATH = "/gateway";
 export interface OpenSession {
   /** Ends the session, and leaves its last text on the screen. */
   close: () => void;
-  /** Ends the session and clears the screen. */
+  /** Leaves and clears the screen. The session ends, unless it is always-on. */
   dispose: () => void;
+  /** Ends it, also when it is always-on. */
+  end?: () => void;
+  /** Switches always-on, for a terminal. */
+  keep?: (on: boolean) => void;
   /** Gives it the keyboard. */
   focus: () => void;
 }
@@ -16,13 +20,18 @@ export interface SessionEvents {
   /** With the old algorithms that the host needed, and the id over which files of the host are copied. */
   onConnected: (old: string[], id?: string) => void;
   onClosed: (reason: string) => void;
+  /** Always-on is on or off. `reason`: why it could not be switched on. */
+  onKept?: (on: boolean, reason?: string) => void;
 }
 
 /** What services/gateway/src/ssh.ts and telnet.ts send next to the text of the terminal. */
-type GatewayMessage = { type: "ready"; old: string[]; session?: string } | { type: "closed"; reason: string };
+type GatewayMessage =
+  | { type: "ready"; old: string[]; session?: string; keep?: boolean }
+  | { type: "keep"; on: boolean; reason?: string }
+  | { type: "closed"; reason: string };
 
 /** Shows the terminal in `element`, and sends its keys and size back. */
-export async function openSession(element: HTMLElement, ticket: string, { onConnected, onClosed }: SessionEvents): Promise<OpenSession> {
+export async function openSession(element: HTMLElement, ticket: string, { onConnected, onClosed, onKept }: SessionEvents): Promise<OpenSession> {
   // They need a window, so they are not loaded on the server.
   const [{ Terminal }, { FitAddon }] = await Promise.all([import("@xterm/xterm"), import("@xterm/addon-fit")]);
   const { fontFamily } = getComputedStyle(element);
@@ -61,7 +70,10 @@ export async function openSession(element: HTMLElement, ticket: string, { onConn
     const message = JSON.parse(data) as GatewayMessage;
     if (message.type === "closed") {
       reason = message.reason;
+    } else if (message.type === "keep") {
+      onKept?.(message.on, message.reason);
     } else {
+      onKept?.(Boolean(message.keep));
       terminal.focus();
       onConnected(message.old, message.session);
     }
@@ -72,9 +84,17 @@ export async function openSession(element: HTMLElement, ticket: string, { onConn
     onClosed(reason);
   };
 
+  const say = (message: object) => { if (isOpen()) socket.send(JSON.stringify(message)); };
+  const end = () => say({ type: "end" });
   const close = () => {
     reason = "The session ended.";
+    end();
     socket.close();
   };
-  return { close, dispose: () => { close(); terminal.dispose(); }, focus: () => terminal.focus() };
+  return {
+    close, end,
+    keep: (on) => say({ type: "keep", on }),
+    dispose: () => { socket.close(); terminal.dispose(); },
+    focus: () => terminal.focus(),
+  };
 }
