@@ -1,7 +1,7 @@
 ---
 title: "Virtual Browser"
 slug: "virtual-browser"
-status: draft
+status: ready
 created: "2026-12-30"
 updated: "2026-12-30"
 owner: "Rama"
@@ -75,8 +75,8 @@ and 6.1 of [the plan](../jumphost/TASKS.md), and FR-6 of the PRD.
 - **Services:** `host.service.ts`, `session-ticket.service.ts`
 - **API:** the existing session ticket, with the mode `private` or `shared`
 - **UI:** the Hosts page, the tree and the session tabs, with the same picture component as RDP
-- **Other parts:** a new service `services/browser-runner`, the only one with the Docker socket, reachable only by the
-  gateway with signed requests. A Chromium image with a VNC server, without root, with its sandbox on (SEC-6). The
+- **Other parts:** a new service `services/browser-runner`, the only one with the Docker socket, reachable only by the app and
+  the gateway with signed requests. A Chromium image with a VNC server, without root, with its sandbox on (SEC-6). The
   gateway shows it through guacd over VNC
 - **Start:** by hand, because hosts and sessions exist, and containers are another system
 
@@ -98,9 +98,3 @@ and 6.1 of [the plan](../jumphost/TASKS.md), and FR-6 of the PRD.
 - [ ] `npm run check` passes.
 - [ ] Acceptance criteria **AC-*** satisfied or explicitly deferred in spec with reason.
 - [ ] Tests added/updated for non-trivial logic (see `docs/ai/quality.md`).
-
-## Open questions
-
-- Only the saved address of a web host, or also a browser for any address? Proposal: only the saved address.
-- Who may disable a shared browser? Proposal: who started it, and admins.
-- A self-signed certificate: Chromium's warning, or approval by an admin for each host? Proposal: the warning.
