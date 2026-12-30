@@ -23,7 +23,7 @@ Test teknis (M0). Host diatur dari layar Hosts dan tersimpan di database.
 - [~] 0.4 Cek browser yang kadang gagal: ganti tab dan gambar RDP sudah diperbaiki; cek `put`/`get` pernah 1 kali tanpa jawaban, sebabnya belum ketemu
 - [~] 0.5 Kamu coba: Windows asli sudah connect (RDP); drive, `Download` dan switch/router asli belum dilaporkan
 - [x] 0.6 M0 langkah 4: nama, ukuran dan arah file di gateway (test container)
-- [ ] 0.7 M0 langkah 5: web GUI di Chromium container
+- [x] 0.7 M0 langkah 5: web GUI di Chromium container (test container)
 - [ ] 0.8 M0 langkah 6 dan 7: SCP/FTP/TFTP, temporary file server
 - [ ] 0.9 Jawaban 8 pertanyaan M0 dan daftar perubahan PRD (pertanyaan 6 bagian kamu)
 
@@ -79,6 +79,6 @@ Dikerjakan berurutan. Spec dulu, karena ada tabel baru.
 
 ## 6. Sesudah 1.0
 
-- [ ] 6.1 Virtual browser (Chromium di container pada jump host) untuk buka web GUI dari sisi jump host: tampil di tab seperti RDP, jaringan hanya ke alamat yang diizinkan (FR-6, FR-7, SEC-7) (1.1, percobaannya di 0.7)
+- [x] 6.1 Public dan private browser (Chromium di container pada jump host), bebas ke alamat apa saja kecuali jump host sendiri ([virtual-browser](../virtual-browser/SPEC.md)). Belum dicoba dengan firewall atau vCenter asli
 - [ ] 6.2 Change record (1.1)
 - [ ] 6.3 Akses tamu untuk vendor (1.2)

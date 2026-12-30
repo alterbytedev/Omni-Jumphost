@@ -19,6 +19,25 @@ Open <https://localhost:10002/dashboard/hosts>. The certificate is made by Caddy
 warns once. Behind a proxy or tunnel with a name of its own? Set `PUBLIC_URL` and `SITE_ADDRESS`, and put a second
 sign-in in front of it, because the whole internet can then reach the sign-in page. Sign in with `ADMIN_EMAIL` and `ADMIN_PASSWORD` of `.env`.
 
+## Public and private browsers
+
+A host of the type **Public browser** or **Private browser** is a Chromium on the jump host, shown through guacd over
+VNC. Its **Start page** may stay empty; any address can be opened.
+
+- **Private:** a new browser for each tab, removed with all in it when the tab closes. **Open another** in the menu.
+- **Public:** one for its host. Every session and everyone who may connect see the same screen and use its logins. It
+  stays on, also after a restart of the server, until **Disable public browser** (who started it, or an admin).
+- At most `BROWSER_LIMIT` (6) run at once. Each may take up to 1.25 GB of memory.
+
+`services/browser-runner` starts them. It is the only service with the socket of Docker, and only the app and the
+gateway reach it, with requests signed with `RUNNER_SECRET`. Each browser stands on an internal network of its own, and
+its only way out is a gate that opens every address except the jump host: its Docker networks, loopback, link-local and
+the metadata address of clouds. As with SSH and RDP, the address of the server in its own network is not covered.
+Chromium keeps its sandbox; for that its container has Docker's seccomp profile plus `clone`, `unshare`, `setns` and
+`chroot` (`seccomp.json`).
+
+The containers of browsers are not part of Compose: before `docker compose down`, disable the public browsers.
+
 ## Check
 
 ```bash
@@ -26,6 +45,8 @@ node test/ssh.mjs         # the browser checks of SSH, about two minutes
 node test/rdp.mjs         # the browser checks of RDP, about one minute
 node test/files.mjs       # the browser checks of files over SSH
 node test/hosts.mjs       # add, change and delete a host on the page
+node test/web.mjs         # browsers. Needs COMPOSE_FILE=compose.yaml:test/web.compose.yaml and BROWSER_LIMIT=2
+sh ../browser-runner/test/browser-net.sh   # sandbox and network of a browser, without the stack
 node test/measure.mjs     # time from click, CPU and memory
 npm test                  # the SSH and RDP engines, without Docker
 docker compose logs gateway

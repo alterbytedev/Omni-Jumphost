@@ -37,7 +37,7 @@ How to split: [features.md](../../ai/features.md#2-tasks). Ask before any test o
 - **Not in this task:** compose, the gateway
 - **Check:** `cd services/browser-runner && npm test`
 
-## [ ] 3. Public and private browsers can be added
+## [x] 3. Public and private browsers can be added
 
 - **Proves:** FR-1
 - **Do:** Protocols `browser-public` (`Public browser`, icon `Globe`) and `browser-private` (`Private browser`, icon
@@ -52,7 +52,7 @@ How to split: [features.md](../../ai/features.md#2-tasks). Ask before any test o
 - **Not in this task:** opening them
 - **Check:** `npx vitest run tests/unit/host.test.ts`
 
-## [ ] 4. The gateway shows a browser (strong model)
+## [x] 4. The gateway shows a browser (strong model)
 
 - **Proves:** AC-1, AC-2, AC-4
 - **Do:** guacd gets VNC (`libvncserver-dev` in its build, test that `libguac-client-vnc.so` is there). A grant for a
@@ -68,7 +68,7 @@ How to split: [features.md](../../ai/features.md#2-tasks). Ask before any test o
 - **Not in this task:** the app
 - **Check:** `cd services/gateway && npm test`
 
-## [ ] 5. A click opens the browser
+## [x] 5. A click opens the browser
 
 - **Proves:** AC-1, AC-3, AC-7
 - **Do:** `issueTicket` makes the browser grant from the type of the host. `HostSession` treats both as a desktop
@@ -78,7 +78,7 @@ How to split: [features.md](../../ai/features.md#2-tasks). Ask before any test o
 - **Not in this task:** more than one tab of a host
 - **Check:** `npx vitest run tests/unit/session-ticket.test.ts` (write it if it is not there)
 
-## [ ] 6. Several private browsers of one host
+## [x] 6. Several private browsers of one host
 
 - **Proves:** AC-8, FR-2
 - **Do:** A tab has a key: `<hostId>`, then `<hostId>~2` and so on. The address keeps `?host=<key>`. The menu of a private
@@ -87,7 +87,7 @@ How to split: [features.md](../../ai/features.md#2-tasks). Ask before any test o
 - **Copy from:** the context menu that `HostTree.tsx` has
 - **Check:** `npx vitest run tests/component` for the session store (write it)
 
-## [ ] 7. See and disable public browsers (strong model)
+## [x] 7. See and disable public browsers (strong model)
 
 - **Proves:** AC-5, AC-7, FR-4, FR-5, FR-8
 - **Do:** `src/lib/server/browser-runner.ts` (signed requests, `RUNNER_URL`, `RUNNER_SECRET` in `src/config/env.ts`). The
@@ -102,7 +102,7 @@ How to split: [features.md](../../ai/features.md#2-tasks). Ask before any test o
 - **Read:** [Add a permission](../../ai/backend.md#add-a-permission)
 - **Check:** `npx vitest run tests/unit/host.test.ts`
 
-## [ ] 8. Look at it and finish
+## [x] 8. Look at it and finish
 
 - **Proves:** every `AC-*` row
 - **Do:** `services/gateway/test/web.mjs` for the journeys AC-1 to AC-6 and AC-8, with a test web server in compose. Look at
@@ -117,4 +117,6 @@ How to split: [features.md](../../ai/features.md#2-tasks). Ask before any test o
 - The runner is `src/api.ts`, `src/browsers.ts`, `src/docker.ts`. It signs `<x-time>.<METHOD> <path>\n<body>` with the key
   of `RUNNER_SECRET` (`whsec_…`), in the headers `x-time` and `x-signature`. It needs `VNC_NETWORK`, `BROWSE_NETWORK`,
   `BROWSER_IMAGE`, `GATE_IMAGE`. The gate is the image of the runner with `node gate.mjs`.
-- Unit tests of the runner and the gate are not written: Rama asked for the important checks only.
+- Unit tests of the runner and the gate are not written, and `npm run check` was not run: Rama asked for the important
+  checks only. Proven by `services/browser-runner/test/browser-net.sh` and `services/gateway/test/web.mjs`.
+- AC-7 (another tenant) has no test of its own: the host is read with the tenant, as for every host.
