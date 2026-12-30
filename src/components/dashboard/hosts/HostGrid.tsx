@@ -16,7 +16,7 @@ import { connectSession, useSessions } from "./session-store";
 const address = (id: string) => `/dashboard/hosts?host=${id}`;
 
 /** The name is the way to the host. */
-function Name({ host: { id, label, type, oldAlgorithms } }: { host: HostInfo }) {
+function Name({ host: { id, label, type, oldAlgorithms, running } }: { host: HostInfo }) {
   const Icon = PROTOCOL_ICONS[type as HostProtocol];
   const isLive = useSessions().get(id)?.state === "connected";
   return (
@@ -24,6 +24,7 @@ function Name({ host: { id, label, type, oldAlgorithms } }: { host: HostInfo }) 
       <Icon className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
       <Link href={address(id)} onClick={() => connectSession(id)} className="truncate font-medium text-primary hover:underline">{label}</Link>
       {isLive && <Status tone="success">Connected</Status>}
+      {running && <Status tone="success">Public browser on</Status>}
       {oldAlgorithms && <Status tone="warning">Old algorithms</Status>}
     </span>
   );

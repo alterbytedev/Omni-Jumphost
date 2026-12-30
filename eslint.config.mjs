@@ -19,6 +19,7 @@ const forbiddenServerOnlyImports = [
   "@/lib/server/settings",
   "@/lib/server/vault",
   "@/lib/server/services/host.service",
+  "@/lib/server/browser-runner",
   "@/lib/server/services/second-step-notice.service",
   "@/lib/server/services/setup.service",
   "@/lib/server/redact",
@@ -126,6 +127,7 @@ const eslintConfig = defineConfig([
     // Default ignores of eslint-config-next:
     // A package of its own, with its own check.
     "services/gateway/**",
+    "services/browser-runner/**",
     ".next/**",
     ".next-live/**",
     ".next-setup/**",

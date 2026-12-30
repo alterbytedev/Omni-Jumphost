@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState, type DragEvent, type ReactNode } from "react";
-import { FolderTree, Pin, PinOff, Plug, SlidersHorizontal, SquareArrowOutUpRight, SquareTerminal, Unplug } from "lucide-react";
+import { FolderTree, Pin, PinOff, Plug, PowerOff, SlidersHorizontal, SquareArrowOutUpRight, SquareTerminal, Unplug } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Button, Callout, ConfirmDialog, Status } from "@/components/ui";
 import { apiFetch } from "@/lib/api";
@@ -9,6 +10,7 @@ import type { HostInfo } from "@/lib/types";
 import { PROTOCOL_NAMES, isBrowser, type HostProtocol } from "@/lib/validation/host";
 import type { StartSession } from "@/lib/validation/session";
 import { cn } from "@/lib/utils";
+import { DisableBrowserDialog } from "./DisableBrowserDialog";
 import { FileManager } from "./FileManager";
 import { addFiles, dropped, sendToHost } from "./files-api";
 import { HostSettings } from "./HostSettings";
@@ -51,6 +53,8 @@ export function HostSession({ tab, host, isActive, onMoved }: { tab: string; hos
   const hasFiles = host.type !== "telnet" && !browser;
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isAsking, setIsAsking] = useState(false);
+  const [isDisabling, setIsDisabling] = useState(false);
+  const router = useRouter();
   const [state, setState] = useState<State>({ name: "connecting" });
   const [isShowingFiles, setIsShowingFiles] = useState(false);
   const isKept = Boolean(useSessions().get(tab)?.isKept);
@@ -102,6 +106,8 @@ export function HostSession({ tab, host, isActive, onMoved }: { tab: string; hos
   }, [tab, host.id, isDesktop]);
 
   useEffect(() => setSessionState(tab, state.name), [tab, state.name]);
+  // The list then marks the public browser that this session started.
+  useEffect(() => { if (host.type === "browser-public" && state.name === "connected") router.refresh(); }, [host.type, state.name, router]);
   // The keys go to the session that people look at.
   useEffect(() => { if (isActive && state.name === "connected") session.current?.focus(); }, [isActive, state.name]);
 
@@ -162,6 +168,9 @@ export function HostSession({ tab, host, isActive, onMoved }: { tab: string; hos
               {isKept ? <PinOff /> : <Pin />}<span className="max-sm:sr-only">{isKept ? "Disable always-on" : "Always-on"}</span>
             </Button>
           )}
+          {host.running?.canDisable && (
+            <Button variant="ghost" size="sm" className="text-destructive" onClick={() => setIsDisabling(true)}><PowerOff /><span className="max-sm:sr-only">Disable public browser</span></Button>
+          )}
           <Button variant="ghost" size="sm" onClick={() => setIsSettingsOpen(true)}><SlidersHorizontal /><span className="max-sm:sr-only">Settings</span></Button>
           {onMoved && (
             <Button variant="ghost" size="sm" onClick={() => (state.name === "connected" ? setIsAsking(true) : move())}><SquareArrowOutUpRight /><span className="max-sm:sr-only">New window</span></Button>
@@ -171,6 +180,7 @@ export function HostSession({ tab, host, isActive, onMoved }: { tab: string; hos
           ) : (
             <Button variant="destructive" size="sm" disabled={state.name === "connecting"} onClick={() => session.current?.close()}><Unplug /><span className="max-sm:sr-only">Disconnect</span></Button>
           )}
+          <DisableBrowserDialog host={isDisabling ? host : undefined} onClose={() => setIsDisabling(false)} />
           <HostSettings host={isSettingsOpen ? host : undefined} onClose={() => setIsSettingsOpen(false)} />
           <ConfirmDialog
             open={isAsking}

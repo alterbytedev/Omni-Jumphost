@@ -6,6 +6,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Button, DropdownMenuItem, Input, Tree, type TreeNode } from "@/components/ui";
 import type { HostInfo } from "@/lib/types";
 import type { HostProtocol } from "@/lib/validation/host";
+import { DisableBrowserDialog } from "./DisableBrowserDialog";
 import { HostForms } from "./HostForms";
 import { HostSettings } from "./HostSettings";
 import { PROTOCOL_ICONS } from "./protocol-icons";
@@ -31,8 +32,10 @@ function toTree(hosts: readonly HostInfo[], isLive: (id: string) => boolean) {
     parent.splice(firstHost === -1 ? parent.length : firstHost, 0, { id: folderId(path), label: path.slice(cut + 1), children });
     return children;
   };
-  for (const { id, label, folder, type } of hosts) {
-    const end = isLive(id) ? <span aria-hidden="true" title="Connected" className="block size-2 rounded-full bg-success" /> : undefined;
+  for (const { id, label, folder, type, running } of hosts) {
+    const end = running ? (
+      <span role="img" aria-label="Public browser on" title="Public browser on" className="block size-2 rounded-full bg-primary" />
+    ) : isLive(id) ? <span aria-hidden="true" title="Connected" className="block size-2 rounded-full bg-success" /> : undefined;
     open(folder).push({ id, label, icon: PROTOCOL_ICONS[type as HostProtocol], end });
   }
   // Children were made before their number was known.
@@ -63,6 +66,7 @@ export function HostTree({ hosts, canManage }: { hosts: readonly HostInfo[]; can
   const [settingsOf, setSettingsOf] = useState<HostInfo>();
   const [change, setChange] = useState<HostInfo | "new">();
   const [remove, setRemove] = useState<HostInfo>();
+  const [disable, setDisable] = useState<HostInfo>();
 
   function choose(id: string) {
     connectSession(id);
@@ -103,6 +107,7 @@ export function HostTree({ hosts, canManage }: { hosts: readonly HostInfo[]; can
               <DropdownMenuItem onClick={() => choose(id)}>Connect</DropdownMenuItem>
               {host.type === "browser-private" && <DropdownMenuItem onClick={() => another(id)}>Open another</DropdownMenuItem>}
               <DropdownMenuItem onClick={() => openWindow(id)}>Connect in a new window</DropdownMenuItem>
+              {host.running?.canDisable && <DropdownMenuItem variant="destructive" onClick={() => setDisable(host)}>Disable public browser</DropdownMenuItem>}
               {canManage ? (
                 <>
                   <DropdownMenuItem onClick={() => setChange(host)}>Edit</DropdownMenuItem>
@@ -115,6 +120,7 @@ export function HostTree({ hosts, canManage }: { hosts: readonly HostInfo[]; can
           ) : null;
         }}
       />
+      <DisableBrowserDialog host={disable} onClose={() => setDisable(undefined)} />
       <HostSettings host={settingsOf} onClose={() => setSettingsOf(undefined)} />
       {canManage && <HostForms change={change} remove={remove} onClose={() => { setChange(undefined); setRemove(undefined); }} />}
     </>

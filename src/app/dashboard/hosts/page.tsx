@@ -7,6 +7,7 @@ import { Page } from "@/components/layout/Page";
 import { EmptyState } from "@/components/ui";
 import { env } from "@/config/env";
 import { requirePageAccess } from "@/lib/server/auth";
+import { markRunning } from "@/lib/server/browser-runner";
 import { getPermissions } from "@/lib/server/permissions";
 import { listHosts } from "@/lib/server/services/host.service";
 import { getActiveTenant } from "@/lib/server/tenant";
@@ -16,8 +17,8 @@ export const metadata: Metadata = { title: "All Hosts" };
 export default async function HostsPage() {
   const user = await requirePageAccess("/dashboard/hosts");
   const [tenant, permissions] = await Promise.all([getActiveTenant(user), getPermissions(user)]);
-  const hosts = await listHosts(tenant.id);
   const canManage = permissions.includes("hosts:manage");
+  const hosts = await markRunning(await listHosts(tenant.id), { tenantId: tenant.id, userId: user.id, canManage });
 
   return (
     <HostsConsole

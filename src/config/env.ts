@@ -65,6 +65,9 @@ const envSchema = z.object({
   GATEWAY_SECRET: z.preprocess((v) => (v === "" ? undefined : v), z.string().regex(/^whsec_[A-Za-z0-9+/]{32,}={0,2}$/, "Make one: echo \"whsec_$(openssl rand -base64 32)\"").optional()),
   /** More addresses of this site at which sessions may start, besides APP_URL. Separated by commas. */
   MORE_URLS: emptyToUndefined,
+  /** The service that runs the browsers, services/browser-runner, and the secret that signs requests to it. */
+  RUNNER_URL: emptyToUndefined,
+  RUNNER_SECRET: z.preprocess((v) => (v === "" ? undefined : v), z.string().regex(/^whsec_[A-Za-z0-9+/]{32,}={0,2}$/, "Make one: echo \"whsec_$(openssl rand -base64 32)\"").optional()),
   /** Encrypts the passwords of hosts, see src/lib/server/vault.ts. 32 random bytes as base64. */
   VAULT_KEY: z.preprocess((v) => (v === "" ? undefined : v), z.string().regex(/^[A-Za-z0-9+/]{43}=$/, "Make one: openssl rand -base64 32").optional()),
   /** Push notifications: all three, or none and the app makes its own keys */
@@ -146,6 +149,8 @@ function loadEnv() {
     // automation:end
     GATEWAY_SECRET: process.env.GATEWAY_SECRET,
     MORE_URLS: process.env.MORE_URLS,
+    RUNNER_URL: process.env.RUNNER_URL,
+    RUNNER_SECRET: process.env.RUNNER_SECRET,
     VAULT_KEY: process.env.VAULT_KEY,
     VAPID_PUBLIC_KEY: process.env.VAPID_PUBLIC_KEY,
     VAPID_PRIVATE_KEY: process.env.VAPID_PRIVATE_KEY,

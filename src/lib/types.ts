@@ -80,6 +80,8 @@ export interface HostInfo {
   folder: string;
   type: string;
   oldAlgorithms: boolean;
+  /** Its public browser runs. `canDisable`: this person started it, or may manage hosts. */
+  running?: { canDisable: boolean };
 }
 
 /** The tenant that a request works in, with the role of the person in it. */
