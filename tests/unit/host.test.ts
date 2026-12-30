@@ -36,7 +36,8 @@ const form = (changed: Record<string, string> = {}) => {
 
 beforeEach(() => {
   vi.resetAllMocks();
-  db.host.findFirst.mockResolvedValue(saved);
+  // The password comes only when it is asked for, as from the database.
+  db.host.findFirst.mockImplementation(async ({ select }) => (select.secret ? { ...saved, secret: seal("h1", "very-secret") } : saved));
   db.host.updateMany.mockResolvedValue({ count: 1 });
   db.host.deleteMany.mockResolvedValue({ count: 1 });
   db.host.createMany.mockResolvedValue({ count: 0 });
@@ -74,6 +75,17 @@ describe("hosts", () => {
   it("need a password to be added", async () => {
     expect(await actions.addHost(form({ password: "" }))).toMatchObject({ fieldErrors: { password: expect.any(String) } });
     expect(db.host.create).not.toHaveBeenCalled();
+  });
+
+  it("for telnet need no username and no password", async () => {
+    expect(await actions.addHost(form({ protocol: "telnet", username: "", password: "" }))).toEqual({ success: true });
+    expect(db.host.create.mock.calls[0][0].data).toMatchObject({ protocol: "telnet", username: "" });
+    expect(await actions.addHost(form({ username: "" }))).toMatchObject({ fieldErrors: { username: expect.any(String) } });
+  });
+
+  it("without a saved password, as telnet may be, move without asking for one", async () => {
+    db.host.findFirst.mockImplementation(async ({ select }) => (select.secret ? { ...saved, protocol: "telnet", secret: seal("h1", "") } : saved));
+    expect(await service.updateHost(ctx, "h1", { ...input, protocol: "telnet", address: "10.6.6.6" })).toBe("saved");
   });
 
   it("keep the saved password when the login goes to the same place", async () => {

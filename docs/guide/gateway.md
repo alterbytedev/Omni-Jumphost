@@ -70,6 +70,10 @@ them with a right-click on the host or in the table. A connection uses a change 
   username asks for it again, so a saved password cannot be sent to another machine.
 - **Old algorithms:** does the page say "No common …" and that an admin can allow them? Then edit the host and tick
   **Allow old algorithms**. The page keeps showing a warning.
+- **Telnet** is for devices that have nothing else: **nothing is encrypted**, so whoever can read the network between
+  the jump host and the device reads the password too. Username and password may stay empty. When saved, the gateway
+  types them at a `login:` or `Password:` question, once each, in the first 30 seconds and before you type. Telnet has
+  no File Explorer.
 - **Windows:** a username with a domain is `DOMAIN\username`. The server must offer TLS or NLA.
 - An address that leads to the jump host itself is refused. Its own address in your network is the exception that the
   gateway cannot see: do not add it.
@@ -103,8 +107,12 @@ server. A local administrator that is not in a domain is refused on `C$` by Wind
 
 **RDP:** the drive **Jumphost** (in Windows: under This PC) has the folders `Temporary` and `Persistent` of the person
 who is signed in. A file dropped on the desktop goes into `Temporary`. A file that you put in the folder `Download` is
-saved by your browser. What Windows writes to the drive is not stopped at the limit; after it, adding is refused. The
-clipboard is off.
+saved by your browser. What Windows writes to the drive is not stopped at the limit; after it, adding is refused.
+
+**Clipboard (RDP):** text is copied both ways: Ctrl+C on one side, Ctrl+V on the other. The browser asks once to see
+the clipboard; allow it, else only copying from Windows may work. Chrome and Edge do this best. Text from the computer
+goes over when you click or come back to the desktop. Pictures and files do not (files: the drive). It is on for every
+RDP host.
 
 The files are in the volume `files`, not encrypted by the app, and in no backup of the database. The gateway and guacd
 both mount it. The log of the gateway names each file with its size, the person and the host:

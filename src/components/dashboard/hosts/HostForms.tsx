@@ -34,10 +34,10 @@ function HostFields({ host, onDone }: { host?: HostDetails; onDone: () => void }
       <FormField name="address" label="Address" hint="IP address or name">
         <Input defaultValue={host?.address} autoComplete="off" />
       </FormField>
-      <FormField name="port" label="Port" hint="Empty: 22 for SSH, 3389 for RDP">
+      <FormField name="port" label="Port" hint="Empty: 22 for SSH, 23 for Telnet, 3389 for RDP. Telnet is not encrypted">
         <Input inputMode="numeric" defaultValue={host?.port} />
       </FormField>
-      <FormField name="username" label="Username" hint="With a Windows domain: DOMAIN\username">
+      <FormField name="username" label="Username" hint="With a Windows domain: DOMAIN\username. Telnet: empty when not asked">
         <Input defaultValue={host?.username} autoComplete="off" />
       </FormField>
       <FormField name="password" label="Password" hint={host ? "Empty keeps the saved one. It is never shown" : "Saved encrypted, and never shown again"}>

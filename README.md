@@ -31,13 +31,14 @@ opens**; answers come back on the same connection, so a stateful firewall needs 
 |---|---|:---:|---|---|---|
 | 1 | Browser of the user | → | Jump host, or the proxy in front of it | TCP 443 (without a proxy: `PORT`, default 10002) | The web page, sessions and file transfer, all HTTPS and WebSocket |
 | 2 | Jump host | → | Linux server, network device | TCP 22, or the SSH port of the host | SSH terminal, file copy (SCP), folder list (SFTP) |
-| 3 | Jump host | → | Windows server | TCP 3389, or the RDP port of the host | Remote desktop, including its drive **Jumphost** |
-| 4 | Jump host | → | Windows server | TCP 445 | File Explorer: the shares of Windows (SMB) |
-| 5 | Jump host | → | DNS server | UDP and TCP 53 | Only for hosts that are added by name |
+| 3 | Jump host | → | Network device, old server | TCP 23, or the Telnet port of the host | Telnet terminal. **Not encrypted**, also not the password |
+| 4 | Jump host | → | Windows server | TCP 3389, or the RDP port of the host | Remote desktop, including its drive **Jumphost** |
+| 5 | Jump host | → | Windows server | TCP 445 | File Explorer: the shares of Windows (SMB) |
+| 6 | Jump host | → | DNS server | UDP and TCP 53 | Only for hosts that are added by name |
 
 - **No server or device opens a connection to the jump host.** Nothing inbound is needed from their side.
 - **The jump host is never an SMB server.** Windows is; the gateway is its client. Do not open 445 on the jump host.
-- Allow line 4 from the address of the jump host only. Without it, RDP works and only the host side of File Explorer
+- Allow line 5 from the address of the jump host only. Without it, RDP works and only the host side of File Explorer
   does not.
 - Inside the jump host, the containers (web app, database, gateway, guacd) talk over Docker networks. Only the proxy
   publishes a port, by default on `127.0.0.1` (`BIND_ADDRESS`): no firewall rule is needed for them.

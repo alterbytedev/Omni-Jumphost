@@ -18,8 +18,8 @@ export interface SessionEvents {
   onClosed: (reason: string) => void;
 }
 
-/** What services/gateway/src/ssh.ts sends next to the text of the terminal. */
-type GatewayMessage = { type: "ready"; old: string[]; session: string } | { type: "closed"; reason: string };
+/** What services/gateway/src/ssh.ts and telnet.ts send next to the text of the terminal. */
+type GatewayMessage = { type: "ready"; old: string[]; session?: string } | { type: "closed"; reason: string };
 
 /** Shows the terminal in `element`, and sends its keys and size back. */
 export async function openSession(element: HTMLElement, ticket: string, { onConnected, onClosed }: SessionEvents): Promise<OpenSession> {

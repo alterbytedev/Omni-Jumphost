@@ -42,6 +42,32 @@ export async function openDesktop(element: HTMLElement, ticket: string, { onConn
     if (event instanceof Guacamole.Mouse.Event) client.sendMouseState(event.state, true);
   });
 
+  // Text copies both ways, when the browser allows it. It asks the person once.
+  let remoteText = "";
+  client.onclipboard = (stream, mimetype) => {
+    if (!mimetype.startsWith("text/")) return;
+    const reader = new Guacamole.StringReader(stream);
+    let text = "";
+    reader.ontext = (part) => { text += part; };
+    reader.onend = () => {
+      remoteText = text;
+      void navigator.clipboard?.writeText(text).catch(() => {});
+    };
+  };
+  // What was copied on the computer goes over when the person comes back to the desktop, before they paste there.
+  const sendClipboard = async () => {
+    if (!element.contains(document.activeElement)) return;
+    const text = await navigator.clipboard?.readText().catch(() => "");
+    if (!text || text === remoteText) return;
+    remoteText = text;
+    const writer = new Guacamole.StringWriter(client.createClipboardStream("text/plain"));
+    writer.sendText(text);
+    writer.sendEnd();
+  };
+  const onFocus = () => void sendClipboard();
+  element.addEventListener("focus", onFocus);
+  window.addEventListener("focus", onFocus);
+
   // A host that cannot change its size is shown smaller.
   const fit = () => {
     const [width, height] = [display.getWidth(), display.getHeight()];
@@ -75,6 +101,8 @@ export async function openDesktop(element: HTMLElement, ticket: string, { onConn
     if (state === DISCONNECTED) {
       resize.disconnect();
       element.removeEventListener("blur", releaseKeys);
+      element.removeEventListener("focus", onFocus);
+      window.removeEventListener("focus", onFocus);
       keyboard.onkeydown = keyboard.onkeyup = null;
       onClosed(problem || "The session ended.");
     }

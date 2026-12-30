@@ -74,9 +74,8 @@ function parameters({ target }: Session, address: string, { security, certificat
     "enable-font-smoothing": "true",
     // The page plays no sound.
     "disable-audio": "true",
-    // The clipboard comes later, with its own rules.
-    "disable-copy": "true",
-    "disable-paste": "true",
+    // Text is copied both ways. Line ends become those of Windows on the way in.
+    "normalize-clipboard": "windows",
   };
 }
 

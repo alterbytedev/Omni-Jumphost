@@ -43,7 +43,8 @@ export async function readLogin(tenantId: string, id: string) {
 
 function toData({ name, folder, protocol, address, port, username, oldAlgorithms, notes }: HostInput) {
   return {
-    name, protocol, address, username,
+    name, protocol, address,
+    username: username ?? "",
     folder: folder ?? "",
     port: port ?? DEFAULT_PORTS[protocol],
     // Only SSH has them.
@@ -69,7 +70,8 @@ export async function updateHost(ctx: ActivityContext, id: string, input: HostIn
   if (!old) return "missing";
   const data = toData(input);
   const moved = (["protocol", "address", "port", "username"] as const).some((field) => data[field] !== old[field]);
-  if (moved && !input.password) return "password";
+  // An empty saved password, as telnet may have, gives nothing away.
+  if (moved && !input.password && (await readLogin(tenantId, id))?.password !== "") return "password";
   const { count } = await prisma.host.updateMany({ where: { id, tenantId }, data: { ...data, ...(input.password && { secret: seal(id, input.password) }) } });
   if (count === 0) return "missing";
   await logActivity(ctx, "host.updated", `changed the host “${data.name}”`);

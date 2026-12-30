@@ -20,6 +20,7 @@ use_fastpath=both
 allow_channels=true
 [Channels]
 rdpdr=true
+cliprdr=true
 drdynvc=true
 [Logging]
 EnableConsole=true

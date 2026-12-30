@@ -9,6 +9,7 @@ import { startRdp } from "./rdp.ts";
 import { encode } from "./protocol.ts";
 import { redeemTicket, type Session } from "./session.ts";
 import { startSsh } from "./ssh.ts";
+import { startTelnet } from "./telnet.ts";
 
 const setting = (name: string): string => {
   const value = process.env[name];
@@ -85,6 +86,7 @@ server.on("upgrade", async (request, socket, head) => {
       return ws.close(opened.target.type === "rdp" ? 1011 : 1000, opened.target.type === "rdp" ? "515" : "");
     }
     if (opened.target.type === "rdp") void startRdp(ws, opened, { address, guacd, store }, log);
+    else if (opened.target.type === "telnet") startTelnet(ws, opened.target, address, log);
     else startSsh(ws, opened.target, address, log, opened.owner);
   });
 });

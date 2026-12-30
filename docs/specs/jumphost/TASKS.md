@@ -8,6 +8,7 @@ Daftar kerja sampai versi 1.0 dan sesudahnya, dari PRD. Diperbarui setiap kali s
 Test teknis (M0). Host diatur dari layar Hosts dan tersimpan di database.
 
 - [x] SSH dengan password di tab browser, termasuk algoritma lama per host (test container)
+- [x] Telnet untuk perangkat lama, dengan peringatan "Not encrypted" (perangkat tiruan)
 - [x] RDP (NLA dan TLS), file lewat drive, download lewat folder `Download` (test container)
 - [x] Tab multi-sesi, tree folder
 - [x] Sesi bisa dipindah ke jendela sendiri (**New window**), ukurannya mengikuti jendela
@@ -63,7 +64,7 @@ Dikerjakan berurutan. Spec dulu, karena ada tabel baru.
 
 ## 4. RDP, file, clipboard (M2)
 
-- [ ] 4.1 Clipboard, diatur per folder (FR-21)
+- [~] 4.1 Clipboard: teks dua arah untuk RDP sudah; belum bisa diatur per folder (FR-21)
 - [x] 4.2 File untuk SSH dan RDP: Temporary dan Persistent files per orang, drag and drop, SCP ([file-areas](../file-areas/SPEC.md)); SFTP tidak dibuat
 - [~] 4.3 Transfer dicatat di log gateway dengan id orang dan host; belum masuk audit log, belum ada izin per folder (FR-18, FR-19)
 - [ ] 4.4 Layout keyboard per host (FR-5)

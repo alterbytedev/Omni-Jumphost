@@ -44,6 +44,8 @@ export function HostSession({ host, isActive, onMoved }: { host: HostInfo; isAct
   const screen = useRef<HTMLDivElement>(null);
   const session = useRef<OpenSession>(null);
   const isDesktop = host.type === "rdp";
+  // Telnet has no way to copy files.
+  const hasFiles = host.type !== "telnet";
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isAsking, setIsAsking] = useState(false);
   const [state, setState] = useState<State>({ name: "connecting" });
@@ -108,6 +110,7 @@ export function HostSession({ host, isActive, onMoved }: { host: HostInfo; isAct
    */
   async function dropOnScreen(event: DragEvent) {
     event.preventDefault();
+    if (!hasFiles) return void toast.error("Telnet cannot copy files.");
     if (state.name !== "connected") return void toast.error("Connect first, then drop the file.");
     const names = await addFiles("temporary", "", await dropped(event.dataTransfer));
     if (!names.length) return;
@@ -125,6 +128,7 @@ export function HostSession({ host, isActive, onMoved }: { host: HostInfo; isAct
           <dl className="flex flex-wrap items-center gap-x-3 text-xs text-muted-foreground">
             <Fact label="Status"><Status tone={tone}>{text}</Status></Fact>
             <Fact label="Protocol">{host.type.toUpperCase()}</Fact>
+            {host.type === "telnet" && <Fact label="Less safe"><span className="font-semibold text-warning">Not encrypted</span></Fact>}
             {host.folder && <Fact label="Folder" className="max-lg:hidden">{host.folder}</Fact>}
             {state.name === "connected" && <Fact label="Time to connect" className="max-sm:hidden">{state.milliseconds} ms</Fact>}
             {state.name === "connected" && state.old.length > 0 && (
@@ -133,7 +137,7 @@ export function HostSession({ host, isActive, onMoved }: { host: HostInfo; isAct
           </dl>
         </div>
         <div className="ml-auto flex items-center gap-1">
-          {isActive && (
+          {isActive && hasFiles && (
             <Button variant={isShowingFiles ? "secondary" : "ghost"} size="sm" onClick={() => (isShowingFiles ? closeFiles() : setIsShowingFiles(true))}>
               {isShowingFiles ? <SquareTerminal /> : <FolderTree />}<span className="max-sm:sr-only">{isShowingFiles ? "Back to Console" : "File Explorer"}</span>
             </Button>

@@ -354,7 +354,7 @@ model Host {
   name          String
   /// Where it stands in the menu. A slash makes a folder in a folder
   folder        String   @default("")
-  /// "ssh" or "rdp"
+  /// "ssh", "telnet" or "rdp"
   protocol      String
   address       String
   port          Int

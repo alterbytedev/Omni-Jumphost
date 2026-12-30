@@ -23,9 +23,9 @@ export async function addHost(formData: FormData): Promise<ActionResult> {
     const parsed = parseForm(hostSchema, formData);
     if (!parsed.success) return parsed;
     const { password } = parsed.data;
-    if (!password) return fieldError("password", "Enter the password");
+    if (!password && parsed.data.protocol !== "telnet") return fieldError("password", "Enter the password");
     if (!hasVault()) return { error: NO_VAULT };
-    await service.createHost(await context(user), { ...parsed.data, password });
+    await service.createHost(await context(user), { ...parsed.data, password: password ?? "" });
     refresh();
     return { success: true };
   });
