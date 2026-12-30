@@ -4,10 +4,11 @@ import { WebSocketServer } from "ws";
 import { AddressError, resolveHost } from "./address.ts";
 import { fileApi, FILES_PATH } from "./file-api.ts";
 import { fileStore } from "./files.ts";
+import { hostSessions } from "./host-files.ts";
 import { startRdp } from "./rdp.ts";
 import { encode } from "./protocol.ts";
 import { redeemTicket, type Session } from "./session.ts";
-import { sshSessions, startSsh } from "./ssh.ts";
+import { startSsh } from "./ssh.ts";
 
 const setting = (name: string): string => {
   const value = process.env[name];
@@ -31,7 +32,7 @@ const files = fileApi({
   store,
   redeem: (ticket) => redeemTicket(APP_URL, SECRET, ticket),
   origins: PUBLIC_ORIGINS,
-  sessions: sshSessions,
+  sessions: hostSessions,
   log: (text) => console.log(`${new Date().toISOString()} ${text}`),
 });
 const server = createServer((request, response) => {

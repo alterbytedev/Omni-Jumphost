@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { once } from "node:events";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
@@ -20,7 +21,8 @@ const grants: Record<string, Grant> = {
   other: { owner: owner("other") },
   session: { owner: owner("me"), screen: { width: 1, height: 1 }, target: { id: "T", type: "ssh", host: "h", port: 22, username: "u", password: "secret", oldAlgorithms: false } },
 };
-const sessions = new Map([["s1", { owner: owner("me"), host: "h:22", run: async () => { throw new ScpError("No space left"); } }]]);
+const fail = async () => { throw new ScpError("No space left"); };
+const sessions = new Map([["s1", { owner: owner("me"), host: "h:22", list: fail, fetch: fail, send: fail }]]);
 const server = createServer(fileApi({ store: fileStore(root, { file: 100, place: 150 }), redeem: async (ticket) => grants[ticket], origins: new Set([ORIGIN]), sessions, log: (text) => logs.push(text) }));
 server.listen(0, "127.0.0.1");
 await once(server, "listening");
@@ -75,4 +77,17 @@ test("copies only over an own open session, and gives the reason of the host", a
   const failed = await send("POST", copy);
   assert.deepEqual([failed.status, failed.error], [422, "No space left"]);
   assert.equal((await send("POST", "session=s1&fetch&place=temporary&path=..")).status, 400);
+});
+
+test("saves a folder to the computer as a zip that opens", async () => {
+  await send("PUT", "place=temporary&name=site%2Fcss%2Fa.css", { body: "body{}" });
+  await send("PUT", "place=temporary&name=site%2Findex.html", { body: "<p>" });
+  assert.deepEqual((await send("GET", "place=temporary&dir=site")).data?.files?.map((file) => file.name), ["css", "index.html"]);
+  const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}/gateway/files?place=temporary&name=site&download&ticket=me`;
+  const response = await fetch(url);
+  assert.equal(response.headers.get("content-disposition"), "attachment; filename*=UTF-8''site.zip");
+  const zip = join(root, "site.zip");
+  writeFileSync(zip, Buffer.from(await response.arrayBuffer()));
+  const unzip = (...words: string[]) => execFileSync("python3", ["-I", "-c", "import sys,zipfile; z=zipfile.ZipFile(sys.argv[1]); assert z.testzip() is None; print('|'.join(z.namelist()+[z.read('site/css/a.css').decode()]))", ...words], { encoding: "utf8" }).trim();
+  assert.equal(unzip(zip), "site/index.html|site/css/a.css|body{}");
 });

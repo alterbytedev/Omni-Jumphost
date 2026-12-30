@@ -3,9 +3,11 @@ import { Client, type AuthenticationType, type ClientChannel, type ConnectConfig
 import type { WebSocket } from "ws";
 import { HostOffer, offer, oldOnes } from "./algorithms.ts";
 import { keepAlive } from "./heartbeat.ts";
-import type { Owner } from "./files.ts";
+import { listFolder } from "./browse.ts";
+import { checkName, type Owner } from "./files.ts";
+import { hostSessions } from "./host-files.ts";
 import { refuseHostKey, saveHostKey, sshKey } from "./host-keys.ts";
-import { NoChannelError, ScpError } from "./scp.ts";
+import { fetch, NoChannelError, ScpError, send } from "./scp.ts";
 import type { Session } from "./session.ts";
 
 const READY_TIMEOUT_MS = 15_000;
@@ -41,15 +43,6 @@ function explain(error: SshError, target: Target, isConnected: boolean, methods:
   }
   return hostOffer.explain(message, target.oldAlgorithms) ?? `The SSH connection failed: ${message}`;
 }
-
-/** An open terminal whose owner can copy files over its login. */
-export type SshSession = {
-  owner: Owner;
-  /** Host and port, for the log. */
-  host: string;
-  run: <T>(work: (client: Client) => Promise<T>) => Promise<T>;
-};
-export const sshSessions = new Map<string, SshSession>();
 
 /** How every connection to a host signs in. `methods` gets the ways that the host offers. */
 function signIn(client: Client, target: Target, address: string, methods: (offered: string[]) => void): ConnectConfig {
@@ -112,7 +105,7 @@ export function startSsh(ws: WebSocket, target: Target, address: string, log: (t
   const close = (reason: string, isError = true): void => {
     if (closed) return;
     closed = true;
-    sshSessions.delete(id);
+    hostSessions.delete(id);
     stopHeartbeat();
     log(`closed: ${reason}`);
     if (ws.readyState === ws.OPEN) ws.send(JSON.stringify({ type: "closed", reason, isError }));
@@ -169,7 +162,12 @@ export function startSsh(ws: WebSocket, target: Target, address: string, log: (t
       opened.on("close", () => close("The session ended.", false));
       log("ready");
       if (closed) return;
-      if (owner) sshSessions.set(id, { owner, host: name, run });
+      if (owner) hostSessions.set(id, {
+        owner, host: name,
+        list: (path) => run((connection) => listFolder(connection, path)),
+        fetch: (path, top, sink) => run((connection) => fetch(connection, path, top, checkName, sink)),
+        send: (path, items) => run((connection) => send(connection, path, items)),
+      });
       ws.send(JSON.stringify({ type: "ready", old, session: id }));
     });
   });

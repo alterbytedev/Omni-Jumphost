@@ -85,15 +85,21 @@ The server must offer TLS or NLA. The gateway must reach its port 3389.
 
 ## Files
 
-**File Explorer** on a session opens a file manager: the jump host on the left, and for SSH the host on the right.
+**File Explorer** on a session opens a file manager: the jump host on the left, and the host on the right.
 
 Each person has **Temporary files**, removed 24 hours after they arrive, and **Persistent files**, on the jump host.
 Upload from the computer, download to it, keep or delete. One file is at most 2 GB, and each of the two places 5 GB.
+Whole folders work too: **Upload folder**, or drag them in; a folder is downloaded to the computer as a zip.
 Nobody else sees them. **Back to Console** shows the session again.
 
 **SSH:** tick files and use **To host** or **To jump host**, or drag them across. They are copied over SCP, into the
-folder that is on show. A file of the computer dropped on the host side or the terminal goes there too. The folders of
+folder that is on show. Folders are copied with all that is in them, at most 2000 files at once. A file of the computer dropped on the host side or the terminal goes there too. The folders of
 the host are listed over SFTP; a host without it, such as many switches, takes a typed path instead.
+
+**RDP:** the host side shows the shared folders of Windows, with the same login as the desktop: `C$` and other drives
+for an administrator, else the shares of the account. It needs **port 445** (file sharing) from the gateway to the
+server. A local administrator that is not in a domain is refused on `C$` by Windows, unless remote UAC is off
+(`LocalAccountTokenFilterPolicy`). Names with `;` or a quote cannot be copied this way.
 
 **RDP:** the drive **Jumphost** (in Windows: under This PC) has the folders `Temporary` and `Persistent` of the person
 who is signed in. A file dropped on the desktop goes into `Temporary`. A file that you put in the folder `Download` is

@@ -15,7 +15,8 @@ function save(blob: Blob, name: string) {
 export async function openDesktop(element: HTMLElement, ticket: string, { onConnected, onClosed }: SessionEvents): Promise<OpenSession> {
   // Needs a window, so it is not loaded on the server.
   const { default: Guacamole } = await import("guacamole-common-js");
-  const client = new Guacamole.Client(new Guacamole.WebSocketTunnel(GATEWAY_PATH));
+  const tunnel = new Guacamole.WebSocketTunnel(GATEWAY_PATH);
+  const client = new Guacamole.Client(tunnel);
   const display = client.getDisplay();
   element.tabIndex = 0;
   element.replaceChildren(display.getElement());
@@ -66,7 +67,8 @@ export async function openDesktop(element: HTMLElement, ticket: string, { onConn
     isShown = true;
     resize.observe(element);
     element.focus({ preventScroll: true });
-    onConnected([]);
+    // The id that the gateway gave this session, to copy files of its host.
+    onConnected([], tunnel.uuid ?? undefined);
   };
 
   client.onstatechange = (state) => {

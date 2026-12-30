@@ -4,11 +4,13 @@ import { connect } from "node:net";
 import { join } from "node:path";
 import type { WebSocket } from "ws";
 import type { FileStore } from "./files.ts";
+import { hostSessions } from "./host-files.ts";
 import { keepAlive } from "./heartbeat.ts";
 import { refuseHostKey, saveHostKey } from "./host-keys.ts";
 import { encode, InstructionReader } from "./protocol.ts";
 import { askRdpServer, RdpError, type RdpServer } from "./rdp-certificate.ts";
 import type { Session } from "./session.ts";
+import { smbFiles } from "./smb.ts";
 import { watchTransfers } from "./transfers.ts";
 
 const PROTOCOL_VERSIONS = ["VERSION_1_0_0", "VERSION_1_1_0", "VERSION_1_3_0", "VERSION_1_5_0"];
@@ -82,6 +84,8 @@ function parameters({ target }: Session, address: string, { security, certificat
 export async function startRdp(ws: WebSocket, session: Session, { address, guacd, store }: RdpOptions & { address: string }, log: (text: string) => void): Promise<void> {
   const name = `${session.target.host}:${session.target.port}`;
   let drive = "";
+  /** Of this session: the browser gets it, and names it to copy files of the host. */
+  const id = randomUUID();
   let socket: ReturnType<typeof connect> | undefined;
   let closed = false;
   let timer: NodeJS.Timeout | undefined;
@@ -93,6 +97,7 @@ export async function startRdp(ws: WebSocket, session: Session, { address, guacd
     clearTimeout(timer);
     stopHeartbeat();
     transfers.close();
+    hostSessions.delete(id);
     log(`closed: ${why}`);
     if (reason && ws.readyState === ws.OPEN) ws.send(encode("error", reason, status));
     socket?.destroy();
@@ -163,8 +168,10 @@ export async function startRdp(ws: WebSocket, session: Session, { address, guacd
             ready = true;
             clearTimeout(timer);
             log("ready");
+            const { host, username, password } = session.target;
+            hostSessions.set(id, { owner: session.owner, host: `${host}:445`, ...smbFiles({ address, username, password }) });
             // Our own random id: the guacd id would let whoever reaches guacd join the session.
-            toBrowser(encode("", randomUUID()));
+            toBrowser(encode("", id));
           } else {
             return close(`guacd refused the handshake (${opcode})`, "The RDP service refused the session.", UPSTREAM_ERROR);
           }

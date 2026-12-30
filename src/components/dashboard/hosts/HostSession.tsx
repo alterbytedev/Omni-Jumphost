@@ -9,7 +9,7 @@ import type { HostInfo } from "@/lib/types";
 import type { StartSession } from "@/lib/validation/session";
 import { cn } from "@/lib/utils";
 import { FileManager } from "./FileManager";
-import { addFile, sendToHost } from "./files-api";
+import { addFiles, dropped, sendToHost } from "./files-api";
 import { HostSettings } from "./HostSettings";
 import { openDesktop } from "./open-desktop";
 import { openSession, type OpenSession } from "./open-session";
@@ -49,7 +49,7 @@ export function HostSession({ host, isActive, onMoved }: { host: HostInfo; isAct
   const [state, setState] = useState<State>({ name: "connecting" });
   const [isShowingFiles, setIsShowingFiles] = useState(false);
   const [hostPath, setHostPath] = useState("");
-  const terminalId = state.name === "connected" ? state.id : undefined;
+  const sessionId = state.name === "connected" ? state.id : undefined;
   useEffect(() => {
     const element = screen.current;
     if (!element) return;
@@ -103,20 +103,18 @@ export function HostSession({ host, isActive, onMoved }: { host: HostInfo; isAct
   }
 
   /**
-   * A file of the computer dropped on the screen goes into Temporary files first: a desktop finds it on its drive, a
-   * terminal gets it over SCP, in the folder that the file manager showed last.
+   * Files and folders of the computer dropped on the screen go into Temporary files first: a desktop finds them on
+   * its drive, a terminal gets them over SCP, in the folder that the file manager showed last.
    */
   async function dropOnScreen(event: DragEvent) {
     event.preventDefault();
     if (state.name !== "connected") return void toast.error("Connect first, then drop the file.");
+    const names = await addFiles("temporary", "", await dropped(event.dataTransfer));
+    if (!names.length) return;
+    // A desktop finds them on its drive. A terminal gets them over SCP.
+    if (isDesktop || !sessionId) return void toast.info(`${names.join(", ")}: in the folder Temporary of the drive Jumphost`);
     // One after the other: a switch may take one copy at a time.
-    await [...event.dataTransfer.files].reduce((before, file) => before.then(() => take(file)), Promise.resolve());
-  }
-
-  async function take(file: File) {
-    if (!(await addFile("temporary", file))) return;
-    if (terminalId) await sendToHost(terminalId, "temporary", file.name, hostPath);
-    else toast.info(`${file.name} is in the folder Temporary of the drive Jumphost`);
+    await names.reduce<Promise<unknown>>((before, name) => before.then(() => sendToHost(sessionId, "temporary", name, hostPath)), Promise.resolve());
   }
 
   return (
@@ -173,7 +171,7 @@ export function HostSession({ host, isActive, onMoved }: { host: HostInfo; isAct
         {isActive && isShowingFiles && (
           <FileManager
             isDesktop={isDesktop}
-            terminalId={terminalId}
+            sessionId={sessionId}
             hostPath={hostPath}
             onHostPathChange={setHostPath}
             onClose={closeFiles}

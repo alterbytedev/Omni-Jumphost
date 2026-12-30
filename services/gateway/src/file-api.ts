@@ -6,11 +6,11 @@ import { randomUUID } from "node:crypto";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { PassThrough, Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
-import { listFolder } from "./browse.ts";
-import { checkName, FileError, isPlace, type FileStore, type Owner, type Place } from "./files.ts";
-import { fetchFile, ScpError, send } from "./scp.ts";
+import { checkName, checkPath, FileError, isPlace, type FileStore, type Owner, type Part, type Place } from "./files.ts";
+import type { HostSession } from "./host-files.ts";
+import { ScpError, type Item } from "./scp.ts";
 import type { Grant } from "./session.ts";
-import type { SshSession } from "./ssh.ts";
+import { MOST_ZIP_BYTES, zip } from "./zip.ts";
 
 export const FILES_PATH = "/gateway/files";
 
@@ -18,8 +18,8 @@ export type FileApiOptions = {
   store: FileStore;
   redeem: (ticket: string) => Promise<Grant | undefined>;
   origins: ReadonlySet<string>;
-  /** The open terminals, over which files are copied to and from their hosts. */
-  sessions: ReadonlyMap<string, SshSession>;
+  /** The open sessions, over which files are copied to and from their hosts. */
+  sessions: ReadonlyMap<string, HostSession>;
   log: (text: string) => void;
 };
 
@@ -38,9 +38,24 @@ function bodyOf(request: IncomingMessage): PassThrough {
 const attachment = (name: string): string =>
   `attachment; filename*=UTF-8''${encodeURIComponent(name).replace(/['()*]/g, (letter) => `%${letter.charCodeAt(0).toString(16)}`)}`;
 
+/** The parts of a folder as SCP sends them: each folder is closed after its last part. */
+function items(parts: Part[], open: (path: string) => Promise<Readable>): Item[] {
+  const found: Item[] = [];
+  const within = (folder: string) => parts.filter(({ path }) => path.startsWith(`${folder}/`) && !path.slice(folder.length + 1).includes("/"));
+  const add = ({ path, isFolder, size }: Part): void => {
+    const name = path.split("/").at(-1)!;
+    if (!isFolder) return void found.push({ kind: "file", name, size, open: () => open(path) });
+    found.push({ kind: "folder", name });
+    within(path).forEach(add);
+    found.push({ kind: "end" });
+  };
+  if (parts[0]) add(parts[0]);
+  return found;
+}
+
 export function fileApi({ store, redeem, origins, sessions, log }: FileApiOptions) {
-  /** The open terminal of the same person. */
-  function terminal(query: URLSearchParams, owner: Owner): SshSession {
+  /** The open session of the same person. */
+  function hostSession(query: URLSearchParams, owner: Owner): HostSession {
     const session = sessions.get(query.get("session") ?? "");
     if (session?.owner.userId !== owner.userId || session.owner.tenantId !== owner.tenantId) {
       throw new FileError("This session is not open.", 404);
@@ -48,37 +63,54 @@ export function fileApi({ store, redeem, origins, sessions, log }: FileApiOption
     return session;
   }
 
-  /** Copies one file between the store and the host of a terminal. */
+  /** Copies between the store and the host of a session. */
   async function transfer(query: URLSearchParams, owner: Owner): Promise<{ name: string }> {
-    const session = terminal(query, owner);
+    const session = hostSession(query, owner);
     const path = query.get("path") ?? "";
-    const note = (what: string, name: string, bytes: number) =>
-      log(`file ${what} ${JSON.stringify(name)}: ${bytes} bytes, ${session.host}, user ${owner.userId}`);
-
     const place = query.get("place");
     if (!isPlace(place)) throw new FileError("Unknown request.", 404);
+    const note = (what: string, name: string, bytes: number) =>
+      log(`file ${what} ${JSON.stringify(name)}: ${bytes} bytes, ${session.host}, user ${owner.userId}`);
+    let bytes = 0;
+
     if (query.has("fetch")) {
-      const name = checkName(path.split(/[/:]/).pop() ?? "");
-      let bytes = 0;
-      await session.run((client) => fetchFile(client, path, (size, content) => {
-        bytes = size;
-        return store.add(owner, place, name, Readable.from(content), size);
-      }));
+      const name = checkName(path.replace(/[\\/]+$/, "").split(/[\\/:]/).pop() ?? "");
+      // Into the folder of the jump host that is on show.
+      const top = [...checkPath(query.get("dir") ?? ""), name].join("/");
+      await session.fetch(path, top, {
+        folder: (to) => store.makeFolder(owner, place, to),
+        file: async (to, size, content) => {
+          await store.add(owner, place, to, Readable.from(content), size);
+          bytes += size;
+        },
+      });
       note("fetched from the host", name, bytes);
       return { name };
     }
-    const name = checkName(query.get("name") ?? "");
+    const wanted = query.get("name") ?? "";
     if (!query.has("send")) throw new FileError("Unknown request.", 404);
-    const { stream, size } = await store.open(owner, place, name);
-    try {
-      await session.run((client) => send(client, path, name, stream, size));
-    } finally {
-      stream.destroy();
-    }
-    note("sent to the host", name, size);
+    const parts = await store.tree(owner, place, wanted);
+    await session.send(path, items(parts, async (one) => (await store.open(owner, place, one)).stream));
+    const name = wanted.split("/").at(-1)!;
+    note("sent to the host", name, parts.reduce((sum, part) => sum + (part.isFolder ? 0 : part.size), 0));
     return { name };
   }
 
+  /** A folder reaches the computer as a zip, with the folder itself inside it. */
+  async function saveFolder(response: ServerResponse, owner: Owner, place: Place, parts: Part[], name: string): Promise<number> {
+    const skip = parts[0]!.path.length - name.length;
+    const files = parts.filter((part) => !part.isFolder);
+    const bytes = files.reduce((sum, part) => sum + part.size, 0);
+    if (bytes > MOST_ZIP_BYTES) throw new FileError("This folder is too large to save at once. Save its files or folders apart.", 413);
+    response.writeHead(200, {
+      "Content-Type": "application/zip", "Content-Disposition": attachment(`${name}.zip`),
+      "X-Content-Type-Options": "nosniff", "Cache-Control": "no-store",
+    });
+    await pipeline(Readable.from(zip(files.map(({ path, size }) => ({
+      name: path.slice(skip), size, open: async () => (await store.open(owner, place, path)).stream,
+    })))), response);
+    return bytes;
+  }
 
   async function answer(request: IncomingMessage, response: ServerResponse, query: URLSearchParams, owner: Owner): Promise<unknown> {
     const wanted = query.get("place");
@@ -90,13 +122,18 @@ export function fileApi({ store, redeem, origins, sessions, log }: FileApiOption
 
     if (name === null) {
       if (request.method !== "GET") throw new FileError("Unknown request.", 404);
-      return { files: await store.list(owner, place) };
+      return { files: await store.list(owner, place, query.get("dir") ?? "") };
     }
-    checkName(name);
+    if (!checkPath(name).length) throw new FileError("This name cannot be used.");
     if (request.method === "GET") {
+      const parts = await store.tree(owner, place, name);
+      if (parts[0]!.isFolder) {
+        note("saved to the computer", await saveFolder(response, owner, place, parts, name.split("/").at(-1)!));
+        return;
+      }
       const { stream, size } = await store.open(owner, place, name);
       response.writeHead(200, {
-        "Content-Type": "application/octet-stream", "Content-Length": size, "Content-Disposition": attachment(name),
+        "Content-Type": "application/octet-stream", "Content-Length": size, "Content-Disposition": attachment(name.split("/").at(-1)!),
         "X-Content-Type-Options": "nosniff", "Cache-Control": "no-store",
       });
       await pipeline(stream, response);
@@ -133,7 +170,7 @@ export function fileApi({ store, redeem, origins, sessions, log }: FileApiOption
       let data: unknown;
       if (!query.has("session")) data = await answer(request, response, query, grant.owner);
       else if (request.method === "POST") data = await transfer(query, grant.owner);
-      else if (request.method === "GET") data = await terminal(query, grant.owner).run((client) => listFolder(client, query.get("path") ?? ""));
+      else if (request.method === "GET") data = await hostSession(query, grant.owner).list(query.get("path") ?? "");
       else throw new FileError("Unknown request.", 404);
       if (data !== undefined) json(response, 200, { data });
     } catch (error) {

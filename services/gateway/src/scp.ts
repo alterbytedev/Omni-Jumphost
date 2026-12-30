@@ -110,45 +110,96 @@ async function copy<T>(client: Client, command: string, run: Copy<T>): Promise<T
   }
 }
 
-/** Copies `size` bytes to `path`, or into it when it is a folder. Empty: the home folder. */
-export function send(client: Client, path: string, name: string, source: Readable, size: number): Promise<void> {
-  return copy(client, `scp -t ${shellPath(path)}`, async (channel, replies, seen) => {
-    await replies.ok();
-    channel.write(`C0644 ${size} ${name}\n`);
+/** What goes to the host: a file, or a folder and what is in it up to its `end`. */
+export type Item =
+  | { kind: "file"; name: string; size: number; open: () => Promise<Readable> }
+  | { kind: "folder"; name: string }
+  | { kind: "end" };
+
+/** Copies to `path`, or into it when it is a folder. Empty: the home folder. */
+export function send(client: Client, path: string, items: readonly Item[]): Promise<void> {
+  const recursive = items.some((item) => item.kind === "folder") ? "-r " : "";
+  return copy(client, `scp ${recursive}-t ${shellPath(path)}`, async (channel, replies, seen) => {
     await replies.ok();
     const gone = new Promise<never>((_done, fail) => channel.once("close", () => fail(replies.closed())));
     gone.catch(() => {});
-    for await (const chunk of source) {
-      seen();
-      if (channel.destroyed) throw replies.closed();
-      if (!channel.write(chunk)) await Promise.race([new Promise((done) => channel.once("drain", done)), gone]);
+    for (const item of items) {
+      if (item.kind !== "file") {
+        channel.write(item.kind === "folder" ? `D0755 0 ${item.name}\n` : "E\n");
+        await replies.ok();
+        continue;
+      }
+      // Opened before the host hears of the file, so a file that went away stops the copy cleanly.
+      const source = await item.open();
+      try {
+        channel.write(`C0644 ${item.size} ${item.name}\n`);
+        await replies.ok();
+        for await (const chunk of source) {
+          seen();
+          if (channel.destroyed) throw replies.closed();
+          if (!channel.write(chunk)) await Promise.race([new Promise<void>((done) => channel.once("drain", () => done())), gone]);
+        }
+        channel.write("\0");
+        await replies.ok();
+      } finally {
+        source.destroy();
+      }
     }
-    channel.write("\0");
-    await replies.ok();
   });
 }
 
-/** Reads the file at `path`. `receive` gets its size and content, and must read all of it. */
-export function fetchFile(client: Client, path: string, receive: (size: number, content: AsyncIterable<Buffer>) => Promise<void>): Promise<void> {
-  return copy(client, `scp -f ${shellPath(path)}`, async (channel, replies) => {
+/** Where what comes from the host goes. A path is relative: the folder that was asked for, and what is in it. */
+export type Sink = {
+  folder: (path: string) => Promise<void>;
+  /** Must read all of `content`. */
+  file: (path: string, size: number, content: AsyncIterable<Buffer>) => Promise<void>;
+};
+
+/** More than this in one folder is not copied. A link on the host may lead back into itself. */
+const MOST_ITEMS = 2000;
+const MOST_DEEP = 20;
+
+/**
+ * Reads the file or folder at `path`, and calls it `top`. The names inside a folder are the host's: `check` has to
+ * refuse one that leads elsewhere.
+ */
+export function fetch(client: Client, path: string, top: string, check: (name: string) => string, sink: Sink): Promise<void> {
+  return copy(client, `scp -r -f ${shellPath(path)}`, async (channel, replies) => {
+    const folders: string[] = [];
+    let items = 0;
     channel.write("\0");
-    const header = await replies.line();
-    const [, size] = /^C[0-7]{4} (\d{1,15}) /.exec(header) ?? [];
-    if (size === undefined) {
+    while (items === 0 || folders.length > 0) {
+      const line = await replies.line();
       // A reason of the host starts with the byte 1 or 2.
-      throw new ScpError(header.startsWith("\u0001") || header.startsWith("\u0002") ? header.slice(1) : "This is not one file.");
-    }
-    channel.write("\0");
-    let left = Number(size);
-    await receive(left, (async function* () {
-      while (left > 0) {
-        const part = await replies.take(left);
-        left -= part.length;
-        yield part;
+      if (line.startsWith("\u0001") || line.startsWith("\u0002")) throw new ScpError(line.slice(1));
+      if (line === "E" && folders.length > 0) {
+        folders.pop();
+        channel.write("\0");
+        continue;
       }
-      // The host says whether it could read all of it, before the file counts as whole.
-      await replies.ok();
+      const [, kind, size = "", name = ""] = /^([CD])[0-7]{4} (\d{1,15}) (.+)$/.exec(line) ?? [];
+      // Times are not asked for, and a second file at the top is not what was asked.
+      if (!kind || (items > 0 && folders.length === 0)) throw new ScpError("The host sent something that was not asked for.");
+      if (++items > MOST_ITEMS) throw new ScpError(`A folder with more than ${MOST_ITEMS} files cannot be copied at once.`);
+      const to = folders.length === 0 ? top : `${folders.at(-1)}/${check(name)}`;
       channel.write("\0");
-    })());
+      if (kind === "D") {
+        if (folders.length >= MOST_DEEP) throw new ScpError("This folder is too deep.");
+        await sink.folder(to);
+        folders.push(to);
+        continue;
+      }
+      let left = Number(size);
+      await sink.file(to, left, (async function* () {
+        while (left > 0) {
+          const part = await replies.take(left);
+          left -= part.length;
+          yield part;
+        }
+        // The host says whether it could read all of it, before the file counts as whole.
+        await replies.ok();
+        channel.write("\0");
+      })());
+    }
   });
 }

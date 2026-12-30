@@ -30,7 +30,7 @@ for (const host of [env.TARGET_WIN_HOST, env.TARGET_XRDP_HOST]) {
   try { compose("exec", "-T", "gateway", "node", "src/host-keys.ts", "forget", `${host}:3389`); } catch { /* none saved */ }
 }
 // The test server keeps its screen of 1024x768, so the window gives it exactly that room.
-await page.setViewportSize({ width: 1326, height: 967 });
+await page.setViewportSize({ width: 1278, height: 906 });
 const status = await connect(page, "WIN");
 const winId = new URL(page.url()).searchParams.get("host");
 check("RDP session opens", /time to connect: \d+ ms/i.test(status), status);
@@ -56,7 +56,7 @@ check("typed text reaches the server", got === word, got === word ? "" : `typed 
 await page.setViewportSize({ width: 1000, height: 800 });
 await wait(2000);
 check("the session stays when the window gets smaller", await page.getByRole("button", { name: "Disconnect" }).isEnabled());
-await page.setViewportSize({ width: 1326, height: 967 });
+await page.setViewportSize({ width: 1278, height: 906 });
 
 console.log("\n== the drive");
 const logged = (text) => compose("logs", "--no-log-prefix", "--since", "5m", "gateway").includes(text);
@@ -85,7 +85,26 @@ for (const name of [fromHost, file.name]) await manager.getByRole("checkbox", { 
 await manager.getByRole("button", { name: "Delete" }).click();
 await page.getByRole("dialog").getByRole("button", { name: "Delete" }).click();
 await listed(file.name).waitFor({ state: "detached" });
-await openFiles();
+console.log("\n== the shares of the host");
+const jumpSide = manager.getByRole("region", { name: "Jump host" });
+const hostSide = manager.getByRole("region", { name: "Host", exact: true });
+const tag = randomBytes(4).toString("hex");
+run("rdp-test", `mkdir -p "/srv/c/d ${tag}/sub"; echo ${tag} > "/srv/c/d ${tag}/sub/é f.txt"; chmod -R a+rwX "/srv/c/d ${tag}"`);
+const shown = (text) => page.getByText(text).first().waitFor({ timeout: 30_000 }).then(() => true, () => false);
+await hostSide.getByRole("button", { name: "C$", exact: true }).click();
+await hostSide.getByRole("row", { name: new RegExp(`d ${tag}`) }).dragTo(jumpSide);
+check("a folder dragged from Windows arrives on the jump host", await shown(`d ${tag} is in Temporary files`));
+check("with what is in it", run("guacd", `cat /files/*/*/Temporary/"d ${tag}/sub/é f.txt"`) === tag);
+await hostSide.getByRole("button", { name: `d ${tag}`, exact: true }).click();
+await jumpSide.getByRole("row", { name: new RegExp(`d ${tag}`) }).dragTo(hostSide);
+check("and dragged back into a folder of Windows", await shown(`d ${tag} is on the host`) && run("rdp-test", `cat "/srv/c/d ${tag}/d ${tag}/sub/é f.txt"`) === tag);
+await picture("rdp-shares");
+await jumpSide.getByRole("checkbox", { name: `Select d ${tag}` }).check();
+await jumpSide.getByRole("button", { name: "Delete" }).click();
+await page.getByRole("dialog").getByRole("button", { name: "Delete" }).click();
+await jumpSide.getByRole("cell", { name: `d ${tag}`, exact: true }).waitFor({ state: "detached" });
+run("rdp-test", `rm -rf "/srv/c/d ${tag}"`);
+await active(page).getByRole("button", { name: "Back to Console" }).click();
 
 console.log("\n== the drive cannot be written from the browser");
 // Whoever has a ticket can send instructions: the limits of the file requests must still hold.
@@ -128,7 +147,7 @@ await wait(5000);
 const busy = execFileSync("docker", ["stats", "--no-stream", "--format", "{{.CPUPerc}}", "jumphost-m0-guacd-1"], { encoding: "utf8" }).trim();
 check("guacd rests while nothing changes on the screen", parseFloat(busy) < 20, busy);
 await disconnect();
-await page.setViewportSize({ width: 1326, height: 967 });
+await page.setViewportSize({ width: 1278, height: 906 });
 
 console.log("\n== refusals");
 const wrong = await connect(page, "BADPW");

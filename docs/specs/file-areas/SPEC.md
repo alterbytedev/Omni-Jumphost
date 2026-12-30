@@ -21,7 +21,7 @@ and drop: over SCP for SSH, over the RDP drive for a desktop.
 **In scope**
 
 - A button **File Explorer** on each session, **Back to Console** while it is open, opens a file manager over the screen, as in WinSCP: the jump host on the left,
-  with **Temporary files** and **Persistent files**, and for SSH the folders of the host on the right.
+  with **Temporary files** and **Persistent files**, and the folders of the host on the right.
 - Jump host side: upload from the computer, download to the computer, keep, delete, several files at once.
 - SSH: files go both ways between the two sides, by button or drag and drop. A file of the computer dropped on the
   host side or on the terminal is copied to the host.
@@ -30,9 +30,8 @@ and drop: over SCP for SSH, over the RDP drive for a desktop.
 
 **Non-goals (explicit)**
 
-- Copying over SFTP (it only lists folders), delete or rename on the host, whole folders, FTP, TFTP, and the temporary file *server* that a device connects to (FR-51 of the PRD).
-- A host side for RDP: the protocol cannot list the folders of Windows.
-- Folders inside the two places, sharing files between people, and transfer rights for each host folder.
+- Copying over SFTP (it only lists folders), delete or rename on the host, FTP, TFTP, and the temporary file *server* that a device connects to (FR-51 of the PRD).
+- Making or renaming folders, sharing files between people, and transfer rights for each host folder.
 - Dropping a file straight into a window of the Windows desktop: in Windows one copies it from the drive.
 
 ## Users & scenarios
@@ -55,6 +54,8 @@ and drop: over SCP for SSH, over the RDP drive for a desktop.
 | FR-6 | RDP: the drive Jumphost shows the two folders of the person who is signed in, and of nobody else |
 | FR-7 | Progress, success and failure of each transfer are shown, with the reason of the host |
 | FR-9 | SSH: the host side lists folders over SFTP. A host without SFTP says so, and takes a typed path |
+| FR-10 | Files and whole folders are copied, both ways and from the computer. A folder reaches the computer as a zip. At most 2000 files and 20 folders deep at once |
+| FR-11 | RDP: the host side shows the shares of Windows over SMB (port 445), with the login of the desktop. Files go both ways as for SSH |
 | FR-8 | The gateway logs each transfer with person, host, name, size and direction |
 
 ## Acceptance criteria
@@ -87,6 +88,8 @@ and drop: over SCP for SSH, over the RDP drive for a desktop.
 - **Ownership / IDOR:** the ticket names tenant and person; the browser never names a folder
 - **Secrets / PII:** persistent files are on the disk of the jump host, not encrypted by the app
 - A file that the desktop writes to the drive is not stopped at the limit; after it, uploads are refused
+- RDP also opens port 445 of the same address. SMB has no certificate that is checked; the certificate of RDP was,
+  just before. A refused password is not tried again. `;` and quotes in names are refused: `smbclient` would run them
 - guacd gets the disk of the files. It talks to the hosts, so a flaw in it could reach the files of others
 - A desktop can read and delete both folders of the person who is signed in to it, as long as the session is open
 

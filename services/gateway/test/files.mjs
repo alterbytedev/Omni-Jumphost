@@ -1,5 +1,8 @@
 // The checks of the files over SSH in a real browser, against the running stack: node test/files.mjs [folder for pictures]
 import { createHash, randomBytes } from "node:crypto";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { active, check, checkPorts, checkSecrets, compose, connect, env, finish, hostRow, openHosts, record, wait } from "./browser.mjs";
 
 const traffic = [];
@@ -73,6 +76,29 @@ check("a missing folder is named with the reason of the host", await host().getB
 await goTo("/tmp");
 await host().getByRole("button", { name: "Folder above" }).click();
 check("the folder above opens", await appears(host(), "etc"));
+
+console.log("\n== folders");
+await goTo("/tmp");
+await tick(host(), `d-${tag}`);
+await host().getByRole("button", { name: "To jump host" }).click();
+check("a folder of the host is downloaded to the jump host", await shown(`d-${tag} is in Temporary files`));
+check("with what is in it", run("gateway", `cat /files/*/*/Temporary/d-${tag}/${config}`) === `hostname ${tag}`);
+await jump().getByRole("button", { name: `d-${tag}`, exact: true }).click();
+check("it opens on the jump host", await appears(jump(), config));
+await jump().getByRole("button", { name: "Back to the folder above on the jump host" }).click();
+const folder = mkdtempSync(join(tmpdir(), "up-"));
+mkdirSync(join(folder, `tree-${tag}`, "sub"), { recursive: true });
+writeFileSync(join(folder, `tree-${tag}`, "sub", "deep é.txt"), tag);
+await jump().getByLabel("Folder to upload").setInputFiles(join(folder, `tree-${tag}`));
+check("a folder of the computer is uploaded", await shown(`tree-${tag} is in Temporary files`));
+await goTo(`/tmp/d-${tag}`);
+await tick(jump(), `tree-${tag}`);
+await jump().getByRole("button", { name: "To host" }).click();
+check("and sent to the host, with its folders", await shown(`tree-${tag} is on the host`) && run("ssh-test", `cat "/tmp/d-${tag}/tree-${tag}/sub/deep é.txt"`) === tag);
+const [zip] = await Promise.all([page.waitForEvent("download"), jump().getByRole("button", { name: "Download to computer" }).click()]);
+check("and saved to the computer as a zip", zip.suggestedFilename() === `tree-${tag}.zip`, zip.suggestedFilename());
+await remove([`d-${tag}`, `tree-${tag}`]);
+rmSync(folder, { recursive: true });
 
 console.log("\n== an old device");
 await manager().getByRole("button", { name: "Close files" }).click();

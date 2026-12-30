@@ -1,13 +1,8 @@
 #!/bin/sh
 set -eu
-rm -f /tmp/.X1-lock
-Xvfb :1 -screen 0 1024x768x24 &
-sleep 1
-export DISPLAY=:1
-# Types back what is typed, so a test can see that keys arrive.
-LANG=C.UTF-8 xterm -u8 -geometry 100x30 -fa Monospace -fs 14 &
-sleep 1
-HASH=$(winpr-hash3 -u "$RDP_USERNAME" -p "$RDP_PASSWORD")
-unset RDP_PASSWORD
-echo "$RDP_USERNAME:::$HASH:::" > /tmp/sam
-exec freerdp-shadow-cli3 /port:3389 /sec:nla /sam-file:/tmp/sam +auth +may-interact +may-view
+# The share C$, as a Windows gives it to an administrator. smbd needs root; the desktop does not.
+printf '[global]\nserver min protocol = SMB2\nload printers = no\ndisable spoolss = yes\n[C$]\npath = /srv/c\nread only = no\n' > /etc/samba/smb.conf
+printf '%s\n%s\n' "$RDP_PASSWORD" "$RDP_PASSWORD" | smbpasswd -s -a "$RDP_USERNAME" >/dev/null
+smbd -D
+export RDP_USERNAME RDP_PASSWORD
+exec setpriv --reuid=demo --regid=demo --init-groups env HOME=/home/demo sh /desktop.sh

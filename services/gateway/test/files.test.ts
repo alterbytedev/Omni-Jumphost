@@ -34,7 +34,7 @@ test("adds, reads, replaces, keeps and removes a file of one person", async () =
 });
 
 test("refuses a name or an owner that leads elsewhere", async () => {
-  for (const name of ["", ".", "..", "../x", "a/b", "a\\b", "a\nb", ".jh-x", "é".repeat(128)]) await assert.rejects(add(name, "x"), /cannot be used/, name);
+  for (const name of ["", ".", "..", "../x", "a/../b", "a//b", "a\\b", "a\nb", ".jh-x", "é".repeat(128)]) await assert.rejects(add(name, "x"), /cannot be used/, name);
   await assert.rejects(store.list({ tenantId: "..", userId: "me" }, "temporary"), /cannot be opened/);
   symlinkSync("/etc/passwd", join(root, "t1", "me", "Temporary", "link"));
   assert.deepEqual(await names(), []);
@@ -66,4 +66,25 @@ test("removes temporary files after a day, never persistent ones", async () => {
   assert.deepEqual(await names(), []);
   assert.deepEqual(await names("persistent", other), ["forever"]);
   assert.ok(!readdirSync(join(root, "t1", "me", "Persistent")).includes(".jh-left"));
+});
+
+test("holds folders: makes, lists, keeps and removes them, and no link leads out", async () => {
+  await add("logs/2026/x", "1");
+  assert.deepEqual((await store.list(me, "temporary")).map(({ name, isFolder }) => [name, isFolder]).filter(([name]) => name === "logs"), [["logs", true]]);
+  assert.deepEqual((await store.list(me, "temporary", "logs/2026")).map(({ name }) => name), ["x"]);
+  assert.deepEqual((await store.tree(me, "temporary", "logs")).map(({ path }) => path), ["logs", "logs/2026", "logs/2026/x"]);
+  symlinkSync("/etc", join(root, "t1", "me", "Temporary", "out"));
+  for (const path of ["out", "out/passwd", "../Persistent"]) await assert.rejects(store.tree(me, "temporary", path), /not there|cannot be used/, path);
+  await assert.rejects(add("out/new", "x"), /not a folder/);
+  await assert.rejects(store.remove(me, "temporary", ""), /Choose/);
+  await store.keep(me, "logs");
+  assert.deepEqual((await store.list(me, "persistent", "logs/2026")).map(({ name }) => name), ["x"]);
+  await store.remove(me, "persistent", "logs");
+  rmSync(join(root, "t1", "me", "Temporary", "out"));
+});
+
+test("removes a temporary folder after a day, with what is in it", async () => {
+  await add("deep/in/x", "1");
+  await store.clean(Date.now() + TEMPORARY_MS + 60_000);
+  assert.deepEqual(readdirSync(join(root, "t1", "me", "Temporary")), []);
 });

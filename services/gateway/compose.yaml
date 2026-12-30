@@ -57,6 +57,8 @@ services:
     networks: [web, rdp, targets, test-hosts]
     volumes: ["gateway-data:/data", "files:/files"]
     read_only: true
+    # For smbclient, which writes its locks and state.
+    tmpfs: ["/tmp:uid=1000,gid=1000,mode=0700"]
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
     init: true
@@ -86,6 +88,7 @@ services:
       RDP_PASSWORD: ${TARGET_TEST_PASSWORD}
     networks: [test-hosts]
     cap_drop: [ALL]
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETUID, SETGID]
     security_opt: ["no-new-privileges:true"]
     init: true
 

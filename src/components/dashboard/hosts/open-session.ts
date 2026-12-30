@@ -13,7 +13,7 @@ export interface OpenSession {
 }
 
 export interface SessionEvents {
-  /** With the old algorithms that the host needed, and for a terminal the id over which files are copied. */
+  /** With the old algorithms that the host needed, and the id over which files of the host are copied. */
   onConnected: (old: string[], id?: string) => void;
   onClosed: (reason: string) => void;
 }

@@ -7,7 +7,7 @@ import { formatBytes } from "@/lib/files";
 import { cn, formatDateTime } from "@/lib/utils";
 import type { HostEntry } from "./files-api";
 
-export type Row = Omit<HostEntry, "isFolder"> & { isFolder?: boolean };
+export type Row = HostEntry;
 
 interface FileListProps {
   /** The name of the side, for screen readers. */
@@ -22,8 +22,7 @@ interface FileListProps {
 
 /** The files of one side: names to tick, folders to open, rows to drag to the other side. */
 export function FileList({ label, rows, selected, onSelect, onOpen, drag }: FileListProps) {
-  const files = rows.filter((row) => !row.isFolder);
-  const ticked = files.filter((row) => selected.has(row.name)).length;
+  const ticked = rows.filter((row) => selected.has(row.name)).length;
 
   const toggle = (name: string) => {
     const next = new Set(selected);
@@ -36,7 +35,7 @@ export function FileList({ label, rows, selected, onSelect, onOpen, drag }: File
       <TableHeader>
         <TableRow>
           <TableHead className="w-8">
-            <Checkbox aria-label={`Select all of ${label}`} disabled={!files.length} checked={ticked > 0 && ticked === files.length} indeterminate={ticked > 0 && ticked < files.length} onChange={() => onSelect(new Set(ticked === files.length ? [] : files.map((row) => row.name)))} />
+            <Checkbox aria-label={`Select all of ${label}`} disabled={!rows.length} checked={ticked > 0 && ticked === rows.length} indeterminate={ticked > 0 && ticked < rows.length} onChange={() => onSelect(new Set(ticked === rows.length ? [] : rows.map((row) => row.name)))} />
           </TableHead>
           <TableHead>Name</TableHead>
           <TableHead className="text-right">Size</TableHead>
@@ -48,11 +47,11 @@ export function FileList({ label, rows, selected, onSelect, onOpen, drag }: File
           <TableRow
             key={name}
             data-state={selected.has(name) ? "selected" : undefined}
-            draggable={Boolean(drag) && !isFolder}
+            draggable={Boolean(drag)}
             onDragStart={(event) => drag && event.dataTransfer.setData(drag.type, drag.data(selected.has(name) ? [...selected] : [name]))}
             onDoubleClick={() => (isFolder ? onOpen?.(name) : toggle(name))}
           >
-            <TableCell>{!isFolder && <Checkbox aria-label={`Select ${name}`} checked={selected.has(name)} onChange={() => toggle(name)} />}</TableCell>
+            <TableCell><Checkbox aria-label={`Select ${name}`} checked={selected.has(name)} onChange={() => toggle(name)} /></TableCell>
             <TableCell className="w-full max-w-0">
               <div className="flex items-center gap-2" title={name}>
                 {isFolder ? (
