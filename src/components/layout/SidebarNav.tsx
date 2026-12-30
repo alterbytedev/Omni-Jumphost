@@ -4,6 +4,7 @@ import { useState, type ReactNode } from "react";
 import { ChevronRight } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { HostTree } from "@/components/dashboard/hosts/HostTree";
+import { OpenSessions } from "@/components/dashboard/hosts/OpenSessions";
 import { useTenantWords } from "@/components/providers/tenant-words-provider";
 import { Link } from "@/components/ui/link";
 import { dashboardNav, getCurrentNav, getVisibleNav, type NavSection } from "@/config/nav";
@@ -18,6 +19,8 @@ interface SidebarNavProps {
   hosts?: readonly HostInfo[];
   /** Icons only. Labels stay available to screen readers and as tooltips. */
   collapsed?: boolean;
+  /** Lists the open sessions. On a phone the tabs above the session do that. */
+  withSessions?: boolean;
 }
 
 const rowClass =
@@ -28,6 +31,7 @@ export function SidebarNav({
   userPermissions,
   hosts = [],
   collapsed = false,
+  withSessions = false,
 }: SidebarNavProps) {
   const words = useTenantWords();
   const pathname = usePathname();
@@ -83,12 +87,13 @@ export function SidebarNav({
     <nav aria-label="Dashboard" className="flex min-h-0 flex-1 flex-col">
       <div className="min-h-24 flex-1 overflow-y-auto p-2">
         {sections.map((section, index) => !section.group && renderSection(section, index > 0))}
+        {withSessions && <OpenSessions hosts={hosts} collapsed={collapsed} />}
         {!collapsed && (hosts.length > 0 || userPermissions.includes("hosts:manage")) && (
           <HostTree hosts={hosts} canManage={userPermissions.includes("hosts:manage")} />
         )}
       </div>
       {/* The hosts keep a part of the height, also when everything here is open. */}
-      <div className="max-h-3/5 shrink-0 space-y-px overflow-y-auto border-t border-border bg-muted/50 p-2">
+      <div className="max-h-3/5 shrink-0 space-y-px overflow-y-auto border-t border-border p-2">
       {sections.map((section, index) => {
         const { group } = section;
         if (!group) return null;

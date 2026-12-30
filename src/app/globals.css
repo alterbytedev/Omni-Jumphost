@@ -6,9 +6,6 @@
 
 @theme inline {
   --color-primary-soft: var(--primary-soft);
-  --color-bar: var(--bar);
-  --color-bar-line: var(--bar-line);
-  --color-desk: var(--desk);
   --color-success: var(--success);
   --color-warning: var(--warning);
   --color-info: var(--info);
@@ -67,9 +64,8 @@
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
-/* Dialogs that open from the dark bar are light again. */
-:root,
-[data-slot="bar"] dialog {
+/* The screen is dark, see `.dark` on <html>. These light values are what gets printed. */
+:root {
   --background: oklch(1 0 0);
   --foreground: #16191d;
   --success: #146c43;
@@ -105,11 +101,6 @@
   --chart-4: #f2a600;
   --chart-5: #6a4ce2;
   --radius: 0.25rem;
-  /* The top bar, the status bar and the heads of panels. The same in both themes. */
-  --bar: #1c2737;
-  --bar-line: #c8322b;
-  /* Around the panels. */
-  --desk: #dde4ec;
   --sidebar: #ffffff;
   --sidebar-foreground: oklch(0.145 0 0);
   --sidebar-primary: oklch(0.205 0 0);
@@ -120,43 +111,45 @@
   --sidebar-ring: oklch(0.708 0 0);
 }
 
-.dark {
-  --background: #111417;
-  --desk: #0a0d10;
-  --foreground: #e8eaed;
-  --success: oklch(0.792 0.209 151.711);
-  --warning: oklch(0.828 0.189 84.429);
-  --info: #6cb2e4;
-  --card: #171b1f;
-  --card-foreground: #e8eaed;
-  --popover: #1c2126;
-  --popover-foreground: #e8eaed;
-  --primary: #6cb2e4;
-  --primary-soft: #16293a;
-  --primary-foreground: #0b1a26;
-  --secondary: #242a30;
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: #1a1f24;
-  --muted-foreground: #9aa4af;
-  --accent: #242a30;
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: #2a3138;
-  --input: #3a434c;
-  --ring: #6cb2e4;
-  --chart-1: #338ced;
-  --chart-2: #e76624;
-  --chart-3: #00a888;
-  --chart-4: #d28e05;
-  --chart-5: #9887ef;
-  --sidebar: #15191d;
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+@media screen {
+  .dark {
+    color-scheme: dark;
+    --background: #0b0f15;
+    --foreground: #d6dde6;
+    --success: #56d364;
+    --warning: #e3b341;
+    --info: #79c0ff;
+    --card: #121821;
+    --card-foreground: #d6dde6;
+    --popover: #161c26;
+    --popover-foreground: #e8edf3;
+    --primary: #58a6ff;
+    --primary-soft: #1c2c44;
+    --primary-foreground: #06121f;
+    --secondary: #1c2430;
+    --secondary-foreground: #e8edf3;
+    --muted: #141b26;
+    --muted-foreground: #93a1b4;
+    --accent: #1f2937;
+    --accent-foreground: #e8edf3;
+    --destructive: #ff7b72;
+    --border: #232c3a;
+    --input: #3a4658;
+    --ring: #58a6ff;
+    --chart-1: #338ced;
+    --chart-2: #e76624;
+    --chart-3: #00a888;
+    --chart-4: #d28e05;
+    --chart-5: #9887ef;
+    --sidebar: #121821;
+    --sidebar-foreground: #d6dde6;
+    --sidebar-primary: #58a6ff;
+    --sidebar-primary-foreground: #06121f;
+    --sidebar-accent: #1f2937;
+    --sidebar-accent-foreground: #e8edf3;
+    --sidebar-border: #232c3a;
+    --sidebar-ring: #58a6ff;
+  }
 }
 
 @keyframes loading-bar {

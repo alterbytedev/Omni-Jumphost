@@ -46,6 +46,14 @@ export function closeSession(id: string) {
   if (next.delete(id)) change(next);
 }
 
+/** Closes a tab. Was it the one on show, then the one beside it comes. */
+export function closeAndShowNext(id: string, activeId: string | undefined) {
+  const ids = [...sessions.keys()];
+  const at = ids.indexOf(id);
+  closeSession(id);
+  if (id === activeId) showInAddress(ids[at + 1] ?? ids[at - 1]);
+}
+
 export function closeAllSessions() {
   if (sessions.size) change(EMPTY);
 }

@@ -1,46 +1,42 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { Button } from "@/components/ui";
 import type { Permission } from "@/lib/rbac";
 import type { HostInfo } from "@/lib/types";
-import { cn } from "@/lib/utils";
 import { SidebarNav } from "./SidebarNav";
 
 interface SidebarProps {
+  /** Brand, search and the user. On a phone only this shows, with the menu behind a button. */
+  header: ReactNode;
   hosts: readonly HostInfo[];
   userPermissions: readonly Permission[];
 }
 
-/** Desktop sidebar. Below `md` the Navbar shows the same menu in a panel. */
-export function Sidebar({ userPermissions, hosts }: SidebarProps) {
+/** The column left of every page. It holds all that leads somewhere: the dashboard has no other bar. */
+export function Sidebar({ userPermissions, hosts, header }: SidebarProps) {
   const [collapsed, setCollapsed] = useState(false);
 
   return (
     <aside
       aria-label="Sidebar"
-      className={cn(
-        // Between the top bar and the status bar, which stay in place.
-        "sticky top-12 hidden h-[calc(100dvh-5.25rem)] shrink-0 group-has-data-fill/app:static group-has-data-fill/app:h-auto flex-col overflow-hidden rounded-lg border border-border bg-sidebar transition-[width] duration-200 md:flex print:hidden",
-        collapsed ? "w-11" : "w-60"
-      )}
+      data-collapsed={collapsed || undefined}
+      className="group/side z-30 flex shrink-0 flex-col border-border bg-sidebar transition-[width] duration-200 max-md:sticky max-md:top-0 max-md:border-b md:sticky md:top-0 md:h-dvh md:w-60 md:border-r md:data-collapsed:w-11 print:hidden"
     >
-      <div
-        data-slot="bar"
-        className={cn("dark flex h-8 shrink-0 items-center bg-bar pr-1 pl-3 text-foreground", collapsed ? "justify-center px-0" : "justify-between")}
-      >
-        {!collapsed && <p className="text-xs font-semibold uppercase">Inventory</p>}
+      {header}
+      <div className="flex min-h-0 flex-1 flex-col max-md:hidden">
+        <SidebarNav userPermissions={userPermissions} hosts={hosts} collapsed={collapsed} withSessions />
         <Button
           variant="ghost"
           size="icon-sm"
+          className="m-1 self-end group-data-collapsed/side:self-center"
           onClick={() => setCollapsed(!collapsed)}
           aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
         >
           {collapsed ? <PanelLeftOpen /> : <PanelLeftClose />}
         </Button>
       </div>
-      <SidebarNav userPermissions={userPermissions} hosts={hosts} collapsed={collapsed} />
     </aside>
   );
 }

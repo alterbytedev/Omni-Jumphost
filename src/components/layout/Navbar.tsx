@@ -45,36 +45,21 @@ export function Navbar({ user, userPermissions, hosts, tenant, notifications }: 
 
   return (
     <>
-      <header
-        data-slot="bar"
-        // The colours of the dark theme, so buttons on it can be read.
-        className="dark sticky top-0 z-30 flex h-10 shrink-0 items-center justify-between gap-3 border-b-2 border-bar-line bg-bar px-2 text-foreground md:px-4 print:hidden"
-      >
+      <header className="flex shrink-0 items-center gap-1 px-2 py-1 max-md:h-10 md:flex-wrap md:border-b md:border-border md:group-data-collapsed/side:flex-col print:hidden">
         {isPending && <LoadingBar />}
-        <div className="flex min-w-0 items-center gap-1">
+        <div className="flex min-w-0 items-center gap-1 md:flex-1 md:group-data-collapsed/side:[&_span]:sr-only">
           <MobileMenu title={appName}>
             <SidebarNav userPermissions={userPermissions} hosts={hosts} />
           </MobileMenu>
           <Brand href="/dashboard" />
         </div>
-        <QuickSearch userPermissions={userPermissions} />
-        <div className="flex shrink-0 items-center gap-1">
+        <QuickSearch userPermissions={userPermissions} hosts={hosts} />
+        <div className="flex shrink-0 items-center gap-1 md:group-data-collapsed/side:flex-col">
           {multiTenant && tenant && userPermissions.includes("tenant:read") && (
-            <ButtonLink
-              href="/dashboard/tenant"
-              variant="ghost"
-              // On a phone the status bar shows it.
-              className="min-w-0 gap-1.5 px-2 max-sm:hidden sm:max-w-48"
-              aria-label={`Tenant: ${tenant.name}`}
-            >
+            <ButtonLink href="/dashboard/tenant" variant="ghost" size="icon" className="max-sm:hidden" aria-label={`Tenant: ${tenant.name}`} title={tenant.name}>
               <Building2 className="text-muted-foreground" />
-              <span className="truncate">{tenant.name}</span>
             </ButtonLink>
           )}
-          <p className="px-2 text-right text-xs leading-4 max-lg:hidden">
-            <span className="block max-w-56 truncate font-medium">{user.email}</span>
-            <span className="block text-muted-foreground uppercase">{tenant ? roles[tenant.rank] : "Super admin"}</span>
-          </p>
           <Notifications userId={user.id} initial={notifications} />
           <DropdownMenu>
             <DropdownMenuTrigger

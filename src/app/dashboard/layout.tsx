@@ -6,7 +6,7 @@ import { getPermissions } from "@/lib/server/permissions";
 import { needsSecondStep } from "@/lib/server/second-step";
 import { takeSecondStepNotice } from "@/lib/server/services/second-step-notice.service";
 import { SecondStepNotice } from "@/components/dashboard/SecondStepNotice";
-import { Breadcrumb, Navbar, Sidebar, StatusBar } from "@/components/layout";
+import { Breadcrumb, Navbar, Sidebar } from "@/components/layout";
 import { QueryProvider } from "@/components/providers/query-provider";
 import { TenantWordsProvider } from "@/components/providers/tenant-words-provider";
 import { InvitesForMe } from "@/components/dashboard/tenant/InvitesForMe";
@@ -47,37 +47,34 @@ export default async function DashboardLayout({
           Around the bell too, so a page can tell it that there is news. */}
       <QueryProvider key={tenant?.id ?? "none"}>
         {/* A page with `data-fill` fills the window and scrolls inside itself. */}
-        <div className="group/app flex min-h-screen flex-col bg-desk has-data-fill:h-dvh print:bg-background">
+        <div className="group/app flex min-h-screen flex-col has-data-fill:h-dvh md:flex-row">
           <Suspense>
             <DashboardToasts />
           </Suspense>
           {pushKey && !impersonated && <KeepPushDevice publicKey={pushKey} />}
-          <Navbar
-            user={user}
+          <Sidebar
             userPermissions={userPermissions}
             hosts={hosts}
-            tenant={tenant}
-            // Dates as text, the same as from the API.
-            notifications={notifications.map((row) => ({ ...row, createdAt: row.createdAt.toISOString() }))}
+            header={
+              <Navbar
+                user={user}
+                userPermissions={userPermissions}
+                hosts={hosts}
+                tenant={tenant}
+                // Dates as text, the same as from the API.
+                notifications={notifications.map((row) => ({ ...row, createdAt: row.createdAt.toISOString() }))}
+              />
+            }
           />
-          <div className="flex flex-1 gap-2 p-1 group-has-data-fill/app:min-h-0 group-has-data-fill/app:gap-1 md:p-2 md:group-has-data-fill/app:p-1 print:p-0">
-            <Sidebar userPermissions={userPermissions} hosts={hosts} />
-            <div className="flex min-w-0 flex-1 flex-col rounded-lg border border-border bg-background group-has-data-fill/app:min-h-0 print:border-0">
-              <Breadcrumb />
-              <main className="w-full flex-1 p-3 group-has-data-fill/app:flex group-has-data-fill/app:min-h-0 group-has-data-fill/app:flex-col group-has-data-fill/app:p-0 md:p-3 md:group-has-data-fill/app:p-0 print:p-0">
-                {impersonated && <ImpersonationBanner email={user.email} />}
-                {hasNotice && <SecondStepNotice />}
-                <InvitesForMe invites={invites} current={tenant?.name} />
-                {children}
-              </main>
-            </div>
+          <div className="flex min-w-0 flex-1 flex-col group-has-data-fill/app:min-h-0">
+            <Breadcrumb />
+            <main className="w-full flex-1 p-3 group-has-data-fill/app:flex group-has-data-fill/app:min-h-0 group-has-data-fill/app:flex-col group-has-data-fill/app:p-0 md:p-4 md:group-has-data-fill/app:p-0 print:p-0">
+              {impersonated && <ImpersonationBanner email={user.email} />}
+              {hasNotice && <SecondStepNotice />}
+              <InvitesForMe invites={invites} current={tenant?.name} />
+              {children}
+            </main>
           </div>
-          <StatusBar
-            facts={[
-              ...(tenant && multiTenant ? [{ label: "Tenant", value: tenant.name }] : []),
-              ...(hosts.length > 0 ? [{ label: "Hosts", value: String(hosts.length) }] : []),
-            ]}
-          />
         </div>
       </QueryProvider>
     </TenantWordsProvider>

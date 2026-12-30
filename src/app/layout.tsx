@@ -40,7 +40,7 @@ export default async function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${plexSans.variable} ${plexMono.variable}`}>
+    <html lang="en" className={`dark ${plexSans.variable} ${plexMono.variable}`}>
       <body className="text-sm antialiased">
         <AppNameProvider name={await getAppName()}>
           <QueryProvider>{children}</QueryProvider>
@@ -48,7 +48,7 @@ export default async function RootLayout({
         <BackToTop />
         <CookieNotice />
         <WebVitals />
-        <Toaster position="top-right" richColors />
+        <Toaster position="top-right" theme="dark" richColors />
       </body>
     </html>
   );

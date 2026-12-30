@@ -118,7 +118,7 @@ export function ArticleEditor({ article, onSave, onImageUpload, onImageImport, h
         if (!event.currentTarget.contains(event.relatedTarget)) void saveNow();
       }}
     >
-      <div className="sticky top-14 z-20 -mx-1 flex min-h-10 flex-wrap items-center justify-between gap-x-4 bg-background px-1 text-xs text-muted-foreground">
+      <div className="sticky top-12 md:top-0 z-20 -mx-1 flex min-h-10 flex-wrap items-center justify-between gap-x-4 bg-background px-1 text-xs text-muted-foreground">
         <div className="flex min-w-0 items-center gap-2">
           <p role="status" className={cn(status === "failed" && "text-destructive")}>
             {SAVE_TEXT[status]}

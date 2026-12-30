@@ -11,9 +11,11 @@ like it shipped with the first release.
 The product is a working tool for business users. Screens are dense, calm and
 predictable: people read tables, change records and leave. Nothing decorates.
 
-It looks like an operations console: a dark bar at the top and the bottom, and framed panels between them. The inventory
-stands left, the page right. A page of its own height, such as the open sessions, puts `data-fill` on its root: it
-fills the window and scrolls inside itself, and takes the place of the head of the panel. Never fill a bar, strip or table with figures that are not real.
+It is one dark workspace: a sidebar left, the page right, no top bar and no status bar. The sidebar holds the brand,
+**Jump to…** (Ctrl K), the open sessions, the hosts and, at the bottom, Settings. On a phone the sidebar is a bar at the
+top with the menu behind a button. A page of its own height, such as the open sessions, puts `data-fill` on its root: it
+fills the window and scrolls inside itself, and takes the place of the line above the page. Never fill a strip or table
+with figures that are not real.
 
 ## The six rules
 
@@ -26,25 +28,22 @@ fills the window and scrolls inside itself, and takes the place of the head of t
 
 ## Tokens
 
-| Use | Class | Value (light) |
+| Use | Class | Value |
 | --- | --- | --- |
-| Page | `bg-background` `text-foreground` | white, `#16191d` |
-| Top bar, status bar, head of the inventory | `bg-bar` with the class `dark` and `data-slot="bar"` | `#1c2737` |
-| Line under the top bar, nowhere else | `border-bar-line` | `#c8322b` |
-| Around the panels | `bg-desk` | `#dde4ec` |
-| Secondary text | `text-muted-foreground` | `#4b5665` |
-| Sidebar | `bg-sidebar` | white |
-| Table header, head of a page, page behind a form | `bg-muted` | `#e8edf3` |
-| Hover, empty part of a bar | `bg-accent` | `#dfe6ee` |
-| Main action, current item, link | `bg-primary` `text-primary` | `#005597` |
-| Selected row, current menu item | `bg-primary-soft` | `#d9e8f7` |
-| Lines | `border-border` | `#c2ccd8` |
-| Field borders | `border-input` | `#9daab9` |
-| Good, needs attention, failed | `success` `warning` `destructive` | `#146c43` `#8a5200` `#b42318` |
+| Page, terminal | `bg-background` `text-foreground` | `#0b0f15`, `#d6dde6` |
+| Secondary text | `text-muted-foreground` | `#93a1b4` |
+| Sidebar, card | `bg-sidebar` `bg-card` | `#121821` |
+| Table header | `bg-muted` | `#141b26` |
+| Hover | `bg-accent` | `#1f2937` |
+| Main action, current item, link | `bg-primary` `text-primary` | `#58a6ff` |
+| Selected row, current menu item | `bg-primary-soft` | `#1c2c44` |
+| Lines | `border-border` | `#232c3a` |
+| Field borders | `border-input` | `#3a4658` |
+| Good, needs attention, failed | `success` `warning` `destructive` | `#56d364` `#e3b341` `#ff7b72` |
 | Chart series 1 to 5 | `chart-1` to `chart-5` | used by the chart components only |
 
-Dark values are defined under `.dark` in the same file but no switch is
-connected yet. Code that uses tokens only will work when it is.
+The screen is always dark: `<html>` has the class `dark`, and there is no switch. The light values under `:root` are
+what gets printed.
 
 To add a colour: define it in `:root` and `.dark`, expose it in `@theme inline`,
 then add a row here.
@@ -69,7 +68,6 @@ Numbers in tables and totals use `tabular-nums`; number columns align right.
 
 | Thing | Size |
 | --- | --- |
-| Top bar, status bar | 44px, 28px |
 | Table header, buttons, fields | 24px |
 | Table row, menu item | 24px, 28px |
 | Host or folder in the sidebar | 24px |

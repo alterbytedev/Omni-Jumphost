@@ -1,20 +1,25 @@
 "use client";
 
 import { useEffect, useState, useSyncExternalStore, useTransition } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { LogOut, Search } from "lucide-react";
+import { PROTOCOL_ICONS } from "@/components/dashboard/hosts/protocol-icons";
+import { connectSession, showInAddress } from "@/components/dashboard/hosts/session-store";
 import { Button, CommandPalette, Kbd, LoadingBar, type CommandItem } from "@/components/ui";
 import { useTenantWords } from "@/components/providers/tenant-words-provider";
 import { dashboardNav, getVisibleNav } from "@/config/nav";
 import { useSignOut } from "@/hooks/use-sign-out";
 import type { Permission } from "@/lib/rbac";
+import type { HostInfo } from "@/lib/types";
+import type { HostProtocol } from "@/lib/validation/host";
 import { getPageName } from "@/lib/tenant-words";
 
 const never = () => () => {};
 const isMac = () => /Mac|iPhone|iPad/.test(navigator.userAgent);
 
-/** Opens any page of the menu by name, with Ctrl+K or ⌘K. New pages in `config/nav.ts` are in it by themselves. */
-export function QuickSearch({ userPermissions }: { userPermissions: readonly Permission[] }) {
+/** Connects to any host, or opens any page of the menu, by name with Ctrl+K or ⌘K. New pages in `config/nav.ts` are in it by themselves. */
+export function QuickSearch({ userPermissions, hosts = [] }: { userPermissions: readonly Permission[]; hosts?: readonly HostInfo[] }) {
+  const pathname = usePathname();
   const words = useTenantWords();
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -36,6 +41,18 @@ export function QuickSearch({ userPermissions }: { userPermissions: readonly Per
   }, []);
 
   const items: CommandItem[] = [
+    ...hosts.map(({ id, label, folder, type }) => ({
+      id: `host-${id}`,
+      label,
+      icon: PROTOCOL_ICONS[type as HostProtocol],
+      group: "Hosts",
+      keywords: `${folder} ${type}`,
+      onSelect: () => {
+        connectSession(id);
+        if (pathname === "/dashboard/hosts") showInAddress(id);
+        else startTransition(() => router.push(`/dashboard/hosts?host=${id}`));
+      },
+    })),
     ...getVisibleNav(dashboardNav, userPermissions).flatMap(({ label: group = "Pages", items: pages }) =>
       pages.map(({ href, icon, ...page }) => ({
         id: href.replaceAll("/", "-"),
@@ -51,12 +68,12 @@ export function QuickSearch({ userPermissions }: { userPermissions: readonly Per
   return (
     <>
       {pending && <LoadingBar />}
-      <Button variant="outline" aria-keyshortcuts="Control+K Meta+K" className="text-muted-foreground max-md:ml-auto max-md:w-8 max-md:px-0 md:w-full md:max-w-lg md:shrink md:justify-start pointer-coarse:max-md:w-10" onClick={() => setOpen(true)}>
+      <Button variant="outline" aria-keyshortcuts="Control+K Meta+K" className="text-muted-foreground max-md:ml-auto max-md:w-8 max-md:px-0 md:order-last md:w-full md:justify-start md:group-data-collapsed/side:w-6 md:group-data-collapsed/side:px-0 pointer-coarse:max-md:w-10" onClick={() => setOpen(true)}>
         <Search />
-        <span className="max-md:sr-only">Search pages</span>
-        <span className="ml-auto max-md:hidden"><Kbd>{mac ? "⌘K" : "Ctrl K"}</Kbd></span>
+        <span className="max-md:sr-only md:group-data-collapsed/side:sr-only">Jump to…</span>
+        <span className="ml-auto max-md:hidden md:group-data-collapsed/side:hidden"><Kbd>{mac ? "⌘K" : "Ctrl K"}</Kbd></span>
       </Button>
-      <CommandPalette open={open} onOpenChange={setOpen} title="Go to" placeholder="Search pages" items={items} />
+      <CommandPalette open={open} onOpenChange={setOpen} title="Go to" placeholder="Host or page" items={items} />
     </>
   );
 }

@@ -125,16 +125,6 @@ export function Tree({ label, nodes, selectedId, onSelect, defaultOpen = [], isC
               isSelected && "bg-primary-soft font-medium text-primary hover:bg-primary-soft"
             )}
           >
-            {/* A line down from every branch it is in. */}
-            {isCompact &&
-              Array.from({ length: level - 1 }, (_, depth) => (
-                <span
-                  key={depth}
-                  aria-hidden="true"
-                  className="absolute inset-y-0 border-l border-dotted border-input"
-                  style={{ left: `${depth * 0.75 + 0.625}rem` }}
-                />
-              ))}
             {children ? (
               // The arrow keys do this for a keyboard, so it is only for pointers.
               <span

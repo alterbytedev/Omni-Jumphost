@@ -50,6 +50,10 @@ Never make it pass another way: no skipped test, no higher limit, no `any`, no c
 
 ## How much to run
 
+**In this project, ask before you run any test or check**, also `check:changed`, a browser check or a screenshot
+script. When a change is done, commit it at once (never push), and say in the report that nothing was tested. This
+comes before the rest of this section, which says what to run after a yes.
+
 **Critical: only what changed and what it touches.** A test of something else costs the user minutes and finds nothing.
 GitHub runs all automatic tests on every push, so do not run them here as well.
 
