@@ -16,11 +16,11 @@ Test teknis (M0). Host masih ditulis di `services/gateway/.env`, belum bisa diat
 ## 0. Perbaikan dan sisa M0
 
 - [x] 0.1 SSH/RDP ditolak di `jumphostalter.alterbytelabs.com` (alamat di `.env` masih yang lama)
-- [ ] 0.2 Pesan yang jelas kalau alamat halaman tidak cocok, dan boleh lebih dari satu alamat
-- [ ] 0.3 Sesi putus setelah beberapa menit ditinggal: cari sebabnya
-- [ ] 0.4 Dua cek browser kadang gagal karena timing (ganti tab, gambar RDP)
+- [x] 0.2 Pesan yang jelas kalau alamat halaman tidak cocok, dan boleh lebih dari satu alamat (`MORE_URLS`)
+- [x] 0.3 Sesi putus ditinggal: sesi idle 6 menit bertahan, jadi koneksi dari laptop yang terputus (sleep atau jaringan)
+- [~] 0.4 Cek browser yang kadang gagal: ganti tab dan gambar RDP sudah diperbaiki; cek `put`/`get` pernah 1 kali tanpa jawaban, sebabnya belum ketemu
 - [ ] 0.5 Kamu coba: switch/router asli (SSH) dan Windows Server asli (RDP)
-- [ ] 0.6 M0 langkah 4: nama, ukuran dan arah file di gateway
+- [x] 0.6 M0 langkah 4: nama, ukuran dan arah file di gateway (test container)
 - [ ] 0.7 M0 langkah 5: web GUI di Chromium container
 - [ ] 0.8 M0 langkah 6 dan 7: SCP/FTP/TFTP, temporary file server
 - [ ] 0.9 Jawaban 8 pertanyaan M0 dan daftar perubahan PRD (pertanyaan 6 bagian kamu)
@@ -64,7 +64,7 @@ Dikerjakan berurutan. Spec dulu, karena ada tabel baru.
 
 - [ ] 4.1 Clipboard, diatur per folder (FR-21)
 - [ ] 4.2 SFTP upload/download untuk SSH (FR-18)
-- [ ] 4.3 Log setiap transfer, izin per folder (FR-18, FR-19)
+- [ ] 4.3 Log setiap transfer dengan nama orangnya, izin per folder, tolak `put`/`get` yang tidak diizinkan (FR-18, FR-19)
 - [ ] 4.4 Layout keyboard per host (FR-5)
 - [ ] 4.5 SCP, FTP, TFTP client (FR-37 sampai FR-40)
 - [ ] 4.6 Temporary file server (FR-51 sampai FR-54)

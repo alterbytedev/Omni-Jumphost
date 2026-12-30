@@ -8,6 +8,7 @@ import { refuseHostKey, saveHostKey } from "./host-keys.ts";
 import { encode, InstructionReader } from "./protocol.ts";
 import { askRdpServer, RdpError, type RdpServer } from "./rdp-certificate.ts";
 import type { Session } from "./session.ts";
+import { watchTransfers } from "./transfers.ts";
 
 const PROTOCOL_VERSIONS = ["VERSION_1_0_0", "VERSION_1_1_0", "VERSION_1_3_0", "VERSION_1_5_0"];
 const HANDSHAKE_TIMEOUT_MS = 20_000;
@@ -72,12 +73,14 @@ export async function startRdp(ws: WebSocket, session: Session, { guacd, drives 
   let socket: ReturnType<typeof connect> | undefined;
   let closed = false;
   let timer: NodeJS.Timeout | undefined;
+  const transfers = watchTransfers(log);
 
   const close = (why: string, reason = "", status = 0): void => {
     if (closed) return;
     closed = true;
     clearTimeout(timer);
     stopHeartbeat();
+    transfers.close();
     log(`closed: ${why}`);
     if (reason && ws.readyState === ws.OPEN) ws.send(encode("error", reason, status));
     socket?.destroy();
@@ -129,6 +132,7 @@ export async function startRdp(ws: WebSocket, session: Session, { guacd, drives 
             return close(`guacd: ${message} (${status})`, REASONS[status] ?? `The RDP connection failed: ${message}`, Number(status));
           }
           if (ready) {
+            transfers.fromGuacd(opcode, args);
             toBrowser(raw);
           } else if (opcode === "args") {
             const values = parameters(session, tested, drive);
@@ -163,7 +167,10 @@ export async function startRdp(ws: WebSocket, session: Session, { guacd, drives 
         for (const { raw, opcode, args } of fromBrowser.push(String(data))) {
           // An empty opcode is between browser and relay only. A ping gets the same answer back.
           if (opcode === "") { if (args[0] === "ping") toBrowser(raw); }
-          else if (ready && toGuacd.writable && !toGuacd.write(raw)) ws.pause();
+          else if (ready && toGuacd.writable) {
+            transfers.fromBrowser(opcode, args);
+            if (!toGuacd.write(raw)) ws.pause();
+          }
         }
       } catch (error) {
         close(`bad data from the browser: ${(error as Error).message}`, "The browser sent bad data.", SERVER_ERROR);

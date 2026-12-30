@@ -62,6 +62,8 @@ check("still works after 40 idle seconds", (await terminal.innerText()).includes
 await connect(page, "OLD");
 await picture("tabs");
 await page.getByRole("navigation", { name: "Open sessions" }).getByRole("button", { name: `${env.TARGET_TEST_LABEL} connected`, exact: true }).click();
+// The tab gets the keys a moment after the click.
+await page.waitForFunction(() => document.activeElement?.closest("[data-pane=active]"));
 await page.keyboard.type("echo kept-$((40+2))\n");
 await wait(800);
 check("a second host opens in its own tab, and the first one keeps running", (await terminal.innerText()).includes("kept-42"));

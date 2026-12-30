@@ -13,7 +13,8 @@ const setting = (name: string): string => {
 
 const APP_URL = setting("APP_URL");
 const SECRET = setting("GATEWAY_SECRET");
-const PUBLIC_ORIGIN = setting("PUBLIC_ORIGIN");
+// The addresses of the page, separated by commas.
+const PUBLIC_ORIGINS = new Set(setting("PUBLIC_ORIGINS").split(",").flatMap((url) => URL.parse(url.trim())?.origin ?? []));
 
 const guacd = { host: setting("GUACD_HOST"), port: 4822 };
 const drives = setting("DRIVE_DIR");
@@ -33,7 +34,7 @@ server.on("upgrade", async (request, socket, head) => {
   const onEarlyError = (): void => { socket.destroy(); };
   socket.on("error", onEarlyError);
 
-  if (request.headers.origin !== PUBLIC_ORIGIN) return refuse("403 Forbidden", "another origin");
+  if (!PUBLIC_ORIGINS.has(request.headers.origin ?? "")) return refuse("403 Forbidden", "another origin");
   const ticket = new URL(request.url ?? "/", "http://gateway").searchParams.get("ticket") ?? "";
   let session: Session | undefined;
   try {

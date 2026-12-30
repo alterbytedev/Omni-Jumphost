@@ -1,7 +1,7 @@
 # Results of M0
 
-Steps 1 to 3 of 7 are done with test servers in containers: SSH, old devices, and RDP. No real device was used yet, so
-step 3 still needs a run against a real Windows server.
+Steps 1 to 4 of 7 are done with test servers in containers: SSH, old devices, RDP and file names. No real device was
+used yet, so step 3 still needs a run against a real Windows server.
 
 Different from the M0 prompt: Rama chose on 29 December 2026 to build M0 on the Alterbyte kit. So there is a sign-in and the
 database of the kit, and its sidebar shows the hosts. They still come from `.env`, and M0 adds no table.
@@ -75,7 +75,33 @@ Open. Step 5.
 
 ### 5. Can the gateway see file names and sizes?
 
-Open. Step 4.
+- **Answer:** yes for files between the browser and the jump host, over the RDP drive and over SFTP. It does not see what
+  the host does with a file on the drive.
+- **Evidence:** `node test/rdp.mjs`, `test/sftp.mjs` and `npm test`. The log of the gateway:
+
+  ```text
+  file upload "up 1f0c9a2e é.bin": 3145728 bytes
+  file upload "\\put 5b1d77c0.txt": 10 bytes
+  file download "\\put 5b1d77c0.txt": 10 bytes
+  ```
+
+  | Way of a file over RDP | Instruction | Used by the page |
+  | --- | --- | --- |
+  | **Upload** | `file` from the browser | yes |
+  | Folder `Download` on the host | `file` from guacd | yes, not tried: needs Windows |
+  | Writing a file of the drive | `put` from the browser | no |
+  | Reading a file of the drive | `get` from the browser, `body` from guacd | no |
+
+  A file is named with its size once its last part passed, and as "stopped" or "not finished" when it did not arrive.
+
+  SFTP is not on the page yet. The test makes the gateway the SFTP client of `ssh-test` and moves 3 MB both ways: as
+  client, the gateway has name, size and direction by itself.
+- **Tested on:** container only
+- **What it means for the PRD:** for FR-19 add: "The log holds files between the laptop and the jump host. A copy that
+  the host makes between the RDP drive and its own disks is not seen. Files that are typed as a command in a terminal,
+  such as `scp` on the host, are not seen either." The log also needs the person: the answer of the app to the gateway
+  holds no user yet. The gateway must refuse `put` and `get` when the folder does not allow that direction, since a
+  person can send them without a button.
 
 ### 6. Is a change record useful?
 

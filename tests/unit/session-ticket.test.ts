@@ -8,12 +8,12 @@ const { SECRET, target } = vi.hoisted(() => ({
 
 vi.mock("@/config/env", async (load) => {
   const { env } = await load<typeof import("@/config/env")>();
-  return { env: { ...env, targets: [target], GATEWAY_SECRET: SECRET } };
+  return { env: { ...env, targets: [target], GATEWAY_SECRET: SECRET, APP_URL: "https://jump.example.com", MORE_URLS: " https://other.example.com/ ,nonsense" } };
 });
 
 import { readTargets } from "@/config/targets";
 import { POST as redeem } from "@/app/api/sessions/redeem/route";
-import { issueTicket, listHosts, redeemTicket, TICKET_LIFETIME_MS } from "@/lib/server/services/session-ticket.service";
+import { issueTicket, listHosts, redeemTicket, TICKET_LIFETIME_MS, wrongAddress } from "@/lib/server/services/session-ticket.service";
 import { signBody } from "@/lib/server/signature";
 
 const request = { target: "SWITCH" };
@@ -40,6 +40,19 @@ describe("a session ticket", () => {
     expect(issueTicket(request)).toMatch(/^[\w-]{43}$/);
     expect(JSON.stringify(listHosts())).not.toMatch(/10\.0\.0\.9|ops|very-secret/);
     expect(issueTicket({ ...request, target: "OTHER" })).toBeNull();
+  });
+});
+
+describe("the address of the page", () => {
+  it("may be APP_URL or one of MORE_URLS", () => {
+    expect(wrongAddress("https://jump.example.com")).toBeNull();
+    expect(wrongAddress("https://other.example.com")).toBeNull();
+  });
+
+  it("is otherwise refused, with the address to open", () => {
+    for (const origin of ["https://evil.example.com", "http://jump.example.com", "null", null]) {
+      expect(wrongAddress(origin)).toContain("https://jump.example.com");
+    }
   });
 });
 

@@ -24,6 +24,16 @@ interface Ticket {
 const saved = globalThis as typeof globalThis & { __sessionTickets?: Map<string, Ticket> };
 const tickets = (saved.__sessionTickets ??= new Map());
 
+/**
+ * The gateway takes a session only from a page at APP_URL or MORE_URLS. Says where to go when the page is at another
+ * address, so people are not left with "the connection was lost". Null when the address is right.
+ */
+export function wrongAddress(origin: string | null): string | null {
+  const allowed = [env.APP_URL, ...(env.MORE_URLS?.split(",") ?? [])].map((url) => URL.parse(url.trim())?.origin);
+  if (origin && allowed.includes(origin)) return null;
+  return `Sessions do not work at this address. Open the page at ${env.APP_URL}, or let an admin add this address to MORE_URLS.`;
+}
+
 /** The hosts as a browser may see them. */
 export const listHosts = (): HostInfo[] =>
   env.targets.map(({ id, label, folder, type, oldAlgorithms }) => ({ id, label, folder, type, oldAlgorithms }));

@@ -53,7 +53,7 @@ services:
       GATEWAY_SECRET: ${GATEWAY_SECRET}
       GUACD_HOST: guacd
       DRIVE_DIR: /drive
-      PUBLIC_ORIGIN: ${PUBLIC_URL:-https://localhost:${PORT:-10002}}
+      PUBLIC_ORIGINS: ${PUBLIC_URL:-https://localhost:${PORT:-10002}},${MORE_URLS:-}
     networks: [web, rdp, targets, test-hosts]
     volumes: ["gateway-data:/data", "drive:/drive"]
     read_only: true

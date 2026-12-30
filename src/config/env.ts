@@ -63,6 +63,8 @@ const envSchema = z.object({
   // automation:end
   /** Shared with services/gateway: signs the request that trades a ticket for the settings of a session. */
   GATEWAY_SECRET: z.preprocess((v) => (v === "" ? undefined : v), z.string().regex(/^whsec_[A-Za-z0-9+/]{32,}={0,2}$/, "Make one: echo \"whsec_$(openssl rand -base64 32)\"").optional()),
+  /** More addresses of this site at which sessions may start, besides APP_URL. Separated by commas. */
+  MORE_URLS: emptyToUndefined,
   /** Push notifications: all three, or none and the app makes its own keys */
   VAPID_PUBLIC_KEY: emptyToUndefined,
   VAPID_PRIVATE_KEY: emptyToUndefined,
@@ -141,6 +143,7 @@ function loadEnv() {
     AUTOMATION_SECRET: process.env.AUTOMATION_SECRET,
     // automation:end
     GATEWAY_SECRET: process.env.GATEWAY_SECRET,
+    MORE_URLS: process.env.MORE_URLS,
     VAPID_PUBLIC_KEY: process.env.VAPID_PUBLIC_KEY,
     VAPID_PRIVATE_KEY: process.env.VAPID_PRIVATE_KEY,
     VAPID_SUBJECT: process.env.VAPID_SUBJECT,

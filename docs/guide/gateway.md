@@ -50,6 +50,11 @@ right-click on a host has **Connect**, **Connect in a new tab** (of the browser)
 **Leaving the Hosts page ends all sessions,** also to Account settings. A reload or closing the browser tab asks first.
 All other pages are under **Settings** at the bottom of the sidebar.
 
+## Addresses
+
+Sessions start only when the page is open at `PUBLIC_URL`. A second name that leads to the same proxy goes in
+`MORE_URLS`. At any other address, **Connect** says at which address to open the page.
+
 ## Hosts
 
 `JUMP_TARGETS` names them, and each one has `TARGET_<ID>_LABEL`, `_FOLDER`, `_TYPE`, `_HOST`, `_PORT`, `_USERNAME` and
@@ -88,6 +93,8 @@ The server must offer TLS or NLA. The gateway must reach its port 3389.
 A remote desktop has a drive **Jumphost** (in Windows: under This PC). **Upload** on the page puts a file in it. A file
 that you put in its folder `Download` on the server is saved by your browser. The files are in memory only, 512 MB
 for all sessions together, and are removed when the session ends. The clipboard is off.
+
+The log of the gateway names each file with its size and direction: `docker compose logs gateway | grep " file "`.
 
 ## Host keys and certificates
 
