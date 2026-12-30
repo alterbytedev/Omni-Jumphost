@@ -43,7 +43,7 @@ Dikerjakan berurutan. Spec dulu, karena ada tabel baru.
 
 ## 2. Akses dan audit (M1)
 
-- [~] 2.1 Grant per orang atau grup untuk folder dan host (FR-2, FR-3, FR-55): sudah dibuat ([host-grants](../host-grants/SPEC.md)), belum dites
+- [~] 2.1 Grant per orang atau grup untuk folder dan host (FR-2, FR-3, FR-55): sudah dibuat ([host-grants](../host-grants/SPEC.md)), unit test lulus, belum dicoba di browser
 - [ ] 2.2 Wajib two-factor atau passkey untuk yang boleh connect (SEC-1)
 - [ ] 2.3 Audit log: koneksi, penolakan, perubahan host, export CSV (FR-24)
 - [ ] 2.4 Admin melihat sesi berjalan dan memutusnya (FR-22, FR-23)
