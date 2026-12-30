@@ -25,79 +25,77 @@ How to split: [features.md](../../ai/features.md#2-tasks). Ask before any test o
 - **Proves:** AC-2, AC-8, FR-7
 - **Do:** A Node service on port 3000 that talks to `/var/run/docker.sock` over HTTP, without packages. Requests are signed
   with `RUNNER_SECRET`, as in `services/gateway/src/session.ts`. `POST /browsers` `{tenantId, hostId, mode, startedBy,
-  address, port, plainHttp, width, height}` makes network, gate and browser, joins the gate to the network `vnc`, and
-  answers `{id, vncHost, vncPort, password}`. For `shared`, one that runs for the same tenant and host is answered again.
-  `GET /browsers?tenantId=` lists `{id, hostId, mode, startedBy}`. `DELETE /browsers/:id?tenantId=` removes all three;
-  `DELETE /browsers?mode=private` removes all private ones. Everything about a browser is in labels `jumphost.browser.*`,
-  so a restart of the runner loses nothing. `BROWSER_LIMIT` (6): one more answers 409
-  `6 browsers run already. Close one first.` Shared ones have restart `unless-stopped`; each has 1 GB of memory at most
+  startUrl, width, height}` (`mode` is `public` or `private`) makes network, gate and browser, joins the gate to the
+  network `vnc`, and answers `{id, vncHost, vncPort, password}`. For `public`, one that runs for the same tenant and host
+  is answered again. `GET /browsers?tenantId=` lists `{id, hostId, mode, startedBy}`. `DELETE /browsers/:id?tenantId=`
+  removes all three; `DELETE /browsers?mode=private` removes all private ones. Everything about a browser is in labels
+  `jumphost.browser.*`, so a restart of the runner loses nothing. `BROWSER_LIMIT` (6): one more answers 409
+  `6 browsers run already. Close one first.` Public ones have restart `unless-stopped`; each has 1 GB of memory at most
 - **Change:** `services/browser-runner/src/server.ts`, `src/docker.ts`, `package.json`, `Dockerfile`, `test/runner.test.ts`
 - **Copy from:** `services/gateway/package.json` and `Dockerfile`
 - **Read:** [connect-system](../../ai/other-systems.md)
 - **Not in this task:** compose, the gateway
 - **Check:** `cd services/browser-runner && npm test`
 
-## [ ] 3. Web hosts can be added
+## [ ] 3. Public and private browsers can be added
 
 - **Proves:** FR-1
-- **Do:** Protocol `web` (port 443), shown as `Web`, icon `Globe`. `Host.plainHttp Boolean @default(false)`, checkbox
-  `Plain HTTP (not encrypted)`, only for web. A web host has no username or password: the fields are hidden, `username`
-  is not required, the saved secret is the sealed empty text, `createHost` does not ask for one. `issueTicket` answers
-  `The virtual browser is not ready yet` for web
-- **Change:** `prisma/schema.prisma` (and the migration), `src/lib/validation/host.ts`, `src/lib/server/services/host.service.ts`,
+- **Do:** Protocols `browser-public` (`Public browser`, icon `Globe`) and `browser-private` (`Private browser`, icon
+  `VenetianMask`). For them the form has `Start page` (stored in `address`; empty, or `http://` or `https://` with what
+  follows, at most 253 characters, else `Start with http:// or https://`) and no port, username, password or old
+  algorithms: stored as port 0, `""` and the sealed empty text. No migration. `issueTicket` answers
+  `The virtual browser is not ready yet` for them
+- **Change:** `src/lib/validation/host.ts`, `src/lib/server/services/host.service.ts`,
   `src/components/dashboard/hosts/HostForms.tsx`, `src/components/dashboard/hosts/protocol-icons.ts`; one line each in
   `src/lib/server/host-actions.ts` and `session-ticket.service.ts` if they need it
 - **Copy from:** how `telnet` is done in the same files
-- **Read:** [Change the database](../../ai/backend.md#change-the-database)
-- **Not in this task:** opening it
+- **Not in this task:** opening them
 - **Check:** `npx vitest run tests/unit/host.test.ts`
 
-## [ ] 4. The gateway shows a private browser (strong model)
+## [ ] 4. The gateway shows a browser (strong model)
 
-- **Proves:** AC-1, AC-2
-- **Do:** guacd gets VNC (`libvncserver-dev` in its build, test that `libguac-client-vnc.so` is there). A grant with target
-  type `web` has `browser: {mode, plainHttp}`. The gateway asks the runner for a browser, then relays VNC with the relay of
-  `rdp.ts` (make it take the protocol and parameters; no drive, no file transfer for VNC). A private browser is removed
-  when its socket closes, and all private ones when the gateway starts. A refusal of the runner is the error on the screen.
+- **Proves:** AC-1, AC-2, AC-4
+- **Do:** guacd gets VNC (`libvncserver-dev` in its build, test that `libguac-client-vnc.so` is there). A grant for a
+  browser has `target.type` `browser-public` or `browser-private`, and the start page in `target.host`; the gateway does
+  not resolve it as a host. It asks the runner for the browser, then relays VNC with the relay of `rdp.ts` (make it take
+  the protocol and parameters; no drive, no file transfer for VNC). A private browser is removed when its socket closes,
+  and all private ones when the gateway starts. A public one stays. A refusal of the runner is the error on the screen.
   Compose gets the runner (only with the socket, `read_only`, `cap_drop`), the network `vnc` for guacd and the gates, and
   `RUNNER_SECRET` for app, gateway and runner
 - **Change:** `services/gateway/src/web.ts`, `rdp.ts`, `server.ts`, `compose.yaml`, `guacd/Dockerfile`; `.env.example` and
   `session.ts` by one line
 - **Copy from:** `services/gateway/src/rdp.ts`
-- **Not in this task:** shared browsers, the app
+- **Not in this task:** the app
 - **Check:** `cd services/gateway && npm test`
 
-## [ ] 5. A click on a web host opens a private browser
+## [ ] 5. A click opens the browser
 
-- **Proves:** AC-1, AC-7
-- **Do:** `startSessionSchema` gets `mode: "private" | "shared"` (default `private`). `issueTicket` makes the web grant.
-  `HostSession` treats web as a desktop (`openDesktop`), without File Explorer, Always-on and file drop. The fact line says
-  `Private: all is removed when you close it`, and `Not encrypted` for plain HTTP
-- **Change:** `src/lib/validation/session.ts`, `src/lib/server/services/session-ticket.service.ts`,
-  `src/components/dashboard/hosts/HostSession.tsx`, `OpenSessions.tsx`
-- **Not in this task:** more than one tab of a host, shared
+- **Proves:** AC-1, AC-3, AC-7
+- **Do:** `issueTicket` makes the browser grant from the type of the host. `HostSession` treats both as a desktop
+  (`openDesktop`), without File Explorer, Always-on and file drop. The fact line says `Private: all is removed when you
+  close it`, or `Public: everyone who may connect sees this screen and uses its logins`
+- **Change:** `src/lib/server/services/session-ticket.service.ts`, `src/components/dashboard/hosts/HostSession.tsx`, `OpenSessions.tsx`
+- **Not in this task:** more than one tab of a host
 - **Check:** `npx vitest run tests/unit/session-ticket.test.ts` (write it if it is not there)
 
-## [ ] 6. Several tabs of one host, and the shared browser
+## [ ] 6. Several private browsers of one host
 
-- **Proves:** AC-3, AC-4, AC-8, FR-2
-- **Do:** A tab has a key: `<hostId>`, `<hostId>~2` and so on for more private ones, `<hostId>~shared`. The address keeps
-  `?host=<key>`. The menu of a web host has **Open private browser** and **Open shared browser**. Before a shared one a
-  `ConfirmDialog`: title `Open the shared browser?`, text `Everyone who may connect sees this screen and uses the logins
-  made in it. It stays on until it is disabled.`, button `Open`. Its tab is named `<host> (shared)`
+- **Proves:** AC-8, FR-2
+- **Do:** A tab has a key: `<hostId>`, then `<hostId>~2` and so on. The address keeps `?host=<key>`. The menu of a private
+  browser has **Open another**. Its tabs are named `<host> 2` and so on
 - **Change:** `src/components/dashboard/hosts/session-store.ts`, `HostTree.tsx`, `HostsConsole.tsx`, `HostSession.tsx`, `SessionTabs.tsx`
 - **Copy from:** the context menu that `HostTree.tsx` has
 - **Check:** `npx vitest run tests/component` for the session store (write it)
 
-## [ ] 7. See and disable shared browsers (strong model)
+## [ ] 7. See and disable public browsers (strong model)
 
 - **Proves:** AC-5, AC-7, FR-4, FR-5, FR-8
 - **Do:** `src/lib/server/browser-runner.ts` (signed requests, `RUNNER_URL`, `RUNNER_SECRET` in `src/config/env.ts`). The
-  Hosts page reads the running shared ones of the tenant: a dot with `Shared browser on` in the list and the tree. Menu and
-  session line have **Disable shared browser** for who started it and `hosts:manage`, confirmed with `Its logins are
-  removed, and everyone in it is disconnected.` The action checks this on the server and logs `disabled the shared browser
-  of “<host>”`. `updateHost` with another address, port or plain HTTP, and `deleteHost`, disable it. The gateway says
-  `The shared browser was disabled.` when the browser is gone. Runner out of reach: no dots, and the action answers
+  Hosts page reads the running public ones of the tenant: a dot with `Public browser on` in the list and the tree. Menu
+  and session line have **Disable public browser** for who started it and `hosts:manage`, confirmed with `Its logins are
+  removed, and everyone in it is disconnected.` The action checks this on the server and logs `disabled the public browser
+  “<host>”`. `deleteHost`, and `updateHost` to another type, disable it. The gateway says
+  `The public browser was disabled.` when the browser is gone. Runner out of reach: no dots, and the action answers
   `The browser service does not answer.`
 - **Change:** `src/lib/server/browser-runner.ts`, `src/lib/server/host-actions.ts`, `src/app/dashboard/hosts/page.tsx`,
   `HostSession.tsx`, `HostTree.tsx`; `env.ts`, the list and `web.ts` by a few lines
