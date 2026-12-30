@@ -6,14 +6,17 @@ import { GATEWAY_PATH } from "./open-session";
 /** The files on the jump host, see services/gateway/src/file-api.ts. Each request has a ticket of its own. */
 export type Place = "temporary" | "persistent";
 export type StoredFile = { name: string; size: number; time: number };
+export type HostEntry = StoredFile & { isFolder: boolean };
+export type HostListing = { path: string; entries: HostEntry[]; isCut: boolean };
 
 export const PLACES: Record<Place, { title: string; folder: string; note: string }> = {
   temporary: { title: "Temporary files", folder: "Temporary", note: "Removed after 24 hours" },
   persistent: { title: "Persistent files", folder: "Persistent", note: "Stay until you delete them" },
 };
 
-/** What a row of the panel carries when it is dragged onto a terminal. */
+/** What dragged rows carry: files of the jump host, or paths of the host. */
 export const FILE_DRAG = "application/x-jumphost-file";
+export const HOST_DRAG = "application/x-host-file";
 const MOST_BYTES = 2 * 1024 ** 3;
 
 async function address(query: Record<string, string>): Promise<string> {
@@ -23,6 +26,11 @@ async function address(query: Record<string, string>): Promise<string> {
 
 export async function listFiles(place: Place): Promise<StoredFile[]> {
   return (await apiFetch<{ files: StoredFile[] }>(await address({ place }))).files;
+}
+
+/** A folder of the host of an open terminal. An empty path is its home folder. */
+export async function listHost(session: string, path: string): Promise<HostListing> {
+  return apiFetch<HostListing>(await address({ session, path }));
 }
 
 /** Shows how one piece of work goes, in one toast. False when it failed. */
@@ -78,8 +86,8 @@ export const sendToHost = (session: string, place: Place, name: string, path: st
     return `${name} is on the host, in ${path || "the home folder"}`;
   });
 
-export const fetchFromHost = (session: string, path: string): Promise<boolean> =>
-  tell(`Fetching ${path} from the host`, async () => {
-    const { name } = await apiFetch<{ name: string }>(await address({ session, fetch: "", path }), { method: "POST" });
-    return `${name} is in Temporary files`;
+export const fetchFromHost = (session: string, path: string, place: Place): Promise<boolean> =>
+  tell(`Downloading ${path} from the host`, async () => {
+    const { name } = await apiFetch<{ name: string }>(await address({ session, fetch: "", path, place }), { method: "POST" });
+    return `${name} is in ${PLACES[place].title}`;
   });

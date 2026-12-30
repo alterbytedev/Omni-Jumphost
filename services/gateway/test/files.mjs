@@ -14,12 +14,24 @@ const drop = (name, buffer) => active(page).getByRole("application", { name: "Re
   data.items.add(new File([Uint8Array.from(atob(base64), (letter) => letter.charCodeAt(0))], name));
   room.dispatchEvent(new DragEvent("drop", { dataTransfer: data, bubbles: true, cancelable: true }));
 }, { name, base64: buffer.toString("base64") });
-const panelOf = (title) => active(page).getByRole("complementary", { name: title });
-const open = async (title) => { await active(page).getByRole("button", { name: title }).click(); return panelOf(title); };
+const manager = () => active(page).getByRole("group", { name: "Files" });
+const jump = () => manager().getByRole("region", { name: "Jump host" });
+const host = () => manager().getByRole("region", { name: "Host", exact: true });
+const openFiles = () => active(page).getByRole("button", { name: "Files", exact: true }).click();
+const tick = (side, name) => side.getByRole("checkbox", { name: `Select ${name}` }).check();
+const goTo = async (path) => { await host().getByLabel("Folder on the host").fill(path); await host().getByLabel("Folder on the host").press("Enter"); };
+const appears = (side, name) => side.getByRole("cell", { name, exact: true }).first().waitFor({ timeout: 15_000 }).then(() => true, () => false);
+const remove = async (names) => {
+  for (const name of names) await tick(jump(), name);
+  await jump().getByRole("button", { name: "Delete" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Delete" }).click();
+  for (const name of names) await jump().getByRole("cell", { name, exact: true }).waitFor({ state: "detached" });
+};
 const home = `/home/${env.TARGET_TEST_USERNAME}`;
 
 const tag = randomBytes(4).toString("hex");
 const file = { name: `fw ${tag} é.bin`, content: randomBytes(3 * 1024 * 1024) };
+const config = `config-${tag}.cfg`;
 
 console.log("== a host");
 const status = await connect(page, "TEST");
@@ -30,51 +42,53 @@ await drop(file.name, file.content);
 check("the file is sent", await shown(`${file.name} is on the host, in the home folder`));
 check("and is on the host, unchanged", run("ssh-test", `sha256sum "${home}/${file.name}"`).startsWith(hash(file.content)));
 
-console.log("\n== the panel");
-let panel = await open("Temporary files");
-await panel.getByText(file.name).waitFor();
-check("it is in Temporary files", true);
-await panel.getByRole("button", { name: `Keep ${file.name}` }).click();
-check("it can be kept", await shown(`${file.name} is in Persistent files`));
-panel = await open("Persistent files");
-await panel.getByText(file.name).waitFor();
-await panel.getByLabel("Folder on the host").fill("/tmp");
-await panel.getByRole("button", { name: `Send ${file.name} to the host` }).click();
-check("it is sent to a folder", await shown(`${file.name} is on the host, in /tmp`) && run("ssh-test", `sha256sum "/tmp/${file.name}"`).startsWith(hash(file.content)));
-const [download] = await Promise.all([page.waitForEvent("download"), panel.getByRole("button", { name: `Save ${file.name}` }).click()]);
-const saved = await (await download.createReadStream()).toArray();
-check("it is saved to the computer, unchanged", hash(Buffer.concat(saved)) === hash(file.content) && download.suggestedFilename() === file.name, download.suggestedFilename());
+console.log("\n== the file manager");
+run("ssh-test", `mkdir -p /tmp/d-${tag}; echo hostname ${tag} > /tmp/d-${tag}/${config}; chmod -R a+rwX /tmp/d-${tag}`);
+await openFiles();
+check("the file is in Temporary files", await appears(jump(), file.name));
+check("the host side shows the home folder", await appears(host(), file.name));
 await picture("ssh-files");
+await tick(jump(), file.name);
+await jump().getByRole("button", { name: "Keep" }).click();
+check("it can be kept", await shown(`${file.name} is in Persistent files`));
+await jump().getByRole("button", { name: "Persistent files" }).click();
+await goTo("/tmp");
+await host().getByRole("button", { name: `d-${tag}` }).click();
+check("a folder of the host opens", await appears(host(), config));
+await tick(jump(), file.name);
+await jump().getByRole("button", { name: "To host" }).click();
+check("it is sent to the folder on show", await shown(`${file.name} is on the host, in /tmp/d-${tag}`) && run("ssh-test", `sha256sum "/tmp/d-${tag}/${file.name}"`).startsWith(hash(file.content)));
+check("and the host side shows it", await appears(host(), file.name));
+const [download] = await Promise.all([page.waitForEvent("download"), jump().getByRole("button", { name: "Download to computer" }).click()]);
+const saved = await (await download.createReadStream()).toArray();
+check("it is downloaded to the computer, unchanged", hash(Buffer.concat(saved)) === hash(file.content) && download.suggestedFilename() === file.name, download.suggestedFilename());
 
-console.log("\n== fetch from the host");
-const config = `config-${tag}.cfg`;
-run("ssh-test", `echo hostname ${tag} > /tmp/${config}; chmod 644 /tmp/${config}`);
-await panel.getByLabel("File on the host").fill(`/tmp/${config}`);
-await panel.getByRole("button", { name: "Fetch" }).click();
-check("a file of the host is fetched", await shown(`${config} is in Temporary files`));
+console.log("\n== from the host");
+await jump().getByRole("button", { name: "Temporary files" }).click();
+await host().getByRole("row", { name: new RegExp(config) }).dragTo(jump());
+check("a file dragged from the host arrives", await appears(jump(), config));
 check("unchanged", run("gateway", `cat /files/*/*/Temporary/${config}`) === `hostname ${tag}`);
-await panel.getByLabel("File on the host").fill("/tmp/none");
-await panel.getByRole("button", { name: "Fetch" }).click();
-check("a missing file is named with the reason of the host", await shown(/No such file/));
+await goTo("/tmp/none");
+check("a missing folder is named with the reason of the host", await host().getByRole("alert").getByText(/No such file/).waitFor().then(() => true, () => false));
+await goTo("/tmp");
+await host().getByRole("button", { name: "Folder above" }).click();
+check("the folder above opens", await appears(host(), "etc"));
 
 console.log("\n== an old device");
-await panel.getByRole("button", { name: "Close files" }).click();
+await manager().getByRole("button", { name: "Close files" }).click();
 const old = await connect(page, "OLD");
 check("it opens", /time to connect/i.test(old), old);
 await drop(`old-${tag}.txt`, Buffer.from(tag));
 check("a dropped file is sent over its old algorithms", await shown(`old-${tag}.txt is on the host`) && run("ssh-old", `cat ${home}/old-${tag}.txt`) === tag);
-panel = await open("Persistent files");
-check("the persistent file is there with another host", await panel.getByText(file.name).waitFor({ timeout: 10_000 }).then(() => true, () => false));
+await openFiles();
+await jump().getByRole("button", { name: "Persistent files" }).click();
+check("the persistent file is there with another host", await appears(jump(), file.name));
 
 console.log("\n== clean up");
-for (const [title, names] of [["Persistent files", [file.name]], ["Temporary files", [config, `old-${tag}.txt`]]]) {
-  if (title === "Temporary files") panel = await open(title);
-  for (const name of names) {
-    await panel.getByRole("button", { name: `Delete ${name}` }).click();
-    await page.getByRole("dialog").getByRole("button", { name: "Delete" }).click();
-    await panel.getByText(name, { exact: true }).waitFor({ state: "detached" });
-  }
-}
+await remove([file.name]);
+await jump().getByRole("button", { name: "Temporary files" }).click();
+await appears(jump(), config);
+await remove([config, `old-${tag}.txt`]);
 check("deleted files are gone from the disk", run("gateway", `find /files -name "*${tag}*"`) === "");
 await page.setViewportSize({ width: 390, height: 844 });
 await wait(1000);

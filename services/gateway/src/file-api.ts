@@ -6,6 +6,7 @@ import { randomUUID } from "node:crypto";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { PassThrough, Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
+import { listFolder } from "./browse.ts";
 import { checkName, FileError, isPlace, type FileStore, type Owner, type Place } from "./files.ts";
 import { fetchFile, ScpError, send } from "./scp.ts";
 import type { Grant } from "./session.ts";
@@ -38,29 +39,36 @@ const attachment = (name: string): string =>
   `attachment; filename*=UTF-8''${encodeURIComponent(name).replace(/['()*]/g, (letter) => `%${letter.charCodeAt(0).toString(16)}`)}`;
 
 export function fileApi({ store, redeem, origins, sessions, log }: FileApiOptions) {
-  /** Copies one file between the store and the host of an open terminal of the same person. */
-  async function transfer(query: URLSearchParams, owner: Owner): Promise<{ name: string }> {
+  /** The open terminal of the same person. */
+  function terminal(query: URLSearchParams, owner: Owner): SshSession {
     const session = sessions.get(query.get("session") ?? "");
     if (session?.owner.userId !== owner.userId || session.owner.tenantId !== owner.tenantId) {
       throw new FileError("This session is not open.", 404);
     }
+    return session;
+  }
+
+  /** Copies one file between the store and the host of a terminal. */
+  async function transfer(query: URLSearchParams, owner: Owner): Promise<{ name: string }> {
+    const session = terminal(query, owner);
     const path = query.get("path") ?? "";
     const note = (what: string, name: string, bytes: number) =>
       log(`file ${what} ${JSON.stringify(name)}: ${bytes} bytes, ${session.host}, user ${owner.userId}`);
 
+    const place = query.get("place");
+    if (!isPlace(place)) throw new FileError("Unknown request.", 404);
     if (query.has("fetch")) {
       const name = checkName(path.split(/[/:]/).pop() ?? "");
       let bytes = 0;
       await session.run((client) => fetchFile(client, path, (size, content) => {
         bytes = size;
-        return store.add(owner, "temporary", name, Readable.from(content), size);
+        return store.add(owner, place, name, Readable.from(content), size);
       }));
       note("fetched from the host", name, bytes);
       return { name };
     }
-    const place = query.get("place");
     const name = checkName(query.get("name") ?? "");
-    if (!query.has("send") || !isPlace(place)) throw new FileError("Unknown request.", 404);
+    if (!query.has("send")) throw new FileError("Unknown request.", 404);
     const { stream, size } = await store.open(owner, place, name);
     try {
       await session.run((client) => send(client, path, name, stream, size));
@@ -122,9 +130,11 @@ export function fileApi({ store, redeem, origins, sessions, log }: FileApiOption
       const grant = await redeem(query.get("ticket") ?? "");
       // A ticket for a session holds the password of a host, and opens only that session.
       if (!grant || "target" in grant) throw new FileError("This request is too old. Try again.", 403);
-      const data = query.has("session") && request.method === "POST"
-        ? await transfer(query, grant.owner)
-        : await answer(request, response, query, grant.owner);
+      let data: unknown;
+      if (!query.has("session")) data = await answer(request, response, query, grant.owner);
+      else if (request.method === "POST") data = await transfer(query, grant.owner);
+      else if (request.method === "GET") data = await terminal(query, grant.owner).run((client) => listFolder(client, query.get("path") ?? ""));
+      else throw new FileError("Unknown request.", 404);
       if (data !== undefined) json(response, 200, { data });
     } catch (error) {
       // Not 502 for the host: a proxy in front, such as Cloudflare, puts its own page there, and the reason is lost.

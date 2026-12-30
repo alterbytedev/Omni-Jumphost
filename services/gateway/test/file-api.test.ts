@@ -70,8 +70,9 @@ test("copies only over an own open session, and gives the reason of the host", a
   await send("PUT", "place=temporary&name=f", { body: "x" });
   const copy = "session=s1&send&place=temporary&name=f&path=";
   assert.equal((await send("POST", copy, { ticket: "other" })).status, 404);
-  assert.equal((await send("POST", "session=none&fetch&path=x")).status, 404);
+  assert.equal((await send("POST", "session=none&fetch&place=temporary&path=x")).status, 404);
+  assert.equal((await send("GET", "session=s1&path=", { ticket: "other" })).status, 404);
   const failed = await send("POST", copy);
   assert.deepEqual([failed.status, failed.error], [422, "No space left"]);
-  assert.equal((await send("POST", "session=s1&fetch&path=..")).status, 400);
+  assert.equal((await send("POST", "session=s1&fetch&place=temporary&path=..")).status, 400);
 });

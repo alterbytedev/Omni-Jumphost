@@ -85,13 +85,15 @@ The server must offer TLS or NLA. The gateway must reach its port 3389.
 
 ## Files
 
-Each person has **Temporary files**, removed 24 hours after they arrive, and **Persistent files**, on the jump host.
-The two buttons of a session open them: add by drag and drop, save to the computer, keep or delete. One file is at
-most 2 GB, and each of the two places 5 GB. Nobody else sees them.
+**Files** on a session opens a file manager: the jump host on the left, and for SSH the host on the right.
 
-**SSH:** a file dropped on the terminal, from the computer or from the panel, is copied to the host over SCP, into the
-home folder or the **Folder on the host** of the panel. **File on the host** fetches one into Temporary files. The
-host needs SCP; no SFTP is used.
+Each person has **Temporary files**, removed 24 hours after they arrive, and **Persistent files**, on the jump host.
+Upload from the computer, download to it, keep or delete. One file is at most 2 GB, and each of the two places 5 GB.
+Nobody else sees them.
+
+**SSH:** tick files and use **To host** or **To jump host**, or drag them across. They are copied over SCP, into the
+folder that is on show. A file of the computer dropped on the host side or the terminal goes there too. The folders of
+the host are listed over SFTP; a host without it, such as many switches, takes a typed path instead.
 
 **RDP:** the drive **Jumphost** (in Windows: under This PC) has the folders `Temporary` and `Persistent` of the person
 who is signed in. A file dropped on the desktop goes into `Temporary`. A file that you put in the folder `Download` is

@@ -74,17 +74,18 @@ check("the gateway names it, with size", logged(`file added from the computer ${
 // What the desktop writes to the drive is in the panel.
 const fromHost = `desktop ${randomBytes(4).toString("hex")}.txt`;
 run("guacd", `d=$(dirname /files/*/*/Temporary/"${file.name}"); echo x > "$d/${fromHost}"`);
-await page.getByRole("button", { name: "Temporary files" }).click();
-const panel = active(page).getByRole("complementary", { name: "Temporary files" });
-await panel.getByText(fromHost).waitFor({ timeout: 10_000 }).catch(() => {});
-check("a file that appears on the drive is in the panel", await panel.getByText(fromHost).isVisible());
+const openFiles = () => active(page).getByRole("button", { name: "Files", exact: true }).click();
+await openFiles();
+const manager = active(page).getByRole("group", { name: "Files" });
+const listed = (name) => manager.getByRole("cell", { name, exact: true });
+await listed(fromHost).waitFor({ timeout: 10_000 }).catch(() => {});
+check("a file that appears on the drive is in the file manager", await listed(fromHost).isVisible());
 await picture("rdp-files");
-for (const name of [fromHost, file.name]) {
-  await panel.getByRole("button", { name: `Delete ${name}` }).click();
-  await page.getByRole("dialog").getByRole("button", { name: "Delete" }).click();
-  await panel.getByText(name, { exact: true }).waitFor({ state: "detached" });
-}
-await page.getByRole("button", { name: "Temporary files" }).click();
+for (const name of [fromHost, file.name]) await manager.getByRole("checkbox", { name: `Select ${name}` }).check();
+await manager.getByRole("button", { name: "Delete" }).click();
+await page.getByRole("dialog").getByRole("button", { name: "Delete" }).click();
+await listed(file.name).waitFor({ state: "detached" });
+await openFiles();
 
 console.log("\n== the drive cannot be written from the browser");
 // Whoever has a ticket can send instructions: the limits of the file requests must still hold.

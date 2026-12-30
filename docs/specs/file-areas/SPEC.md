@@ -20,17 +20,18 @@ and drop: over SCP for SSH, over the RDP drive for a desktop.
 
 **In scope**
 
-- Two buttons on each session, **Temporary files** and **Persistent files**. Each opens a panel beside the screen
-  that lists the files that are on the jump host.
-- In the panel: add by drag and drop or a file picker, save to the computer, delete, move to Persistent.
-- SSH: drop a file of the panel, or of the computer, on the terminal to copy it to the host over SCP. Fetch a file
-  of the host into the panel by its path.
-- RDP: the drive **Jumphost** has the folders `Temporary` and `Persistent`, the same files as in the panel. A file
+- A button **Files** on each session opens a file manager over the screen, as in WinSCP: the jump host on the left,
+  with **Temporary files** and **Persistent files**, and for SSH the folders of the host on the right.
+- Jump host side: upload from the computer, download to the computer, keep, delete, several files at once.
+- SSH: files go both ways between the two sides, by button or drag and drop. A file of the computer dropped on the
+  host side or on the terminal is copied to the host.
+- RDP: the drive **Jumphost** has the folders `Temporary` and `Persistent`, the same files as on the left. A file
   dropped on the desktop goes into `Temporary`. The folder `Download` stays.
 
 **Non-goals (explicit)**
 
-- SFTP, FTP and TFTP, and the temporary file *server* that a device connects to (FR-51 of the PRD).
+- Copying over SFTP (it only lists folders), delete or rename on the host, whole folders, FTP, TFTP, and the temporary file *server* that a device connects to (FR-51 of the PRD).
+- A host side for RDP: the protocol cannot list the folders of Windows.
 - Folders inside the two places, sharing files between people, and transfer rights for each host folder.
 - Dropping a file straight into a window of the Windows desktop: in Windows one copies it from the drive.
 
@@ -39,20 +40,21 @@ and drop: over SCP for SSH, over the RDP drive for a desktop.
 | Actor | Scenario |
 |-------|----------|
 | Operator, SSH | Drags a firmware file into Persistent files once, then drops it on the terminal of each switch |
-| Operator, SSH | Types `/flash/config.cfg`, fetches it into Temporary files, saves it to the laptop |
+| Operator, SSH | Opens `/flash` on the host side, moves `config.cfg` to Temporary files, downloads it to the laptop |
 | Operator, RDP | Drops an installer in Temporary files, and copies it in Windows from the drive Jumphost |
 
 ## Functional requirements
 
 | ID | Requirement |
 |----|-------------|
-| FR-1 | A session has the two buttons. The panel lists name, size and date of the files of this person |
+| FR-1 | A session has the button **Files**. The jump host side lists name, size and date of the files of this person |
 | FR-2 | A temporary file is removed 24 hours after it arrived. A persistent file stays until its owner deletes it |
 | FR-3 | One file is at most 2 GB. One person keeps at most 5 GB persistent and 5 GB temporary. A file over the limit is refused before it is sent |
-| FR-4 | SSH: a dropped file is copied over SCP to the home folder of the host, or to the path typed in the panel |
-| FR-5 | SSH: a path of the host is fetched over SCP into Temporary files |
+| FR-4 | SSH: a file is copied over SCP into the folder that the host side shows, at first the home folder |
+| FR-5 | SSH: a file of the host is copied over SCP into the place that the jump host side shows |
 | FR-6 | RDP: the drive Jumphost shows the two folders of the person who is signed in, and of nobody else |
 | FR-7 | Progress, success and failure of each transfer are shown, with the reason of the host |
+| FR-9 | SSH: the host side lists folders over SFTP. A host without SFTP says so, and takes a typed path |
 | FR-8 | The gateway logs each transfer with person, host, name, size and direction |
 
 ## Acceptance criteria

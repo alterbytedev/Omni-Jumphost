@@ -1,15 +1,15 @@
 "use client";
 
 import { useEffect, useRef, useState, type DragEvent, type ReactNode } from "react";
-import { Clock, HardDrive, Plug, SlidersHorizontal, SquareArrowOutUpRight, Unplug } from "lucide-react";
+import { FolderOpen, Plug, SlidersHorizontal, SquareArrowOutUpRight, Unplug } from "lucide-react";
 import { toast } from "sonner";
 import { Button, Callout, ConfirmDialog, Status } from "@/components/ui";
 import { apiFetch } from "@/lib/api";
 import type { HostInfo } from "@/lib/types";
 import type { StartSession } from "@/lib/validation/session";
 import { cn } from "@/lib/utils";
-import { FilePanel } from "./FilePanel";
-import { addFile, FILE_DRAG, PLACES, sendToHost, type Place } from "./files-api";
+import { FileManager } from "./FileManager";
+import { addFile, sendToHost } from "./files-api";
 import { HostSettings } from "./HostSettings";
 import { openDesktop } from "./open-desktop";
 import { openSession, type OpenSession } from "./open-session";
@@ -47,10 +47,8 @@ export function HostSession({ host, isActive, onMoved }: { host: HostInfo; isAct
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isAsking, setIsAsking] = useState(false);
   const [state, setState] = useState<State>({ name: "connecting" });
-  const [place, setPlace] = useState<Place | null>(null);
-  const [filesVersion, setFilesVersion] = useState(0);
+  const [isShowingFiles, setIsShowingFiles] = useState(false);
   const [hostPath, setHostPath] = useState("");
-  const filesChanged = () => setFilesVersion((version) => version + 1);
   const terminalId = state.name === "connected" ? state.id : undefined;
   useEffect(() => {
     const element = screen.current;
@@ -100,26 +98,18 @@ export function HostSession({ host, isActive, onMoved }: { host: HostInfo; isAct
   }
 
   /**
-   * A file dropped on the screen. From the computer it goes into Temporary files first: a desktop finds it on its
-   * drive, a terminal gets it over SCP. A row of the panel is on the drive already.
+   * A file of the computer dropped on the screen goes into Temporary files first: a desktop finds it on its drive, a
+   * terminal gets it over SCP, in the folder that the file manager showed last.
    */
   async function dropOnScreen(event: DragEvent) {
     event.preventDefault();
     if (state.name !== "connected") return void toast.error("Connect first, then drop the file.");
-    const dragged = event.dataTransfer.getData(FILE_DRAG);
-    if (dragged) {
-      const { place: from, name } = JSON.parse(dragged) as { place: Place; name: string };
-      if (terminalId) await sendToHost(terminalId, from, name, hostPath);
-      else toast.info(`${name} is on the drive Jumphost, in the folder ${PLACES[from].folder}`);
-      return;
-    }
     // One after the other: a switch may take one copy at a time.
     await [...event.dataTransfer.files].reduce((before, file) => before.then(() => take(file)), Promise.resolve());
   }
 
   async function take(file: File) {
     if (!(await addFile("temporary", file))) return;
-    filesChanged();
     if (terminalId) await sendToHost(terminalId, "temporary", file.name, hostPath);
     else toast.info(`${file.name} is in the folder Temporary of the drive Jumphost`);
   }
@@ -140,14 +130,11 @@ export function HostSession({ host, isActive, onMoved }: { host: HostInfo; isAct
           </dl>
         </div>
         <div className="ml-auto flex items-center gap-1">
-          {isActive && (["temporary", "persistent"] as const).map((one) => {
-            const Icon = one === "temporary" ? Clock : HardDrive;
-            return (
-              <Button key={one} variant={place === one ? "secondary" : "ghost"} size="sm" aria-pressed={place === one} title={PLACES[one].title} onClick={() => setPlace(place === one ? null : one)}>
-                <Icon /><span className="max-xl:sr-only">{PLACES[one].title}</span>
-              </Button>
-            );
-          })}
+          {isActive && (
+            <Button variant={isShowingFiles ? "secondary" : "ghost"} size="sm" aria-pressed={isShowingFiles} onClick={() => setIsShowingFiles(!isShowingFiles)}>
+              <FolderOpen /><span className="max-sm:sr-only">Files</span>
+            </Button>
+          )}
           <Button variant="ghost" size="sm" onClick={() => setIsSettingsOpen(true)}><SlidersHorizontal /><span className="max-sm:sr-only">Settings</span></Button>
           {onMoved && (
             <Button variant="ghost" size="sm" onClick={() => (state.name === "connected" ? setIsAsking(true) : move())}><SquareArrowOutUpRight /><span className="max-sm:sr-only">New window</span></Button>
@@ -169,25 +156,22 @@ export function HostSession({ host, isActive, onMoved }: { host: HostInfo; isAct
         </div>
       </div>
       {state.name === "closed" && <div role="alert" className="shrink-0 p-2"><Callout variant="warning">{state.reason}</Callout></div>}
-      <div className="flex min-h-0 flex-1 flex-col md:flex-row">
+      <div className="relative flex min-h-0 flex-1 flex-col">
         <div
           ref={screen}
           role="application"
           aria-label="Remote screen"
-          className={cn("min-h-0 min-w-0 flex-1 overflow-hidden bg-black outline-none focus-within:ring-2 focus-within:ring-ring focus-within:ring-inset", !isDesktop && "p-2 font-mono")}
-          onDragOver={(event) => {
-            const { types } = event.dataTransfer;
-            if (types.includes("Files") || types.includes(FILE_DRAG)) event.preventDefault();
-          }}
+          className={cn("min-h-0 w-full flex-1 overflow-hidden bg-black outline-none focus-within:ring-2 focus-within:ring-ring focus-within:ring-inset", !isDesktop && "p-2 font-mono")}
+          onDragOver={(event) => { if (event.dataTransfer.types.includes("Files")) event.preventDefault(); }}
           onDrop={(event) => void dropOnScreen(event)}
         />
-        {isActive && place && (
-          <FilePanel
-            place={place}
-            version={filesVersion}
-            terminal={terminalId ? { id: terminalId, path: hostPath, onPathChange: setHostPath } : undefined}
-            onChanged={filesChanged}
-            onClose={() => setPlace(null)}
+        {isActive && isShowingFiles && (
+          <FileManager
+            isDesktop={isDesktop}
+            terminalId={terminalId}
+            hostPath={hostPath}
+            onHostPathChange={setHostPath}
+            onClose={() => { setIsShowingFiles(false); session.current?.focus(); }}
           />
         )}
       </div>
