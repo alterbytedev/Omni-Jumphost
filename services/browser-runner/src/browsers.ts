@@ -60,10 +60,15 @@ export function browsers(call: Docker, settings: Settings) {
   /** What is not there is removed already. */
   const gone = (error: unknown): void => { if (!(error instanceof DockerError && error.status === 404)) throw error; };
 
+  /** On their way out. Not listed any more: who looks at one is told that it is gone the moment its screen drops. */
+  const removing = new Set<string>();
+
   async function destroy(id: string): Promise<void> {
+    removing.add(id);
     await call("DELETE", `/containers/jh-${id}-browser?force=true&v=true`).catch(gone);
     await call("DELETE", `/containers/jh-${id}-gate?force=true&v=true`).catch(gone);
     await call("DELETE", `/networks/jh-${id}`).catch(gone);
+    removing.delete(id);
   }
 
   async function ready(name: string): Promise<void> {
@@ -84,7 +89,11 @@ export function browsers(call: Docker, settings: Settings) {
       .flatMap(({ IPAM }) => (IPAM.Config ?? []).flatMap(({ Subnet }) => (Subnet?.includes(".") ? [Subnet] : []))).join(",");
   }
 
-  const check = (command: string) => ({ Test: ["CMD-SHELL", command], Interval: 1e9, StartPeriod: 30e9, StartInterval: 25e7, Retries: 3 });
+  /**
+   * Healthy when the screen listens (port 5900 is 170C). Never by connecting: the VNC server bans an address that
+   * connects and does not sign in, and that is the address every viewer comes from.
+   */
+  const check = { Test: ["CMD-SHELL", "grep -q ':170C [0-9A-F]*:0000 0A' /proc/net/tcp /proc/net/tcp6"], Interval: 30e9, StartPeriod: 30e9, StartInterval: 25e7, Retries: 3 };
 
   async function create(wanted: NewBrowser): Promise<Screen> {
     const existing = await all();
@@ -124,7 +133,7 @@ export function browsers(call: Docker, settings: Settings) {
       await call("POST", `/containers/create?name=${network}-gate`, {
         Image: settings.gateImage, User: "node", Cmd: ["node", "gate.mjs"], Labels: labels("gate"),
         Env: [`VNC_NAME=vnc-${id}`, `BARRED_SUBNETS=${barred}`],
-        Healthcheck: check(`node -e "require('net').connect(5900,'vnc-${id}').on('connect',()=>process.exit()).on('error',()=>process.exit(1))"`),
+        Healthcheck: check,
         HostConfig: { ...host, SecurityOpt: ["no-new-privileges:true"], NetworkMode: settings.browseNetwork, ReadonlyRootfs: true },
       });
       await call("POST", `/networks/${network}/connect`, { Container: `${network}-gate`, EndpointConfig: { Aliases: ["gate"] } });
@@ -132,7 +141,7 @@ export function browsers(call: Docker, settings: Settings) {
       await call("POST", `/containers/create?name=${network}-browser`, {
         Image: settings.browserImage, Labels: labels("browser"),
         Env: [`VNC_PASSWORD=${password}`, `SCREEN=${wanted.width}x${wanted.height}`, "PROXY=http://gate:3128", `START_URL=${wanted.startUrl}`],
-        Healthcheck: check("bash -c '</dev/tcp/127.0.0.1/5900'"),
+        Healthcheck: check,
         HostConfig: {
           ...hardening(GB), ShmSize: GB / 4, NetworkMode: network,
           SecurityOpt: ["no-new-privileges:true", `seccomp=${settings.seccomp}`],
@@ -152,7 +161,7 @@ export function browsers(call: Docker, settings: Settings) {
 
   return {
     start: (wanted: NewBrowser) => inTurn(() => create(wanted)),
-    list: async (tenantId: string): Promise<BrowserInfo[]> => (await all()).filter(({ Labels }) => Labels[`${LABEL}.tenant`] === tenantId).map(info),
+    list: async (tenantId: string): Promise<BrowserInfo[]> => (await all()).filter(({ Labels }) => Labels[`${LABEL}.tenant`] === tenantId).map(info).filter(({ id }) => !removing.has(id)),
     /** False when the tenant has no such browser. */
     remove: (tenantId: string, id: string) => inTurn(async () => {
       const found = (await all()).some(({ Labels }) => Labels[`${LABEL}.id`] === id && Labels[`${LABEL}.tenant`] === tenantId);
