@@ -22,4 +22,7 @@ export const inviteSchema = z.object({
   role: z.enum(TENANT_ROLES, "Choose a role"),
 });
 
+/** With one team there is a link to pass on; an invitation by email only when asked for. */
+export const addMemberSchema = inviteSchema.extend({ byEmail: z.boolean() });
+
 export const memberRoleSchema = z.object({ role: z.enum(TENANT_ROLES, "Choose a role") });

@@ -3,13 +3,13 @@
 import { useState } from "react";
 import { toast } from "sonner";
 import { Plus } from "lucide-react";
+import { LinkToPassOn } from "@/components/dashboard/LinkToPassOn";
 import { RoleChoices } from "@/components/dashboard/tenant/RoleChoices";
 import { useTenantWords } from "@/components/providers/tenant-words-provider";
 import {
   Button,
   Choice,
   Combobox,
-  CopyButton,
   Form,
   FormField,
   Input,
@@ -47,26 +47,6 @@ function TenantAndRole() {
       </FormField>
       {chosen && <RoleChoices roles={getRolesBelow("super-admin")} defaultValue="viewer" />}
     </>
-  );
-}
-
-/** Shown once: the link is not kept anywhere, so nobody can ask for it later. */
-function LinkToPassOn({ link, onDone }: { link: string; onDone: () => void }) {
-  return (
-    <div className="space-y-4">
-      <FormField id="welcome-link" label="Link to choose a password" hint="Works once, for 7 days. It is shown only now.">
-        <Input id="welcome-link" readOnly value={link} onFocus={(event) => event.target.select()} />
-      </FormField>
-      <p className="text-muted-foreground">
-        Send it only to this person: whoever opens it first chooses the password.
-      </p>
-      <ModalActions>
-        <Button variant="outline" onClick={onDone}>
-          Done
-        </Button>
-        <CopyButton text={link}>Copy link</CopyButton>
-      </ModalActions>
-    </div>
   );
 }
 

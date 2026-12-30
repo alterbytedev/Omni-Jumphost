@@ -41,7 +41,8 @@ export async function sendWelcomeLink(user: { id: string; email: string }): Prom
 }
 
 /**
- * The same link, for a super admin to pass on. Only for a new account whose address they set as verified:
+ * The same link, to pass on by hand. Only for a new account whose address a super admin set as verified, or that
+ * an admin of the only team made:
  * using the link verifies the address, and here nothing proves that its owner got it.
  */
 export function createWelcomeLink(user: { id: string }): Promise<string> {

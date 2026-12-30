@@ -71,6 +71,11 @@ people stay.
 2. Choose **Add member**, enter the email and pick a role below your own.
 3. They sign in, or sign up, with **that email address** and accept.
 
+With one team the button is **Add user**, and no email goes out: the account is verified and in the team at once,
+and you get a link, shown once, where the person chooses a password. It works once, for 7 days. Send it only to
+them: whoever opens it first chooses the password. For someone who has an account already, tick **Send an
+invitation by email instead**.
+
 - An invitation is valid for 7 days. Inviting the same address again renews it.
 - Without email set up no message is sent, but the invitation still shows after signing in.
 - Public sign-up is closed at first: only invited people can make an account. A super admin can open it under **Site settings**.

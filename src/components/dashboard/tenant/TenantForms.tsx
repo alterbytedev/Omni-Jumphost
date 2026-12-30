@@ -2,9 +2,12 @@
 
 import { useState } from "react";
 import { toast } from "sonner";
+import { LinkToPassOn } from "@/components/dashboard/LinkToPassOn";
+import { useTenantWords } from "@/components/providers/tenant-words-provider";
 import { SettingsBody, SettingsRow, SettingsSection } from "@/components/layout/SettingsSection";
 import {
   Button,
+  Choice,
   ConfirmDialog,
   Form,
   FormField,
@@ -14,11 +17,11 @@ import {
   SubmitButton,
 } from "@/components/ui";
 import {
-  inviteMember,
+  addMember,
   leaveTenant,
   renameTenant,
 } from "@/lib/server/tenant-actions";
-import { inviteSchema, tenantNameSchema } from "@/lib/validation/tenant";
+import { addMemberSchema, tenantNameSchema } from "@/lib/validation/tenant";
 import type { TenantRole } from "@/lib/rbac";
 import { RoleChoices } from "./RoleChoices";
 
@@ -48,39 +51,73 @@ export function TenantSettings({ name, canRename }: { name: string; canRename: b
 /** `below` are the roles that the person may give, from `getRolesBelow`. */
 export function AddMember({ below }: { below: readonly TenantRole[] }) {
   const [open, setOpen] = useState(false);
+  const [added, setAdded] = useState<{ email: string; link: string }>();
+  const { multiTenant } = useTenantWords();
+  const title = multiTenant ? "Add member" : "Add user";
+
+  function finish() {
+    setOpen(false);
+    setAdded(undefined);
+  }
+
   return (
     <>
-      <Button onClick={() => setOpen(true)}>Add member</Button>
+      <Button onClick={() => setOpen(true)}>{title}</Button>
       <SidePanel
         open={open}
+        // Closed by accident? The link is still there when it opens again, until "Done".
         onOpenChange={setOpen}
-        title="Add member"
-        description="They get an invitation by email, and join after signing in or signing up with this address."
+        title={added ? "User added" : title}
+        description={
+          added
+            ? added.email
+            : multiTenant
+              ? "They get an invitation by email, and join after signing in or signing up with this address."
+              : "The account works at once. You get a link to send them, where they choose a password."
+        }
       >
-        <Form
-          key={String(open)}
-          schema={inviteSchema}
-          action={inviteMember}
-          onSuccess={({ email }) => {
-            toast.success(`Invitation sent to ${email}`);
-            setOpen(false);
-          }}
-          className="space-y-4"
-        >
-          <FormField name="email" label="Email">
-            <Input type="email" placeholder="name@company.com" />
-          </FormField>
-          <RoleChoices
-            roles={below}
-            defaultValue={below.includes("operator") ? "operator" : "viewer"}
-          />
-          <ModalActions>
-            <Button variant="outline" onClick={() => setOpen(false)}>
-              Cancel
-            </Button>
-            <SubmitButton>Send invitation</SubmitButton>
-          </ModalActions>
-        </Form>
+        {added ? (
+          <LinkToPassOn link={added.link} onDone={finish} />
+        ) : (
+          <Form
+            key={String(open)}
+            schema={addMemberSchema}
+            action={async (formData) => {
+              const result = await addMember(formData);
+              if (result?.data?.link) setAdded({ email: result.data.email, link: result.data.link });
+              return result;
+            }}
+            onSuccess={({ email, byEmail }) => {
+              const isInvite = multiTenant || byEmail;
+              toast.success(isInvite ? `Invitation sent to ${email}` : "User added");
+              // Otherwise the link is still to be copied.
+              if (isInvite) setOpen(false);
+            }}
+            className="space-y-4"
+          >
+            <FormField name="email" label="Email">
+              <Input type="email" placeholder="name@company.com" />
+            </FormField>
+            <RoleChoices
+              roles={below}
+              defaultValue={below.includes("operator") ? "operator" : "viewer"}
+            />
+            {!multiTenant && (
+              <Choice
+                type="checkbox"
+                name="byEmail"
+                label="Send an invitation by email instead"
+                description="For someone who has an account already."
+              />
+            )}
+            <ModalActions>
+              <Button variant="outline" onClick={() => setOpen(false)}>
+                Cancel
+              </Button>
+              <SubmitButton>{multiTenant ? "Send invitation" : "Add user"}</SubmitButton>
+            </ModalActions>
+          </Form>
+        )}
       </SidePanel>
     </>
   );

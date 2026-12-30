@@ -35,8 +35,13 @@ vi.mock("@/lib/server/email", () => ({ sendTenantInviteEmail }));
 const told = vi.hoisted(() => ({ notify: vi.fn(), notifyAddress: vi.fn(), notifyManagers: vi.fn(), removeNotifications: vi.fn() }));
 vi.mock("@/lib/server/services/notification.service", () => told);
 vi.mock("@/lib/server/rate-limit", async () => (await import("./mocks")).rateLimitMock());
+vi.mock("@/lib/server/account-links", () => ({ createWelcomeLink: vi.fn() }));
+vi.mock("@/lib/server/services/user.service", () => ({ addUser: vi.fn() }));
+vi.mock("@/lib/server/services/security-log.service", async () => (await import("./mocks")).securityLogMock());
 
 import { Prisma } from "@/generated/prisma";
+import { createWelcomeLink } from "@/lib/server/account-links";
+import { addUser } from "@/lib/server/services/user.service";
 import * as actions from "@/lib/server/tenant-actions";
 import * as service from "@/lib/server/services/tenant.service";
 import { findTenant, getActiveTenant } from "@/lib/server/tenant";
@@ -66,6 +71,39 @@ beforeEach(() => {
   db.$transaction.mockImplementation((run: (tx: typeof db) => unknown) => run(db));
   inside("operator");
   db.tenantInvite.upsert.mockResolvedValue({ id: "i" });
+});
+
+describe("adding someone to the only team", () => {
+  const add = (values: Record<string, string>) => actions.addMember(form({ email: "new@b.co", role: "operator", ...values }));
+  beforeEach(() => {
+    inside("admin");
+    db.siteConfig.findFirst.mockResolvedValue({ multiTenant: false });
+    vi.mocked(createWelcomeLink).mockResolvedValue("https://app/reset-password/abc");
+    vi.mocked(addUser).mockResolvedValue({ id: "n", email: "new@b.co" } as Awaited<ReturnType<typeof addUser>>);
+  });
+
+  it("makes an account that is verified and gives the link, without an email", async () => {
+    expect(await add({})).toEqual({ success: true, data: { email: "new@b.co", link: "https://app/reset-password/abc" } });
+    expect(addUser).toHaveBeenCalledWith("new@b.co", { verified: true, tenant: { id: "c", role: "operator" } });
+    expect(guard.permissions).toHaveBeenLastCalledWith(["tenant:manage"]);
+    expect(sendTenantInviteEmail).not.toHaveBeenCalled();
+  });
+
+  it("invites by email when asked, and always with many tenants", async () => {
+    expect(await add({ byEmail: "on" })).toEqual({ success: true, data: { email: "new@b.co" } });
+    db.siteConfig.findFirst.mockResolvedValue({ multiTenant: true });
+    expect(await add({})).toEqual({ success: true, data: { email: "new@b.co" } });
+    expect(addUser).not.toHaveBeenCalled();
+    expect(createWelcomeLink).not.toHaveBeenCalled();
+  });
+
+  it("refuses a role that is not below, and an address with an account", async () => {
+    expect(await add({ role: "admin" })).toHaveProperty("fieldErrors.role");
+    expect(addUser).not.toHaveBeenCalled();
+    vi.mocked(addUser).mockRejectedValue(duplicate());
+    expect(await add({})).toHaveProperty("fieldErrors.email");
+    expect(createWelcomeLink).not.toHaveBeenCalled();
+  });
 });
 
 describe("changes that others make", () => {

@@ -2,18 +2,22 @@
 
 import { revalidatePath } from "next/cache";
 import { fieldError, parseForm } from "@/lib/forms";
-import type { Permission, TenantRole } from "@/lib/rbac";
+import { getRolesBelow, type Permission, type TenantRole } from "@/lib/rbac";
 import type { ActiveTenant } from "@/lib/types";
-import { inviteSchema, memberRoleSchema, tenantAdminSchema, tenantSchema, tenantNameSchema } from "@/lib/validation/tenant";
+import { addMemberSchema, inviteSchema, memberRoleSchema, tenantAdminSchema, tenantSchema, tenantNameSchema } from "@/lib/validation/tenant";
+import { createWelcomeLink } from "./account-links";
 import { showRules, withActionPermission, type ActionResult } from "./action-helpers";
 import { requireVerifiedAuth, type AuthUser } from "./auth";
 import { sendTenantInviteEmail } from "./email";
+import { isDuplicate } from "./prisma-errors";
 import { logActivity } from "./services/activity.service";
 import { notify, notifyAddress, notifyManagers, removeNotifications } from "./services/notification.service";
 import { checkRateLimit } from "./rate-limit";
 import { RuleError } from "./rules";
-import { readTenantWords } from "./site-config";
+import { isMultiTenant, readTenantWords } from "./site-config";
+import { logSecurity } from "./services/security-log.service";
 import * as tenants from "./services/tenant.service";
+import * as users from "./services/user.service";
 import { getActiveTenant } from "./tenant";
 
 const TENANT_PAGE = "/dashboard/tenant";
@@ -115,6 +119,46 @@ export async function inviteMember(formData: FormData): Promise<ActionResult> {
     if (!parsed.success) return parsed;
     return invite(tenant, user, parsed.data.email, parsed.data.role);
   });
+}
+
+/**
+ * With one team: an account that works at once, and a link to choose its password that the admin passes on.
+ * Not with many, where an admin of one customer could take the address of someone else.
+ * By email, or with many tenants, it is an invitation.
+ */
+export async function addMember(formData: FormData): Promise<ActionResult<{ email: string; link?: string }>> {
+  return withActionPermission(["tenant:manage"], (user) =>
+    showRules<{ email: string; link?: string }>(async () => {
+      const parsed = parseForm(addMemberSchema, formData);
+      if (!parsed.success) return parsed;
+      const { email, role, byEmail } = parsed.data;
+      const tenant = await getActiveTenant(user);
+
+      if (byEmail || (await isMultiTenant())) {
+        const refused = await invite(tenant, user, email, role);
+        if (refused) return { error: refused.error, fieldErrors: refused.fieldErrors };
+        revalidatePath("/", "layout");
+        return { success: true, data: { email } };
+      }
+
+      if (!getRolesBelow(tenant.rank).includes(role)) return fieldError("role", "You can only give a role below your own");
+      if (!(await checkRateLimit("tenant-invite", user.id)).allowed) return { error: "Too many people added. Try again in an hour." };
+      let added: { id: string; email: string };
+      try {
+        added = await users.addUser(email, { verified: true, tenant: { id: tenant.id, role } });
+      } catch (error) {
+        if (isDuplicate(error)) return fieldError("email", "This email already has an account. Send an invitation by email instead.");
+        throw error;
+      }
+      const link = await createWelcomeLink(added);
+      const { roles } = await readTenantWords();
+      await logSecurity("user.added", user, { detail: `${added.email}, with a link` });
+      await logActivity({ tenant, user }, "member.added", `added ${added.email} as ${roles[role]}`);
+      await notifyManagers(tenant.id, user.id, { title: `${added.email} was added to ${tenant.name}`, pushTitle: `Someone was added to ${tenant.name}`, href: TENANT_PAGE });
+      revalidatePath("/", "layout");
+      return { success: true, data: { email: added.email, link } };
+    })
+  );
 }
 
 export async function withdrawInvite(id: string): Promise<ActionResult> {
