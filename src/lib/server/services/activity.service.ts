@@ -6,15 +6,32 @@ import { reportError } from "@/lib/server/report-error";
 import { daysFromNow } from "@/lib/utils";
 import type { ActiveTenant } from "@/lib/types";
 
-/** Entries older than this are deleted when the tenant logs something new. */
-export const ACTIVITY_RETENTION_DAYS = 90;
 export const ACTIVITY_PAGE_SIZE = 25;
+const DEFAULT_RETENTION_DAYS = 90;
 const MAX_SUMMARY = 200;
 
 /** Who does something, and where. Services that write data take this instead of a bare tenant id. */
 export interface ActivityContext {
   tenant: Pick<ActiveTenant, "id">;
   user: { id: string; email: string };
+}
+
+export async function readLogRetention(tenantId: string): Promise<number> {
+  const tenant = await prisma.tenant.findUnique({ where: { id: tenantId }, select: { logRetentionDays: true } });
+  return tenant?.logRetentionDays ?? DEFAULT_RETENTION_DAYS;
+}
+
+/** Entries and recordings that are older than the tenant keeps them. */
+async function deleteOldLogs(tenantId: string): Promise<void> {
+  const cutoff = daysFromNow(-(await readLogRetention(tenantId)));
+  await prisma.activityLog.deleteMany({ where: { tenantId, createdAt: { lt: cutoff } } });
+  await prisma.sessionRecording.deleteMany({ where: { tenantId, startedAt: { lt: cutoff } } });
+}
+
+/** A shorter time takes effect at once. */
+export async function setLogRetention(tenantId: string, days: number): Promise<void> {
+  await prisma.tenant.update({ where: { id: tenantId }, data: { logRetentionDays: days } });
+  await deleteOldLogs(tenantId);
 }
 
 /**
@@ -28,7 +45,7 @@ export async function logActivity(
   { tenant, user }: ActivityContext,
   action: string,
   summary: string,
-  notes?: string
+  { notes, recordingId }: { notes?: string; recordingId?: string } = {}
 ): Promise<void> {
   try {
     await prisma.activityLog.create({
@@ -39,10 +56,10 @@ export async function logActivity(
         action,
         summary: summary.slice(0, MAX_SUMMARY),
         notes: notes || null,
+        recordingId: recordingId || null,
       },
     });
-    const cutoff = daysFromNow(-ACTIVITY_RETENTION_DAYS);
-    await prisma.activityLog.deleteMany({ where: { tenantId: tenant.id, createdAt: { lt: cutoff } } });
+    await deleteOldLogs(tenant.id);
   } catch (error) {
     await reportError(error, "activity-log");
   }
@@ -62,8 +79,8 @@ function parseCursor(cursor: string | undefined) {
   return match && createdAt && !Number.isNaN(createdAt.getTime()) ? { createdAt, id: match[2] } : null;
 }
 
-const select = { id: true, actor: true, summary: true, notes: true, createdAt: true } as const;
-type Entry = { id: string; actor: string; summary: string; notes: string | null; createdAt: Date };
+const select = { id: true, actor: true, summary: true, notes: true, recordingId: true, createdAt: true } as const;
+type Entry = { id: string; actor: string; summary: string; notes: string | null; recordingId: string | null; createdAt: Date };
 
 /**
  * The rows next to a cursor. A row comparison `(createdAt, id) < (...)` is a
@@ -73,10 +90,10 @@ type Entry = { id: string; actor: string; summary: string; notes: string | null;
 function nextTo(tenantId: string, edge: { createdAt: Date; id: string }, direction: "older" | "newer") {
   const when = Prisma.sql`(${edge.createdAt.toISOString()}::timestamp(3), ${edge.id}::text)`;
   return direction === "older"
-    ? Prisma.sql`SELECT id, actor, summary, notes, "createdAt" FROM "ActivityLog"
+    ? Prisma.sql`SELECT id, actor, summary, notes, "recordingId", "createdAt" FROM "ActivityLog"
         WHERE "tenantId" = ${tenantId} AND ("createdAt", id) < ${when}
         ORDER BY "createdAt" DESC, id DESC LIMIT ${ACTIVITY_PAGE_SIZE + 1}`
-    : Prisma.sql`SELECT id, actor, summary, notes, "createdAt" FROM "ActivityLog"
+    : Prisma.sql`SELECT id, actor, summary, notes, "recordingId", "createdAt" FROM "ActivityLog"
         WHERE "tenantId" = ${tenantId} AND ("createdAt", id) > ${when}
         ORDER BY "createdAt" ASC, id ASC LIMIT ${ACTIVITY_PAGE_SIZE + 1}`;
 }

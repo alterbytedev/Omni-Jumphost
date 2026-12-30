@@ -50,6 +50,7 @@ class Screen extends EventEmitter {
 
   send(data: Buffer | string, sent?: () => void): void {
     if (typeof data !== "string") {
+      this.#audit.recording?.output(data);
       this.#output.push(data);
       this.#bytes += data.length;
       while (this.#bytes > MOST_OUTPUT && this.#output.length > 1) this.#bytes -= this.#output.shift()!.length;
@@ -95,8 +96,22 @@ class Screen extends EventEmitter {
         if (text === '{"type":"end"}') return this.end();
         if (text.startsWith('{"type":"keep"')) return this.#keep(text === '{"type":"keep","on":true}');
       }
+      this.#record(data, isBinary);
       this.emit("message", data, isBinary);
     });
+  }
+
+  /** What was typed, and the size it was typed at. */
+  #record(data: Buffer, isBinary: boolean): void {
+    const recording = this.#audit.recording;
+    if (!recording) return;
+    if (isBinary) return recording.input(data);
+    try {
+      const { type, cols, rows } = JSON.parse(data.toString()) as { type?: unknown; cols?: unknown; rows?: unknown };
+      if (type === "resize" && typeof cols === "number" && typeof rows === "number") recording.size(cols, rows);
+    } catch {
+      // `startSsh` and `startTelnet` end a session that sends such a thing.
+    }
   }
 
   /** The output and state so far, for a browser that comes back. */

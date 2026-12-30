@@ -9,6 +9,7 @@ import { startRdp } from "./rdp.ts";
 import { encode } from "./protocol.ts";
 import { keptHosts, openTerminal } from "./keep.ts";
 import { createAudit } from "./audit.ts";
+import { createRecorder } from "./record.ts";
 import { redeemTicket, sendEvent, type Session } from "./session.ts";
 import { startSsh } from "./ssh.ts";
 import { startTelnet } from "./telnet.ts";
@@ -97,11 +98,16 @@ server.on("upgrade", async (request, socket, head) => {
 
   socket.off("error", onEarlyError);
   const opened = session;
+  const { owner: { tenantId, userId }, target: { id: hostId, type }, notes } = opened;
+  const who = { tenantId, userId, hostId, notes };
+  const recordingId = type === "ssh" || type === "telnet" ? randomUUID() : undefined;
+  const recording = recordingId
+    ? createRecorder((part) => sendEvent(APP_URL, SECRET, { ...who, recordingId, ...part }, "record"), log)
+    : undefined;
   const audit = createAudit((event, reason, seconds) => {
-    const { owner: { tenantId, userId }, target: { id: hostId }, notes } = opened;
-    sendEvent(APP_URL, SECRET, { tenantId, userId, hostId, notes, event, seconds, ...(reason && { reason: reason.slice(0, 200) }) })
+    sendEvent(APP_URL, SECRET, { ...who, event, seconds, ...(event !== "resumed" && { recordingId }), ...(reason && { reason: reason.slice(0, 200) }) })
       .catch((error: Error) => log(`not in the activity log: ${error.message}`));
-  });
+  }, recording);
   log(`start: target ${opened.target.id}, user ${opened.owner.userId}`);
   sockets.handleUpgrade(request, socket, head, (ws) => {
     if (barred) {

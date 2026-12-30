@@ -26,3 +26,7 @@ export const inviteSchema = z.object({
 export const addMemberSchema = inviteSchema.extend({ byEmail: z.boolean() });
 
 export const memberRoleSchema = z.object({ role: z.enum(TENANT_ROLES, "Choose a role") });
+
+export const logRetentionSchema = z.object({
+  days: z.number("Enter a number").int("Use a whole number").min(1, "Use 1 to 3650").max(3650, "Use 1 to 3650"),
+});

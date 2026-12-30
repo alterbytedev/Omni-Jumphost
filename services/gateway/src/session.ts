@@ -22,9 +22,9 @@ function signBody(secret: string, body: string): Record<string, string> {
 }
 
 /** For the activity log of the app. */
-export async function sendEvent(appUrl: string, secret: string, event: object): Promise<void> {
+export async function sendEvent(appUrl: string, secret: string, event: object, path: "events" | "record" = "events"): Promise<void> {
   const body = JSON.stringify(event);
-  const response = await fetch(`${appUrl}/api/sessions/events`, {
+  const response = await fetch(`${appUrl}/api/sessions/${path}`, {
     method: "POST",
     headers: { "Content-Type": "application/json", ...signBody(secret, body) },
     body,

@@ -1,11 +1,15 @@
 /** What happens in a session goes to the activity log of the app: connected, failed, ended. */
+import type { Recorder } from "./record.ts";
+
 export type AuditEvent = "connected" | "resumed" | "failed" | "ended";
 export type Audit = ReturnType<typeof createAudit>;
 
-export function createAudit(send: (event: AuditEvent, reason: string, seconds?: number) => void) {
+/** `recording` only for a terminal. */
+export function createAudit(send: (event: AuditEvent, reason: string, seconds?: number) => void, recording?: Recorder) {
   let since: number | undefined;
   let done = false;
   return {
+    recording,
     connected(): void {
       if (done || since !== undefined) return;
       since = Date.now();
@@ -17,6 +21,7 @@ export function createAudit(send: (event: AuditEvent, reason: string, seconds?: 
     closed(reason: string): void {
       if (done) return;
       done = true;
+      void recording?.end();
       if (since === undefined) send("failed", reason);
       else send("ended", reason, Math.round((Date.now() - since) / 1000));
     },

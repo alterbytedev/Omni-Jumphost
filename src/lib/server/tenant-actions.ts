@@ -4,13 +4,13 @@ import { revalidatePath } from "next/cache";
 import { fieldError, parseForm } from "@/lib/forms";
 import { getRolesBelow, type Permission, type TenantRole } from "@/lib/rbac";
 import type { ActiveTenant } from "@/lib/types";
-import { addMemberSchema, inviteSchema, memberRoleSchema, tenantAdminSchema, tenantSchema, tenantNameSchema } from "@/lib/validation/tenant";
+import { addMemberSchema, inviteSchema, memberRoleSchema, tenantAdminSchema, tenantSchema, tenantNameSchema, logRetentionSchema } from "@/lib/validation/tenant";
 import { createWelcomeLink } from "./account-links";
 import { showRules, withActionPermission, type ActionResult } from "./action-helpers";
 import { requireVerifiedAuth, type AuthUser } from "./auth";
 import { sendTenantInviteEmail } from "./email";
 import { isDuplicate } from "./prisma-errors";
-import { logActivity } from "./services/activity.service";
+import { logActivity, readLogRetention, setLogRetention } from "./services/activity.service";
 import { notify, notifyAddress, notifyManagers, removeNotifications } from "./services/notification.service";
 import { checkRateLimit } from "./rate-limit";
 import { RuleError } from "./rules";
@@ -110,6 +110,17 @@ export async function renameTenant(formData: FormData): Promise<ActionResult> {
     if (!parsed.success) return parsed;
     await tenants.renameTenant(tenant.id, parsed.data.name);
     await logActivity({ tenant, user }, "tenant.renamed", `changed the name from “${tenant.name}” to “${parsed.data.name}”`);
+  });
+}
+
+export async function saveLogRetention(formData: FormData): Promise<ActionResult> {
+  return manage("tenant:manage", async (tenant, user) => {
+    const parsed = parseForm(logRetentionSchema, formData);
+    if (!parsed.success) return parsed;
+    const before = await readLogRetention(tenant.id);
+    // Written first: a shorter time must not take away the line that says who chose it.
+    await setLogRetention(tenant.id, parsed.data.days);
+    await logActivity({ tenant, user }, "tenant.log-retention", `changed how long logs are kept from ${before} to ${parsed.data.days} days`);
   });
 }
 

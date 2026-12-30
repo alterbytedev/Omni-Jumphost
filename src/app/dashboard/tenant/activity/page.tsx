@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Page } from "@/components/layout/Page";
 import { ButtonLink, EmptyState, buttonVariants } from "@/components/ui";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Download, History } from "lucide-react";
 import { requirePageAccess, requireVerifiedAllPermissions } from "@/lib/server/auth";
-import { ACTIVITY_RETENTION_DAYS, listActivity } from "@/lib/server/services/activity.service";
+import { listActivity, readLogRetention } from "@/lib/server/services/activity.service";
 import { getActiveTenant } from "@/lib/server/tenant";
 import { formatDateTime } from "@/lib/utils";
 
@@ -21,13 +22,16 @@ export default async function ActivityPage({
   const tenant = await getActiveTenant(user);
 
   const { before, after } = await searchParams;
-  const { items, olderCursor, newerCursor } = await listActivity(tenant.id, { before, after });
+  const [{ items, olderCursor, newerCursor }, retention] = await Promise.all([
+    listActivity(tenant.id, { before, after }),
+    readLogRetention(tenant.id),
+  ]);
 
   return (
     <Page
       title="Activity"
       backHref="/dashboard/tenant"
-      description={`Who connected where and who changed what in ${tenant.name}. Entries are kept for ${ACTIVITY_RETENTION_DAYS} days.`}
+      description={`Who connected where and who changed what in ${tenant.name}. Entries are kept for ${retention} days.`}
       actions={items.length > 0 && <a className={buttonVariants({ variant: "outline", size: "sm" })} href="/api/activity/export" download><Download />Export CSV</a>}
     >
       {items.length === 0 ? (
@@ -53,6 +57,9 @@ export default async function ActivityPage({
                 </TableCell>
                 <TableCell label="What" className="wrap-anywhere">
                   {entry.summary}
+                  {entry.recordingId && (
+                    <Link href={`/dashboard/tenant/activity/${entry.recordingId}`} className="ml-2 font-medium text-primary hover:underline">View session</Link>
+                  )}
                 </TableCell>
                 <TableCell label="Notes" className="wrap-anywhere text-muted-foreground">
                   {entry.notes}

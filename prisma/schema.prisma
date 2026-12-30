@@ -245,6 +245,8 @@ model ErrorEvent {
 model Tenant {
   id        String   @id @default(cuid())
   name      String
+  /// How long the activity log and the recordings of sessions are kept.
+  logRetentionDays Int @default(90)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -254,6 +256,7 @@ model Tenant {
   peopleGroups  PeopleGroup[]
   hostGrants    HostGrant[]
   activity      ActivityLog[]
+  recordings    SessionRecording[]
   notifications Notification[]
   tasks         BackgroundTask[]
   // payments:start
@@ -292,6 +295,8 @@ model ActivityLog {
   summary   String
   /// What the person typed before they connected.
   notes     String?
+  /// Of the session that this entry started or ended. The recording may be gone.
+  recordingId String?
   createdAt DateTime @default(now())
 
   tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
@@ -516,3 +521,33 @@ model Payment {
 }
 
 // payments:end
+
+/// What a terminal session showed and what was typed in it.
+model SessionRecording {
+  /// Made by the gateway.
+  id        String   @id
+  tenantId  String
+  /// Email, so it stays when the person goes.
+  actor     String
+  hostName  String
+  notes     String?
+  startedAt DateTime @default(now())
+  endedAt   DateTime?
+  /// It was too long, and its end is not here.
+  truncated Boolean  @default(false)
+  tenant    Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  parts     RecordingPart[]
+
+  @@index([tenantId, startedAt])
+}
+
+model RecordingPart {
+  recordingId String
+  tenantId    String
+  seq         Int
+  /// The events, encrypted with VAULT_KEY: they can hold anything that was on the screen.
+  data        String
+  recording   SessionRecording @relation(fields: [recordingId], references: [id], onDelete: Cascade)
+
+  @@id([recordingId, seq])
+}

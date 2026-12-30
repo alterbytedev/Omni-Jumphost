@@ -20,10 +20,27 @@ import {
   addMember,
   leaveTenant,
   renameTenant,
+  saveLogRetention,
 } from "@/lib/server/tenant-actions";
-import { addMemberSchema, tenantNameSchema } from "@/lib/validation/tenant";
+import { addMemberSchema, logRetentionSchema, tenantNameSchema } from "@/lib/validation/tenant";
 import type { TenantRole } from "@/lib/rbac";
 import { RoleChoices } from "./RoleChoices";
+
+/** How long the activity log and the recordings are kept. */
+export function LogSettings({ days }: { days: number }) {
+  return (
+    <SettingsSection title="Logs" description="The activity log and the recordings of terminal sessions. Older ones are deleted.">
+      <SettingsBody>
+        <Form schema={logRetentionSchema} action={saveLogRetention} onSuccess={() => toast.success("Saved")} className="flex flex-wrap items-end gap-3">
+          <FormField name="days" label="Keep for (days)" hint="1 to 3650. A shorter time deletes at once" className="min-w-0 flex-1 basis-56">
+            <Input inputMode="numeric" defaultValue={days} />
+          </FormField>
+          <SubmitButton variant="outline">Save</SubmitButton>
+        </Form>
+      </SettingsBody>
+    </SettingsSection>
+  );
+}
 
 export function TenantSettings({ name, canRename }: { name: string; canRename: boolean }) {
   return (

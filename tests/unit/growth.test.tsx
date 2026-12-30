@@ -14,6 +14,7 @@ import { cleanPastedHtml, hasWords, readPastedText } from "@/components/ui/edito
 import { parseCsv, toCsv } from "@/lib/csv";
 import { addDays } from "@/lib/dates";
 import { parseForm } from "@/lib/forms";
+import { typedLines } from "@/lib/typed-lines";
 import { moveItem } from "@/lib/reorder";
 import { countWords, getPlainText, isEmptyRichText, type RichTextContent } from "@/lib/rich-text";
 import { redact } from "@/lib/server/redact";
@@ -52,6 +53,7 @@ const nothing = () => {};
 
 /** By the name of the function, and after a comma what is special. Also texts that someone could send on purpose. */
 const FUNCTIONS: Record<string, (size: number) => () => unknown> = {
+  typedLines: using((n) => many(n, (i): [number, string, string] => [i, "i", "ls -l\r"]), typedLines),
   toCsv: using((n) => many(n, (i) => [i, `a, "b" ${i}`]), toCsv),
   parseCsv: using((n) => toCsv(many(n, (i) => [i, `a, "b" ${i}`])), (text) => parseCsv(text)),
   "parseCsv, a quote that never ends": using((n) => `"${"x".repeat(n)}`, (text) => parseCsv(text)),

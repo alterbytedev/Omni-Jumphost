@@ -1,13 +1,18 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const { db, reportError } = vi.hoisted(() => ({
-  db: { activityLog: { create: vi.fn(), deleteMany: vi.fn(), findMany: vi.fn(), count: vi.fn() }, $queryRaw: vi.fn() },
+  db: {
+    activityLog: { create: vi.fn(), deleteMany: vi.fn(), findMany: vi.fn(), count: vi.fn() },
+    sessionRecording: { deleteMany: vi.fn() },
+    tenant: { findUnique: vi.fn(), update: vi.fn() },
+    $queryRaw: vi.fn(),
+  },
   reportError: vi.fn(),
 }));
 vi.mock("@/lib/server/prisma", () => ({ prisma: db }));
 vi.mock("@/lib/server/report-error", () => ({ reportError }));
 
-import { ACTIVITY_PAGE_SIZE, ACTIVITY_RETENTION_DAYS, listActivity, logActivity } from "@/lib/server/services/activity.service";
+import { ACTIVITY_PAGE_SIZE, listActivity, logActivity, setLogRetention } from "@/lib/server/services/activity.service";
 
 const user = { id: "u1", email: "ana@example.com" };
 const company = { tenant: { id: "c" }, user };
@@ -16,13 +21,14 @@ beforeEach(() => {
   vi.resetAllMocks();
   db.activityLog.findMany.mockResolvedValue([]);
   db.activityLog.count.mockResolvedValue(0);
+  db.tenant.findUnique.mockResolvedValue({ logRetentionDays: 30 });
 });
 
 describe("logActivity", () => {
   it("writes who, what and where", async () => {
     await logActivity(company, "member.removed", "removed bo@example.com");
     expect(db.activityLog.create).toHaveBeenCalledWith({
-      data: { tenantId: "c", actor: "ana@example.com", actorId: "u1", action: "member.removed", summary: "removed bo@example.com", notes: null },
+      data: { tenantId: "c", actor: "ana@example.com", actorId: "u1", action: "member.removed", summary: "removed bo@example.com", notes: null, recordingId: null },
     });
   });
 
@@ -31,7 +37,16 @@ describe("logActivity", () => {
     const { where } = db.activityLog.deleteMany.mock.calls[0][0];
     expect(where.tenantId).toBe("c");
     const age = Date.now() - where.createdAt.lt.getTime();
-    expect(Math.abs(age - ACTIVITY_RETENTION_DAYS * 86_400_000)).toBeLessThan(5_000);
+    expect(Math.abs(age - 30 * 86_400_000)).toBeLessThan(5_000);
+  });
+
+  it("deletes recordings after the same time, at once when the time is made shorter", async () => {
+    db.tenant.findUnique.mockResolvedValue({ logRetentionDays: 7 });
+    await setLogRetention("c", 7);
+    expect(db.tenant.update).toHaveBeenCalledWith({ where: { id: "c" }, data: { logRetentionDays: 7 } });
+    const { where } = db.sessionRecording.deleteMany.mock.calls[0][0];
+    expect(where.tenantId).toBe("c");
+    expect(Math.abs(Date.now() - where.startedAt.lt.getTime() - 7 * 86_400_000)).toBeLessThan(5_000);
   });
 
   it("cuts a long sentence, and a failure is reported and never thrown", async () => {

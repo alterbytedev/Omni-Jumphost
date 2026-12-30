@@ -68,6 +68,7 @@ describe("API routes", () => {
     // Only for services/gateway: its signature lets it in.
     "src/app/api/sessions/redeem/route.ts",
     "src/app/api/sessions/events/route.ts",
+    "src/app/api/sessions/record/route.ts",
     "src/app/api/tasks/[id]/callback/route.ts",
     "src/app/api/webhooks/[sender]/route.ts",
     // payments:start
