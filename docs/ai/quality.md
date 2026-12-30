@@ -55,7 +55,6 @@ GitHub runs all automatic tests on every push, so do not run them here as well.
 
 - Never all pages, also not after a change to a shared component. Name one or two with `PAGES=`.
 - The server of `scripts/dev-service.sh` runs? Test on it with `E2E_URL`, see [usability.md](./usability.md). Do not start a second one.
-- Never samples, unless the change is in `src/app/dashboard/samples`. Then only the ones that changed. <!-- samples:start, samples:end -->
 - Passed already, and nothing it touches changed since? Do not run it again, also not before a commit or push.
 - A yes to "commit" or "push" is no yes to more tests. Do not offer long tests in the same question.
 - In Claude Code, `scripts/stop-long-tests.mjs` refuses these. The user can run one in a terminal. Never go around it, such as with a script of your own.

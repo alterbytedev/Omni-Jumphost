@@ -11,34 +11,13 @@ import { getUserOverview } from "@/lib/server/services/user.service";
 import { getSiteConfig, readTenantWords } from "@/lib/server/site-config";
 import { getActiveTenant } from "@/lib/server/tenant";
 import { RANK_DESCRIPTIONS } from "@/lib/rbac";
-// samples:start
-import { SampleOverview } from "./samples/overview/SampleOverview";
-// samples:end
 import { needsSecondStep } from "@/lib/server/second-step";
 
 export const metadata: Metadata = { title: "Overview" };
 
 export default async function DashboardPage(
-  // samples:start
-  { searchParams }: PageProps<"/dashboard">
-  // samples:end
 ) {
   const user = await requirePageAccess("/dashboard");
-
-  // samples:start
-  // A dashboard with made-up numbers. docs/guide/samples.md says how to make it yours.
-  if ((await searchParams).view !== "real") {
-    return (
-      <SampleOverview
-        actions={
-          <ButtonLink href="/dashboard?view=real" variant="outline">
-            {user.superAdmin ? "Platform figures" : "Your access"}
-          </ButtonLink>
-        }
-      />
-    );
-  }
-  // samples:end
 
   // Figures about everyone are for a super admin with all that it takes.
   if (needsSecondStep(user)) redirect("/dashboard/settings");

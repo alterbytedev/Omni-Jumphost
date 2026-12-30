@@ -12,9 +12,6 @@ export default function robots(): MetadataRoute.Robots {
       allow: "/",
       disallow: [
         "/dashboard", "/api", "/sso", "/login", "/signup", "/welcome", "/forbidden", "/verify-email", "/reset-password", "/forgot-password",
-        // samples:start
-        "/survey",
-        // samples:end
       ],
     },
     sitemap: `${env.APP_URL.replace(/\/$/, "")}/sitemap.xml`,

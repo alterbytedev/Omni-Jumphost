@@ -60,7 +60,6 @@ IBM Plex Sans, loaded in `src/app/layout.tsx`. IBM Plex Mono is for code, keys a
 | Body, fields, table cells, buttons | `text-sm` (13px, the default) |
 | Table header, hint, small label | `text-xs` (12px) |
 | Text to read: an article, a help page | `Prose`, or `RichText` for what people wrote (16px) |
-| Homepage text | `text-base` and larger | <!-- home:start, home:end -->
 
 Write in sentence case: "Add user", not "Add User". The class `uppercase` makes capitals of short labels only: table headers, `Status`, heads
 of panels and facts such as "HOSTS: 7". Never of sentences, titles, names or buttons.

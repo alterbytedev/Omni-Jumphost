@@ -34,11 +34,6 @@ export const PAGE_EXCEPTIONS: Record<string, Partial<PageLimits>> = {
   "/dashboard/platform/site": { scans: ["User", "TenantMember"] },
   // The error, its events, and then the addresses of the people in them.
   "/dashboard/platform/errors/[id]": { steps: 7 },
-  // samples:start
-  // The two pages that hold an editor.
-  "/dashboard/samples/article": { js: 500 },
-  "/dashboard/samples/writing": { js: 500 },
-  // samples:end
 };
 
 /** A total, and a search for a part of a word, look at every row. Only super admins ask for these. */

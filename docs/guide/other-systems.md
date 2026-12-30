@@ -188,10 +188,6 @@ You need Python 3.11 or newer. Do this once:
 
 4. Start the app again, so it reads the settings.
 
-<!-- samples:start -->
-Try all three ways at `/dashboard/samples/systems`.
-<!-- samples:end -->
-
 | File | Holds |
 | --- | --- |
 | `main.py` | The addresses, and who may call them |
@@ -265,20 +261,6 @@ find the reason under **Errors**.
 
 Short and long work are built the same: `run_for` in `jobs.py` stands in for your work, and takes the number
 of seconds it gets.
-
-<!-- samples:start -->
-| Button at `/dashboard/samples/systems` | Takes | News |
-| --- | --- | --- |
-| Short | 5 seconds | Every second |
-| Medium | 10 seconds | Every second |
-| Long | 20 seconds | Every second |
-
-The same task runs for hours when you give it the seconds, and then tells how far it is every minute:
-
-```ts
-start("sample-long", { seconds: 3 * 60 * 60 });
-```
-<!-- samples:end -->
 
 For work of hours, `run_task` already does what is needed:
 

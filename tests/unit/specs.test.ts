@@ -9,10 +9,6 @@ import { readField, readNames } from "../../scripts/feature/fields";
 const TABLES_BEFORE_THE_RULE = new Set([
   ..."User Session Account Verification RoleAccess SiteConfig RateLimit WebhookMessage ErrorIssue ErrorEvent Tenant TenantMember ActivityLog Notification BackgroundTask TenantInvite TwoFactor Passkey".split(" "),
   "Payment", // payments:start, payments:end
-  // samples:start
-  "Project",
-  "SurveyResponse",
-  // samples:end
 ]);
 const SPECS_BEFORE_THE_RULE = new Set(
   "activity-log background-tasks notifications other-systems projects-feature single-sign-on single-tenant tenants text-editor".split(" ")

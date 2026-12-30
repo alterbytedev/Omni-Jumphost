@@ -122,11 +122,6 @@ itself and survives new versions. The table, the screen and the notifications st
 - When the server stops halfway, the task counts as failed after two minutes without news. The bell finds that out within a minute or so, on any page.
 - Pause finishes the step that is busy.
 
-<!-- samples:start -->
-Try it at `/dashboard/samples/tasks`: one that works, one that fails halfway, and one that another
-system does.
-<!-- samples:end -->
-
 ## Timed jobs
 
 Work on a timer (cron pattern) is in `src/config/cron.ts`, by name. Each one runs in the

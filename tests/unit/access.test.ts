@@ -26,10 +26,6 @@ describe("server actions", () => {
   /** For people who are not signed in yet. */
   const open = [
     "src/lib/server/auth-actions.ts",
-    // samples:start
-    // Anyone may send an answer to the public survey; the tenant and a rate limit protect it.
-    "src/app/survey/[tenant]/actions.ts",
-    // samples:end
     // i18n:start
     "src/lib/i18n/actions.ts",
     // i18n:end

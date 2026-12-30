@@ -1,63 +1,4 @@
 {
-  "samples": {
-    "paths": [
-      "docs/guide/samples.md",
-      "docs/specs/projects-feature",
-      "public/samples",
-      "src/app/api/samples",
-      "src/app/dashboard/samples",
-      "src/app/survey",
-      "tests/e2e/editor.spec.ts",
-      "tests/e2e/systems.spec.ts",
-      "tests/e2e/tasks.spec.ts",
-      "tests/unit/photos.test.ts",
-      "tests/unit/samples-docs.test.ts",
-      "tests/unit/samples-projects.test.ts",
-      "tests/unit/samples-survey-export.test.ts",
-      "tests/unit/samples-survey.test.ts"
-    ],
-    "packages": [],
-    "scripts": [
-      "samples:remove"
-    ],
-    "words": [
-      "survey",
-      "/samples",
-      "samples/",
-      "samples:remove"
-    ],
-    "env": [],
-    "usedBy": [],
-    "note": "What you changed for the samples on the Roles page may stay in the database. It gives access to nothing."
-  },
-  "home": {
-    "paths": [
-      "src/app/home",
-      "src/components/home",
-      "src/config/home-features.ts",
-      "src/config/home.ts",
-      "tests/component/home.test.tsx",
-      "tests/e2e/example.spec.ts"
-    ],
-    "packages": [
-      "react-markdown",
-      "remark-gfm"
-    ],
-    "scripts": [],
-    "words": [
-      "/home",
-      "home-features",
-      "homepage",
-      "userguide",
-      "marketingNavLinks",
-      "githubUrl",
-      "\"Public site\"",
-      "react-markdown",
-      "remark-gfm"
-    ],
-    "env": [],
-    "usedBy": []
-  },
   "payments": {
     "paths": [
       "docs/guide/payments.md",
@@ -86,18 +27,12 @@
       "XENDIT_SECRET_KEY",
       "XENDIT_CALLBACK_TOKEN"
     ],
-    "usedBy": [
-      {
-        "feature": "samples",
-        "where": "src/app/dashboard/samples/billing"
-      }
-    ],
+    "usedBy": [],
     "note": "Subscriptions that run go on being charged after the code is gone: end them at Stripe before this goes online."
   },
   "automation": {
     "paths": [
-      "services",
-      "src/components/home/Systems.tsx"
+      "services"
     ],
     "packages": [],
     "scripts": [
@@ -119,12 +54,7 @@
       "AUTOMATION_URL",
       "AUTOMATION_SECRET"
     ],
-    "usedBy": [
-      {
-        "feature": "samples",
-        "where": "src/app/dashboard/samples/systems"
-      }
-    ],
+    "usedBy": [],
     "note": "A service that runs somewhere goes on running: stop it on its host too."
   },
   "i18n": {
@@ -147,11 +77,6 @@
       "Indonesian"
     ],
     "env": [],
-    "usedBy": [
-      {
-        "feature": "samples",
-        "where": "src/app/survey"
-      }
-    ]
+    "usedBy": []
   }
 }

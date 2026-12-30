@@ -163,4 +163,3 @@ In the browser, `useLiveUpdates(url, onMessage, onReconnect)` from `src/hooks/us
 through PostgreSQL (LISTEN/NOTIFY), so it reaches browsers on every server. A message is at most 8000 bytes: send an id, not a row.
 
 Several servers run this app. Keep nothing in the memory or on the disk of one that another needs: use the database or R2.
-The sample is `survey` (the answers page refreshes when a new one arrives). <!-- samples:start, samples:end -->

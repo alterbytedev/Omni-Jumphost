@@ -12,13 +12,7 @@ import {
   UserRound,
   Users,
 } from "lucide-react";
-// home:start
-import { Globe } from "lucide-react";
-// home:end
 import type { TenantRole } from "@/lib/rbac/roles";
-// samples:start
-import { samplesNav } from "@/app/dashboard/samples/nav";
-// samples:end
 
 export interface NavItem {
   href: string;
@@ -148,14 +142,8 @@ const sections = [
         from: "viewer",
         note: "Without it, people cannot change their password while signed in.",
       },
-      // home:start
-      { href: "/home", label: "Public site", icon: Globe },
-      // home:end
     ],
   },
-  // samples:start
-  ...samplesNav,
-  // samples:end
 ] as const satisfies readonly NavSection[];
 
 export const dashboardNav: readonly NavSection[] = sections;

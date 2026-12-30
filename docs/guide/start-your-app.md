@@ -28,8 +28,6 @@ npm run features:remove samples home
 
 | Name | What goes |
 | --- | --- |
-| `samples` | The example pages, with the public form | <!-- samples:start, samples:end -->
-| `home` | The public homepage. `/` then opens the dashboard, or the sign-in page | <!-- home:start, home:end -->
 | `payments` | Stripe and Xendit. The samples use it, so they go too | <!-- payments:start, payments:end -->
 | `automation` | The Python service. Links to other systems stay. The samples use it, so they go too | <!-- automation:start, automation:end -->
 | `i18n` | Pages in two languages. The samples use it, so they go too | <!-- i18n:start, i18n:end -->
@@ -50,7 +48,6 @@ git add -A && git commit -m "Remove what we do not need"
 | What | Where |
 | --- | --- |
 | Description, and the name until the wizard asks for it | `src/config/site.ts`, `name` in `package.json` |
-| Text of the homepage | `src/config/home.ts`, `src/config/home-features.ts` | <!-- home:start, home:end -->
 | Colours and logo | [The design system](../ai/design-system.md) |
 | Menu and permissions | `src/config/nav.ts` |
 

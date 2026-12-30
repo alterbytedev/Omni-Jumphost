@@ -29,10 +29,6 @@ describe("every dashboard page", () => {
 
   it("gets its title from Page", () => {
     const files = without(
-      // samples:start
-      // It shows what a header looks like.
-      "samples/headers/page.tsx"
-      // samples:end
     );
     expect(find(files, /<PageHeader\b|<h1\b/), "Give Page a title, description, actions and backHref").toEqual([]);
   });
@@ -43,14 +39,6 @@ describe("every dashboard page", () => {
       "dashboard/layout.tsx",
       // Cut off a long text in a table cell.
       "platform/ErrorTable.tsx",
-      // samples:start
-      // A screen of its own, without the menu.
-      "samples/dialogs/DialogDemos.tsx",
-      // Headers of a public website, inside a frame.
-      "samples/headers/SiteHeaders.tsx",
-      // A picture that gets blurry when it is larger.
-      "samples/signing/SignAgreement.tsx"
-      // samples:end
     );
     expect(
       find(files, /\bmax-w-(\d?xs|sm|md|lg|\d?xl|screen|prose|\d{3}|\[)/),

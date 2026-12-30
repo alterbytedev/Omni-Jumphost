@@ -26,7 +26,6 @@ who signs up is in it, and no text says "tenant": `src/lib/tenant-words.ts` has 
 | `src/components/ui/` | Generic parts, exported from `index.ts`; charts in `ui/charts`, text editors in `ui/editor` |
 | `src/components/layout/` | Page frame: `Page`, `ContentSection`, `SettingsSection`, sidebar, navbar, `QuickSearch` (Ctrl+K), `Notifications` (the bell) |
 | `src/components/auth/`, `providers/` | Parts of the sign-in pages, and what wraps the whole app |
-| `src/components/home/`, `src/config/home.ts`, `home-features.ts` | The homepage: its parts, and all its text | <!-- home:start, home:end -->
 | `src/components/dashboard/` | Parts of one feature: `platform/` for super admins, `tenant/` for the people of a tenant |
 | `src/config/` | `env.ts` (checked settings), `background-tasks.ts` (all work that can go on in the background), `nav.ts` (every dashboard page with its permissions), `site.ts`, `auth-paths.ts`, `sso.ts` (the other website people can come from), `systems.ts` (other systems this app calls), `webhooks.ts` (messages it accepts), `cron.ts` (timed jobs), `api-docs.ts` (routes in the API document) |
 | `src/config/payments.ts`, `src/lib/server/payments/`, `src/app/api/payments/` | Payments: the plans, each provider, and the messages they send | <!-- payments:start, payments:end -->

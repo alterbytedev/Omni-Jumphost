@@ -52,11 +52,6 @@ the same and starts at one company or team. An app that is set up without the wi
 The code is the same in both: with one tenant, the app has many tenants of which
 there is one. So you can change your mind later.
 
-<!-- home:start -->
-The homepage follows the switch: with one team it leaves out the items with `forCustomers` in
-`src/config/home-features.ts`.
-<!-- home:end -->
-
 ## Create a tenant
 
 Only a super admin can.

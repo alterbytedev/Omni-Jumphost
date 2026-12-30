@@ -184,9 +184,6 @@ set -a; eval "$(grep -E '^(APP_URL|AUTOMATION_SECRET)=' ../../.env)"; set +a
 ```
 
 Start the app again, so it reads the new settings. `curl http://localhost:8000/health` answers `{"status":"ok"}`.
-<!-- samples:start -->
-Then open **Other systems** in the menu and press **Calculate**.
-<!-- samples:end -->
 Add your own calls, long work, going online and problems: [Other systems](./docs/guide/other-systems.md).
 <!-- automation:end -->
 
@@ -325,7 +322,6 @@ File storage is in **Site settings** too. The rest is optional, such as single s
 | **Python service** | A FastAPI service to start from, for calculations and long work, with examples and tests | <!-- automation:start, automation:end -->
 | **Public pages** | Forms without sign-in, a sitemap, and installing as an app |
 | **Two languages** | Pages in English and Indonesian, and visitors switch by themselves | <!-- i18n:start, i18n:end -->
-| **Homepage** | Shows what the app does, with all its text in two files | <!-- home:start, home:end -->
 | **Optional** | Email (SMTP) and file storage (Cloudflare R2) |
 
 Not included: SAML, working offline, and more than one other website for single sign-on.
@@ -395,20 +391,10 @@ The AI never runs these by itself. Say "run it", or run it yourself.
 | `npm run test:e2e` | All browser tests | After an update of Next.js or another large package | 8 minutes |
 | `npx playwright test sso` | Single sign-on with another website | After a change to it | 35 seconds |
 | `npx playwright test setup` | The setup wizard on an empty database, on a phone width, with a mail server | After a change to it, or to Email in Site settings | 1.5 minutes |
-| `npx playwright test example` | The homepage opens | To see whether browser tests work on your computer | 15 seconds | <!-- home:start, home:end -->
 | `npm run test:coverage` | Which server code has no test | When you wonder what to test next | 1.5 minutes |
-| `npx playwright test editor`, `npx playwright test tasks`, `npx playwright test systems` <!-- samples:start --> | The samples for writing, background tasks and the Python service | After a change to one of these | 30 seconds, 2 minutes, 50 seconds <!-- samples:end --> |
 
 Times are from a small server with one processor core. Browser tests and speed need PostgreSQL on this
 computer. How to set them up, and what each test covers: [Testing](./docs/guide/testing.md).
-
-<!-- samples:start -->
-## Samples
-
-After signing in you see a finished sample dashboard. Open **All samples** in the menu for every component and
-finished example pages. When your product is ready, remove them all with
-`npm run samples:remove`. [More about samples](./docs/guide/samples.md)
-<!-- samples:end -->
 
 ## Documentation
 

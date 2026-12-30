@@ -31,10 +31,6 @@ export const RATE_LIMITS = {
   "web-vital": { max: 120, seconds: MINUTE },
   /** Saving a device for push notifications, and test messages to it. */
   push: { max: 20, seconds: 15 * MINUTE },
-  // samples:start
-  /** Answers to the public survey from one address. */
-  survey: { max: 5, seconds: 15 * MINUTE },
-  // samples:end
   api: { max: 300, seconds: MINUTE },
 } as const;
 

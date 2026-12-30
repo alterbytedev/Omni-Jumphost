@@ -14,9 +14,6 @@ import { deleteUser, inviteToNewTenant, makeSuperAdmin, markUserEmailVerified } 
 
 const EMAIL = `e2e-pages-${Date.now()}@example.com`;
 const PUBLIC = [
-  // home:start
-  "/home", "/home/userguide",
-  // home:end
   "/login", "/signup", "/forgot-password", "/reset-password",
 ];
 const MENU = dashboardNav.flatMap(({ items }) => items.map(({ href }) => href)).filter((href) => href.startsWith("/dashboard"));
@@ -25,20 +22,10 @@ const KEYBOARD = ["/dashboard/platform/users", "/dashboard/tenant", "/dashboard/
 
 const only = process.env.PAGES?.split(",");
 
-// samples:start
-// Samples take most of the time and seldom change: only when PAGES names them, or with SAMPLES=1 for a release.
-if (!only && !process.env.SAMPLES) MENU.splice(0, MENU.length, ...MENU.filter((path) => !path.startsWith("/dashboard/samples")));
-// The sample dashboard stands in front of the real one.
-MENU.push("/dashboard?view=real");
-// samples:end
-
 const chosen = (paths: string[]) => paths.filter((path) => !only || only.includes(path));
 
 /** Show what a title looks like, next to their own. */
 const HAS_EXAMPLE_TITLES: string[] = [
-  // samples:start
-  "/dashboard/samples/headers",
-  // samples:end
 ];
 
 /** As in src/components/layout/Page.tsx. */

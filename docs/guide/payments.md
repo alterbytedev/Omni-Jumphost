@@ -32,12 +32,3 @@ localhost:3000/api/payments/stripe`) or a tunnel.
 
 The plans are in `src/config/payments.ts`: name, price in cents (dollars) and in rupiah. Xendit takes one-time
 payments only; a plan with a monthly repeat can be bought with Stripe.
-
-<!-- samples:start -->
-## What the sample shows
-
-`/dashboard/samples/billing` lists the plans and the payments of the tenant, with their status. A subscription can be
-ended there: it runs until the month that is paid is over. Copy it into your
-own feature, or remove it with `npm run samples:remove`. The payment code in `src/lib/server/services/payment.service.ts`
-stays.
-<!-- samples:end -->

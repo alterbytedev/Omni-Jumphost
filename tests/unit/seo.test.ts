@@ -18,9 +18,6 @@ describe("search engines and install", () => {
   it("lists the public pages with full addresses", () => {
     const urls = sitemap().map((entry) => entry.url);
     expect(urls.every((url) => /^https?:\/\//.test(url))).toBe(true);
-    // home:start
-    expect(urls.some((url) => url.endsWith("/home"))).toBe(true);
-    // home:end
   });
 
   it("is installable as a standalone app", async () => {

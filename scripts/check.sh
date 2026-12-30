@@ -65,9 +65,6 @@ if [[ -n "$CHANGED" ]]; then
         run "Types" npm run --silent typecheck
         # Slow: only when the change is about them.
         leave_out=()
-        # samples:start
-        changed 'samples' || leave_out+=(--exclude 'tests/unit/samples-*')
-        # samples:end
         changed '^src/(components/ui|hooks)/|growth\.test' || leave_out+=(--exclude 'tests/unit/growth.test.tsx')
         # forks: with few files, vmThreads mixes up the mocks of different files.
         # Not `--changed`: that runs everything after a change to package.json.

@@ -48,10 +48,3 @@ show English text until they are moved to the dictionary.
 - `src/app/manifest.ts` makes the site installable (name, colours, icons in `public/icons`).
   Another brand: replace those PNG files and `src/app/apple-icon.png` too; `maskable` keeps the mark away from the edge.
   There is no offline cache yet; a service worker is a separate change.
-
-<!-- samples:start -->
-## Samples
-
-The customer survey in `src/app/survey` (public) and `src/app/dashboard/samples/survey` (its answers for the
-team) is the example of a public form, with one Zod schema for both sides. `npm run samples:remove` removes both; the rules above stay.
-<!-- samples:end -->

@@ -140,37 +140,6 @@ describe("The hosts in the sidebar", () => {
   });
 });
 
-// samples:start
-describe("SidebarNav with a group", () => {
-  const toggle = () => [...container.querySelectorAll("button[aria-expanded]")].find(({ textContent }) => textContent === "Samples") ?? null;
-  const link = () => container.querySelector('a[href="/dashboard/samples/buttons"]');
-
-  it("keeps the group closed until it is clicked", () => {
-    render(<SidebarNav userPermissions={PERMISSIONS} />);
-    expect(toggle()?.textContent).toBe("Samples");
-    expect(link()).toBeNull();
-
-    click(toggle());
-    expect(toggle()?.getAttribute("aria-expanded")).toBe("true");
-    expect(link()).not.toBeNull();
-  });
-
-  it("is open on one of its own pages, and can be closed", () => {
-    state.pathname = "/dashboard/samples/buttons";
-    render(<SidebarNav userPermissions={PERMISSIONS} />);
-    expect(link()?.getAttribute("aria-current")).toBe("page");
-
-    click(toggle());
-    expect(link()).toBeNull();
-  });
-
-  it("has no entry for someone who may open none of its pages", () => {
-    render(<SidebarNav userPermissions={[]} />);
-    expect(toggle()).toBeNull();
-  });
-});
-// samples:end
-
 describe("MobileMenu", () => {
   it("opens from the button and closes when a link is tapped", () => {
     render(

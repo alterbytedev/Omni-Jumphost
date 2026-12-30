@@ -166,18 +166,6 @@ const CALLS: Record<string, ReturnType<typeof read>> = {
   "payment.receiveXendit": change((n) => ["token", { external_id: `t0.${12 * (n + 200)}`, status: "PAID" }]),
   "payment.listPayments": read(() => ["t0"]),
   // payments:end
-  // samples:start
-  "project.listProjectPage": read(() => ["t0", { ...list, sort: "createdAt", search: "project 1" }]),
-  "project.getProject": read(() => ["t0", "p5"]),
-  "project.createProject": change(() => [context, { name: "New", status: "planned", ownerId: "u1" }]),
-  "project.updateProject": change(() => [context, "p5", { name: "Other", status: "active", ownerId: "u2" }]),
-  "project.deleteProject": change((n) => [context, `p${5 * (n + 10)}`]),
-  "survey.getPublicTenant": read(() => ["t0"]),
-  "survey.saveSurveyResponse": change(() => ["t0", { name: "", email: "", satisfaction: 4, recommend: "yes", favorites: [], comment: "" }]),
-  "survey.surveyChannel": read(() => ["t0"]),
-  "survey.getSurveySummary": read(() => ["t0"]),
-  "survey.listSurveyResponses": read(() => ["t0"]),
-  // samples:end
 };
 
 /** These take the transaction they are part of. */
