@@ -65,10 +65,13 @@ export function browsers(call: Docker, settings: Settings) {
 
   async function destroy(id: string): Promise<void> {
     removing.add(id);
-    await call("DELETE", `/containers/jh-${id}-browser?force=true&v=true`).catch(gone);
-    await call("DELETE", `/containers/jh-${id}-gate?force=true&v=true`).catch(gone);
-    await call("DELETE", `/networks/jh-${id}`).catch(gone);
-    removing.delete(id);
+    try {
+      await call("DELETE", `/containers/jh-${id}-browser?force=true&v=true`).catch(gone);
+      await call("DELETE", `/containers/jh-${id}-gate?force=true&v=true`).catch(gone);
+      await call("DELETE", `/networks/jh-${id}`).catch(gone);
+    } finally {
+      removing.delete(id);
+    }
   }
 
   async function ready(name: string): Promise<void> {
