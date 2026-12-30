@@ -160,8 +160,6 @@ list in `src/config/api-docs.ts` when someone starts calling it. Import it into 
 
 `services/automation` is a system of your own that is ready to use, in Python. In the app it is `automation`.
 
-The short way, with one `.env` for both sides, is in the [README](../../README.md#connect-your-python-service-fastapi).
-
 You need Python 3.11 or newer. Do this once:
 
 1. Make a secret. Both sides get the same one:

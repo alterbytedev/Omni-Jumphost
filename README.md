@@ -1,28 +1,80 @@
-<div align="center">
+# Prisma Jumphost
 
-# Alterbyte SaaS Kit
+A jump host in the browser: SSH, Telnet, RDP, file transfer and browsers on the jump host, without a client on your
+computer. People sign in, and see only the hosts that were granted to them.
 
-**A starting point for business web apps, ready to build on.**
+[Install](#install) · [Behind Nginx](#behind-an-nginx-load-balancer) · [Ports](#ports-for-the-firewall) ·
+[Develop](#development) · [Tests](#tests) · [Documentation](#documentation)
 
-[![Documentation on DeepWiki](https://img.shields.io/badge/docs-DeepWiki-0B5CAD)](https://deepwiki.com/alterbytedev/alterbyte-saas-kit)
+## Install
 
-**[Read the documentation on DeepWiki](https://deepwiki.com/alterbytedev/alterbyte-saas-kit)**: explore the code, the architecture and how the parts fit together.
+On a new **Debian 13** server with `sudo`, about 10 minutes with the first build:
 
-[Start](#start-on-your-computer) · [Deploy](#production) · [Features](#features) · [Build with AI](#working-with-ai) · [Guides](#documentation)
+```bash
+sudo apt-get update && sudo apt-get install -y git docker.io docker-compose docker-buildx openssl
+git clone -b m0 https://github.com/alterbytedev/prisma-jumphost.git
+cd prisma-jumphost/services/gateway
+cp .env.example .env      # then fill it in; it says how to make each secret
+sudo docker compose up -d --build
+```
 
-[![Vercel](https://img.shields.io/github/deployments/alterbytedev/alterbyte-saas-kit/Production?label=vercel)](https://github.com/alterbytedev/alterbyte-saas-kit/deployments)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](./LICENSE)
-![Node 26](https://img.shields.io/badge/node-26-339933?logo=nodedotjs&logoColor=white)
-![Next.js 16](https://img.shields.io/badge/Next.js-16-black?logo=nextdotjs)
-![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)
-![Speed test passed](https://img.shields.io/badge/speed_test-passed-brightgreen)
-![Load balancer tested on 4 nodes](https://img.shields.io/badge/load_balancer-tested_on_4_nodes-brightgreen)
+Open <https://localhost:10002> at once: **the first visitor makes the super admin account**. The certificate is made on
+the server itself, so the browser warns once. From another computer, open a tunnel first:
+`ssh -L 10002:127.0.0.1:10002 <user>@<server>`.
 
-</div>
+A new version: `git pull && sudo docker compose up -d --build`. Stop: `sudo docker compose down`, with `-v` the
+database is deleted too. Everything else: [the gateway guide](./docs/guide/gateway.md).
 
----
+## Behind an Nginx load balancer
 
-## Jump host: ports for the firewall
+Nginx holds the certificate and speaks plain HTTP to the jump host. Set this in `services/gateway/.env`, then run
+`sudo docker compose up -d` again:
+
+```bash
+PUBLIC_URL=https://jump.example.com   # the address people type; sessions only start there
+SITE_ADDRESS=http://:10002            # plain HTTP, the certificate is in front
+BIND_ADDRESS=10.0.0.20                # only when Nginx is on another machine: the address of this server
+```
+
+`Client sent an HTTP request to an HTTPS server` means `SITE_ADDRESS` is not set: Nginx sends HTTP to a port that
+expects HTTPS.
+
+On the load balancer, with WebSocket for terminals and desktops, and room for file uploads:
+
+```nginx
+map $http_upgrade $connection_upgrade {
+    default upgrade;
+    ''      close;
+}
+
+server {
+    listen 443 ssl;
+    server_name jump.example.com;
+    # ssl_certificate and ssl_certificate_key of your own
+
+    client_max_body_size 2g;
+
+    location / {
+        proxy_pass http://10.0.0.20:10002;   # 127.0.0.1 when on the same machine
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection $connection_upgrade;
+        proxy_set_header X-Forwarded-Proto https;
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_request_buffering off;
+        proxy_read_timeout 1h;
+    }
+}
+```
+
+- With `BIND_ADDRESS` set, allow that port from the load balancer only: it is plain HTTP. The load balancer needs a
+  private address, else what it says about the visitor is not believed.
+- Make your account before others can reach the address, or limit who can until you have.
+- Run **one** jump host behind it: open sessions live in its gateway.
+
+
+## Ports for the firewall
 
 The jump host is the only machine that talks to the servers and devices. Each line is a connection that the **source
 opens**; answers come back on the same connection, so a stateful firewall needs no rule the other way.
@@ -44,174 +96,48 @@ opens**; answers come back on the same connection, so a stateful firewall needs 
   publishes a port, by default on `127.0.0.1` (`BIND_ADDRESS`): no firewall rule is needed for them.
 - Installing and updating also needs TCP 443 outbound from the jump host, for container images and packages.
 
-How to set it up: [the gateway guide](./docs/guide/gateway.md).
+## Features
 
-You get sign-in, roles and permissions, tenants with an activity log,
-work in the background, a safe way to talk to other systems, and a dashboard with ready-made tables,
-charts and forms. What you do not need goes with [one command](./docs/guide/start-your-app.md).
+| Area | Included |
+| --- | --- |
+| **Hosts** | SSH (also old devices, when allowed), Telnet, RDP, and public or private browsers on the jump host, in folders and tabs |
+| **Sessions** | Several at once, in a new window, and always-on for SSH and Telnet |
+| **Files** | File Explorer over SCP, SFTP and SMB, and a drive in Windows |
+| **Access** | Grants per person or group, for a host or a folder, with a last day |
+| **Accounts** | Set up in the browser. A new person gets a one-time link to choose a password, without email. [Second step and passkeys](./docs/guide/sign-in-security.md) |
+| **Records** | Activity log, security log, error log |
+| **Screen** | Light and dark, for desktop and phone |
 
-> **⚡ Fast, also when it is full.** With 20,000 people and 50,000 projects in the database, a page of a list
-> takes 19 ms in the database and a search in all people 54 ms. All speed tests pass:
-> [what was measured](./docs/guide/testing.md#speed).
+Passwords of people are hashed with Argon2id, passwords of hosts are encrypted with `VAULT_KEY`. The key of an SSH
+host and the certificate of an RDP server are saved on the first connection and checked on every next one.
 
-> **Ready to scale.** Tested on 4 nodes behind a load balancer: one was stopped while pages were opened, and no
-> request failed. Add more nodes when you need them, with a database that grows along:
-> [several servers](#several-servers).
-
-## Choose your path
-
-| You want to | Go to | About |
-| --- | --- | --- |
-| Try or build the app on your computer | [Start on your computer](#start-on-your-computer) | 5 to 10 minutes |
-| Put it online on **Vercel** | [Production on Vercel](#production-on-vercel) | 10 minutes, with the accounts ready |
-| Put it online on **your own server** (Debian, Ubuntu) | [Production on your own server](#production-on-your-own-server) | 10 to 15 minutes, with a server and domain ready |
-| Run several copies behind a **load balancer** | [Several servers](#several-servers) | 10 minutes to try it with Docker |
-| Build features with AI | [Working with AI](#working-with-ai) | |
-
-Then: [features](#features), [tests](#tests), [all guides](#documentation).
 
 ## Development
 
+The app is Next.js, React and TypeScript with PostgreSQL and Prisma. The sessions are carried by
+`services/gateway`, the browsers on the jump host by `services/browser-runner`.
+
 ### Start on your computer
 
-For **Ubuntu** or **Debian**, also a server or WSL on Windows.
+This starts the app alone:
 
 ```bash
-sudo apt-get update && sudo apt-get install -y git
-git clone https://github.com/alterbytedev/alterbyte-saas-kit.git
-cd alterbyte-saas-kit
-./scripts/install-dev.sh
+git clone -b m0 https://github.com/alterbytedev/prisma-jumphost.git
+cd prisma-jumphost
+./scripts/install-dev.sh     # Ubuntu or Debian: installs what is missing and starts http://localhost:3000
 ```
 
-The script installs what is missing (Node.js 26, Docker with PostgreSQL, screen), copies
-[`env.development`](./env.development) to `.env`, fills the database and starts the app. Nothing to fill in.
-
-**Done:** open http://localhost:3000 and sign in with `admin@admin.com` / `admin123` (only for your computer).
-
-The app runs on a server? Run this on your own computer, then open the same address there:
-
-```bash
-ssh -L 3000:localhost:3000 your-userlogin@<your-server-IP-Address>
-```
-
-On a **Mac**, or by hand: [the steps one by one](./docs/guide/getting-started.md#by-hand).
-
-### Every day
-
-| Command | Does |
-| --- | --- |
-| `./scripts/dev-ready.sh` | After a restart or a `git pull`: does only what is missing |
-| `npm run dev` | Starts the app. Emails are printed in this terminal |
-| `screen -r alterbyte` | Looks at the app that `install-dev.sh` started (leave: Ctrl+A, then D) |
-| `screen -S alterbyte -X quit` | Stops it |
-| `npx vitest run tests/unit/x.test.ts` | One test, while you work |
-| `npm run check` | All automatic tests, before you push |
-| `npm run db:migrate` | A migration, after you change `prisma/schema.prisma` |
-| `npm run generate:feature` | A new list with its table, page, forms, access and tests |
-| `./scripts/dev-service.sh` | Optional, once: a dev server that always runs, on https in your Tailscale |
-
-Making your own app of this template? [Start your app](./docs/guide/start-your-app.md). Claude Code runs
-`dev-ready.sh` by itself in a new session, see [development for agents](./docs/ai/development.md).
-[All commands](./docs/guide/getting-started.md#commands).
+Sign in with `admin@admin.com` / `admin123`, only on your own computer. Sessions to hosts need the
+[gateway](./docs/guide/gateway.md). All commands: [Getting started](./docs/guide/getting-started.md#commands).
 
 ### Working with AI
 
-Build a feature with three prompts. They work in Claude Code, Cursor and Codex. This example makes a page for
-invoices; change the words to yours. No Opus or Sonnet? Take a strong model where it says Opus, and a cheaper one
-for Sonnet.
+AI agents start at [AGENTS.md](./AGENTS.md) and pick a skill by themselves: `build-feature`, `next-task`,
+`review-change`, `fix-bug`, `connect-system` or `security-audit`. See
+[Working with AI agents](./docs/guide/ai-agents.md).
 
-#### 1. Make the spec
 
-**Opus, medium effort**
-
-```text
-Make a spec for invoices.
-
-Input: number, customer, amount, due date.
-Output: a list with search. A button marks an invoice as paid.
-Who: viewers look, operators add and change, admins delete.
-```
-
-The AI runs `npm run generate:spec`, fills in the spec, asks at most three questions, and waits. Read it and change what you want. Then, in the
-same session:
-
-```text
-OK
-```
-
-It splits the work into tasks.
-
-#### 2. Build it
-
-**Sonnet, medium effort, in a new session**
-
-```text
-Next task of invoices.
-```
-
-It builds one task, tests it and stops. Look at the result, then send the same prompt in a **new session** until
-all tasks are done. A new session has less to read, so it costs less.
-
-A task marked "strong model"? Use Opus for that one.
-
-#### 3. Review it
-
-**Sonnet, in a new session.** Opus when it is about sign-in, permissions, data of customers or the database.
-
-```text
-Review this branch.
-```
-
-You get a list of mistakes. Then say which to repair:
-
-```text
-Fix 1 and 2.
-```
-
-All good? `Commit and push it.`
-
-#### Other work
-
-Each needs one prompt:
-
-| You want | Model | Prompt |
-| --- | --- | --- |
-| A small change | Sonnet | `On the invoices page, show the due date in red when it is late.` |
-| A bug fixed | Sonnet | `Saving an invoice shows "Server error", only for operators. Error: <paste it>` |
-| Python or another tool | Opus | `When an invoice is late, our Python script makes a letter. That takes ten minutes.` | <!-- automation:start, automation:end -->
-| Only a simple list | None | `npm run generate:feature invoice number:text amount:money`, in the terminal. [All options](./docs/guide/developer-guide.md#add-a-list-people-can-edit) |
-
-Stuck after two tries? Start a new session with Opus.
-
-You do not run any script yourself: the AI does. `npm run check` fails on a new table that no spec names, also when
-you used `generate:feature` without AI.
-
-The AI picks the right skill by itself: `build-feature`, `next-task`, `review-change`, `fix-bug`,
-`connect-system` or `security-audit`. How they work, and how to add a rule of your own: [Working with AI agents](./docs/guide/ai-agents.md).
-
-<!-- automation:start -->
-### Connect your Python service (FastAPI)
-
-Optional. `services/automation` is a FastAPI service that the app calls; both sign with **one secret**.
-You need Python 3.11 or newer (`sudo apt-get install -y python3-venv`).
-
-```bash
-# Once, in the root of the project
-echo 'AUTOMATION_URL="http://localhost:8000"' >> .env
-echo "AUTOMATION_SECRET=\"whsec_$(openssl rand -base64 32)\"" >> .env
-(cd services/automation && python3 -m venv .venv && .venv/bin/pip install -r requirements.txt)
-
-# Every time, in a second terminal
-cd services/automation
-set -a; eval "$(grep -E '^(APP_URL|AUTOMATION_SECRET)=' ../../.env)"; set +a
-.venv/bin/uvicorn main:app --port 8000 --reload
-```
-
-Start the app again, so it reads the new settings. `curl http://localhost:8000/health` answers `{"status":"ok"}`.
-Add your own calls, long work, going online and problems: [Other systems](./docs/guide/other-systems.md).
-<!-- automation:end -->
-
-### Security audit
+## Security audit
 
 Ask your AI agent: **"do a security audit"** (in Claude Code also `/security-audit`). It uses the skill
 `security-audit`: scans, judges what it finds, reads the sign-in and access code, and writes a report sorted
@@ -226,162 +152,6 @@ npm run security:audit -- --url https://your.site      # also the headers of you
 Reports are in `security-reports/`, which stays out of git: a list of weak spots is not for everyone. The
 command alone is only the raw scan, the judged report comes from the AI.
 
-## Production
-
-Every live site needs a PostgreSQL database, a secret of its own and a first super admin. Never use the
-values of `env.development` online. Your own app first needs
-[a repository of your own](./docs/guide/start-your-app.md).
-
-### Production on Vercel
-
-**You need:** this code in your own GitHub repository, a [Vercel](https://vercel.com) account, and an empty
-PostgreSQL database, for example at [Neon](https://neon.tech).
-
-1. **Database:** make one and copy its address (`postgresql://…?sslmode=require`).
-2. **Secrets:** run this on your computer, twice, and keep both values.
-
-   ```bash
-   openssl rand -base64 32
-   ```
-
-3. **Import** the repository at [vercel.com/new](https://vercel.com/new).
-4. **Environment Variables:** fill in this block, click the first **Key** field and paste it all at once.
-
-   ```bash
-   DATABASE_URL=postgresql://user:password@host/db?sslmode=require
-   BETTER_AUTH_SECRET=first-value-of-step-2
-   CRON_SECRET=second-value-of-step-2
-   ```
-
-5. **Deploy.** The build makes the tables. No `APP_URL` needed: it becomes the address Vercel gives.
-6. **Make your account.** Open the address of the site at once: the first visitor becomes the super admin. Then
-   [finish](#after-the-first-deployment).
-
-A new version: `git push`. Details, and **Preview** with a database of its own:
-[On Vercel](./docs/guide/deployment.md#on-vercel).
-
-### Production on your own server
-
-**You need:** Debian or Ubuntu with 2 GB of memory and `sudo`, a domain whose `A` record points to the server,
-and ports 80 and 443 open.
-
-1. **Get the code** on the server (use the address of your own repository if you have one):
-
-   ```bash
-   sudo apt-get update && sudo apt-get install -y git
-   git clone https://github.com/alterbytedev/alterbyte-saas-kit.git
-   cd alterbyte-saas-kit
-   ```
-
-2. **Run the script:**
-
-   ```bash
-   sudo ./scripts/install-production.sh
-   ```
-
-3. **Answer its questions:** domain, an existing database (empty: PostgreSQL is installed), Nginx `y`, https `y`.
-4. **Open the site at once** and make your account: the first visitor becomes the super admin. Then
-   [finish](#after-the-first-deployment).
-
-It also sets up the secret, the service that starts after a restart and a backup every night.
-
-| Later | Command |
-| --- | --- |
-| A new version | `git pull && sudo ./scripts/install-production.sh` |
-| Change a setting | `sudo nano /opt/alterbyte/.env && sudo systemctl restart alterbyte` |
-| Is it running, what it says | `systemctl status alterbyte`, `sudo journalctl -u alterbyte -f` |
-
-By hand, going back, backups: [On your own server](./docs/guide/deployment.md#on-your-own-server).
-With Docker instead: [one image](./docs/guide/deployment.md#with-docker).
-
-### Several servers
-
-One server is enough for most apps. When it is not, run several copies behind a load balancer: sign-ins, limits,
-tasks and live updates go through PostgreSQL, so any copy can answer any visitor. Try it with four copies, with Docker:
-
-```bash
-docker compose -f docker-compose.scale.yml up -d --build --scale app=4    # http://localhost:8090
-docker compose -f docker-compose.scale.yml down -v                        # stop, and delete its database
-```
-
-Tested with four copies: one was killed while pages were opened, and no request failed. What real servers need, such as
-PgBouncer and one place for migrations: [Several servers](./docs/guide/several-servers.md).
-
-### After the first deployment
-
-1. **Turn on two-factor** under **Account settings**. A super admin without it cannot open the pages under **Platform**.
-2. **Email**, if you skipped it: under **Site settings**, with a button that sends a test. Without email nobody can
-   verify an address or reset a password.
-
-3. **Check it** from your development computer: `npm run smoke https://your-domain`.
-
-File storage is in **Site settings** too. The rest is optional, such as single sign-on, and set in the environment:
-[all settings](./docs/guide/getting-started.md#settings).
-
-## Features
-
-| Area | Included |
-| --- | --- |
-| **Set up in the browser** | The first visitor of a new app makes the admin account. The app name, email and file storage are set in Site settings, without a restart. Passwords are encrypted |
-| **Accounts** | Sign-up, by invitation or open to everyone. Email verification, password reset, settings. [Second step and passkeys](./docs/guide/sign-in-security.md), off until you turn them on |
-| **Single sign-on** | One click from another website of yours: Keycloak, Auth0, Entra, Laravel, WordPress, Next.js or Firebase |
-| **Roles** | Tenant admin, Operator and Viewer. You choose what each one can do |
-| **Tenants** | Every customer has their own people and data. Or one tenant only, with one switch |
-| **Background tasks** | Work of seconds or hours, with progress, pause and try again. It goes on when people leave the page |
-| **Timed jobs and live updates** | Work on a timer, and pages that change by themselves |
-| **Several servers** | [Copies behind a load balancer](./docs/guide/several-servers.md), with a check that tells it which ones can work |
-| **Payments** | Stripe (dollars, subscriptions) or Xendit (rupiah), chosen in the site settings | <!-- payments:start, payments:end -->
-| **Activity log** | Who did what, kept for 90 days |
-| **Notifications** | A bell for invitations, changed roles and a changed password, also pushed to a phone or computer |
-| **Platform pages** | For super admins: tenants, users, roles, site settings, error log, security log, and looking at the site as someone else |
-| **Error tracking** | An error ID for users, the failing line of code for you, and a report to paste into an AI |
-| **Interface** | Tables, charts, forms, calendars, boards, file upload, PDF viewer, CSV import, signatures. For desktop and phone |
-| **Writing** | An editor that saves by itself. Paste text with pictures from a website or Google Docs |
-| **Other systems** | Call other systems and receive their messages safely. With an API document at `/api/openapi.json` |
-| **Python service** | A FastAPI service to start from, for calculations and long work, with examples and tests | <!-- automation:start, automation:end -->
-| **Public pages** | Forms without sign-in, a sitemap, and installing as an app |
-| **Two languages** | Pages in English and Indonesian, and visitors switch by themselves | <!-- i18n:start, i18n:end -->
-| **Optional** | Email (SMTP) and file storage (Cloudflare R2) |
-
-Not included: SAML, working offline, and more than one other website for single sign-on.
-
-## Security
-
-- Passwords are hashed with Argon2id.
-- Every page, API route and server action checks access on the server. The open ones need a signature or a token, or are meant for everyone: the health check, error and speed reports, the API document and public forms, with a limit on how often.
-- Sign-in, sign-up, password reset and the API are rate limited. A second step and passkeys can be turned on.
-- Pages have security headers, with a Content Security Policy.
-- Input is checked in the browser and again on the server.
-- The error log removes passwords, tokens and email addresses.
-
-## Tech stack
-
-| Layer | Technology |
-| --- | --- |
-| Framework | Next.js 16 (App Router), React 19, TypeScript |
-| Data | PostgreSQL, Prisma |
-| Authentication | Better Auth |
-| Interface | Tailwind CSS, shadcn/ui |
-| Testing | Vitest, Playwright |
-
-## Project structure
-
-```text
-src/app          Pages and API routes
-src/components   Shared UI and layout
-src/lib/server   Server-only code: auth, services, actions
-src/config       Settings, navigation and site details
-prisma           Database schema, migrations and seed
-tests            Unit and end-to-end tests
-scripts          Set up a computer or a server, build, checks
-docs             Guides, AI rules and feature specs
-.agents/skills   The steps AI agents follow. .claude/skills is a copy
-```
-
-<!-- automation:start -->
-`services/automation` is your Python service, a program of its own.
-<!-- automation:end -->
-
 ## Tests
 
 Short tests run with every change. Long ones only when you ask.
@@ -392,7 +162,7 @@ The AI runs these by itself. GitHub runs `npm run check` and `npm run e2e:smoke`
 
 | When | Command | Checks | Takes about |
 | --- | --- | --- | --- |
-| Every change | `npm run check:changed` | Code style, types, and only the tests of what changed. No samples | 1 minute |
+| Every change | `npm run check:changed` | Code style, types, and only the tests of what changed. | 1 minute |
 | Before a push to `main` | `npm run check` | Sign-in, permissions, data of tenants, forms, layout, code style, types, documents, safe packages | 1.5 minutes |
 | A screen changed | `PAGES=/the/page npx playwright test pages` | That page is easy to use and fits a phone. Saves pictures in `test-results/pages` | 40 seconds |
 | Sign-in, access or tenants changed | `npx playwright test auth` | Signing up, in and out in a real browser | 1 minute |
@@ -419,9 +189,9 @@ computer. How to set them up, and what each test covers: [Testing](./docs/guide/
 
 | For | Start at |
 | --- | --- |
+| Running the jump host | [Gateway guide](./docs/guide/gateway.md) |
 | All guides | [docs/README.md](./docs/README.md) |
 | Settings, commands, problems | [Getting started](./docs/guide/getting-started.md) |
-| Going online in detail | [Deployment](./docs/guide/deployment.md) |
 | AI agents | [AGENTS.md](./AGENTS.md) |
 | Contributors | [CONTRIBUTING.md](./CONTRIBUTING.md) |
 
