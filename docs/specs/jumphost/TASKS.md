@@ -5,11 +5,11 @@ Daftar kerja sampai versi 1.0 dan sesudahnya, dari PRD. Diperbarui setiap kali s
 
 ## Posisi sekarang
 
-Test teknis (M0). Host masih ditulis di `services/gateway/.env`, belum bisa diatur dari layar.
+Test teknis (M0). Host diatur dari layar Hosts dan tersimpan di database.
 
 - [x] SSH dengan password di tab browser, termasuk algoritma lama per host (test container)
 - [x] RDP (NLA dan TLS), upload, download lewat folder `Download` (test container)
-- [x] Tab multi-sesi, tree folder, settings host (hanya baca)
+- [x] Tab multi-sesi, tree folder
 - [x] Host key dan sertifikat RDP disimpan, yang berubah ditolak (approve lewat command line)
 - [x] Samples dan situs publik dibuang
 
@@ -29,11 +29,11 @@ Test teknis (M0). Host masih ditulis di `services/gateway/.env`, belum bisa diat
 
 Dikerjakan berurutan. Spec dulu, karena ada tabel baru.
 
-- [ ] 1.1 Spec host, folder dan credential, kamu setujui
-- [ ] 1.2 Tambah, edit, hapus host: nama, tipe, alamat, port, folder, catatan (FR-1)
-- [ ] 1.3 Credential tersimpan terenkripsi dengan `VAULT_KEY`, tidak pernah ditampilkan lagi (FR-10, SEC-2, SEC-17)
-- [ ] 1.4 Alamat yang menunjuk ke jump host sendiri ditolak (SEC-3)
-- [ ] 1.5 Folder: tambah, ubah nama, pindah
+- [x] 1.1 Spec host ([hosts](../hosts/SPEC.md))
+- [x] 1.2 Tambah, edit, hapus host: nama, tipe, alamat, port, folder, catatan (FR-1)
+- [x] 1.3 Credential tersimpan terenkripsi dengan `VAULT_KEY`, tidak pernah ditampilkan lagi (FR-10, SEC-2, SEC-17)
+- [x] 1.4 Alamat yang menunjuk ke jump host sendiri ditolak (SEC-3), kecuali IP LAN server itu sendiri
+- [~] 1.5 Folder: sekarang diketik di form host; belum bisa ubah nama atau pindah sekaligus
 - [ ] 1.6 Login ditanya saat connect, kalau tidak disimpan (FR-11)
 - [ ] 1.7 SSH dengan private key (FR-4)
 - [ ] 1.8 Approve host key yang berubah dari layar (SEC-5, AC-7)

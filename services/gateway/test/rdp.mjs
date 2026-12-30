@@ -32,6 +32,7 @@ for (const host of [env.TARGET_WIN_HOST, env.TARGET_XRDP_HOST]) {
 // The test server keeps its screen of 1024x768, so the window gives it exactly that room.
 await page.setViewportSize({ width: 1326, height: 967 });
 const status = await connect(page, "WIN");
+const winId = new URL(page.url()).searchParams.get("host");
 check("RDP session opens", /time to connect: \d+ ms/i.test(status), status);
 // The picture comes in parts, and over a slow line that takes a while.
 let share = 0;
@@ -94,7 +95,7 @@ const got2 = await page.evaluate(async ({ target, name }) => {
       }
     };
   });
-}, { target: "WIN", name });
+}, { target: winId, name });
 await wait(1000);
 check("`put` and `get` move a file on the drive", got2 === "0123456789", got2);
 for (const way of ["upload", "download"]) check(`and the gateway names the ${way}`, logged(`file ${way} ${JSON.stringify(`\\${name}`)}: 10 bytes`));

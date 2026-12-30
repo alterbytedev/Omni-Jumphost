@@ -1,10 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { Folder, FolderOpen, Search, Server, SquareMinus, SquarePlus } from "lucide-react";
+import { Folder, FolderOpen, Plus, Search, Server, SquareMinus, SquarePlus } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Button, DropdownMenuItem, Input, Tree, type TreeNode } from "@/components/ui";
 import type { HostInfo } from "@/lib/types";
+import { HostForms } from "./HostForms";
 import { HostSettings } from "./HostSettings";
 import { connectSession, showInAddress, useSessions } from "./session-store";
 
@@ -45,7 +46,7 @@ function toTree(hosts: readonly HostInfo[], isLive: (id: string) => boolean) {
 }
 
 /** The hosts in the sidebar. A click opens a session; a right-click has the rest. */
-export function HostTree({ hosts }: { hosts: readonly HostInfo[] }) {
+export function HostTree({ hosts, canManage }: { hosts: readonly HostInfo[]; canManage: boolean }) {
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
@@ -58,6 +59,8 @@ export function HostTree({ hosts }: { hosts: readonly HostInfo[] }) {
   const shown = word ? hosts.filter(({ label, folder }) => `${folder}/${label}`.toLowerCase().includes(word)) : hosts;
   const { nodes, folderIds } = toTree(shown, (id) => sessions.get(id)?.state === "connected");
   const [settingsOf, setSettingsOf] = useState<HostInfo>();
+  const [change, setChange] = useState<HostInfo | "new">();
+  const [remove, setRemove] = useState<HostInfo>();
 
   function choose(id: string) {
     connectSession(id);
@@ -75,11 +78,13 @@ export function HostTree({ hosts }: { hosts: readonly HostInfo[] }) {
         <div className="flex">
           <Button variant="ghost" size="xs" className="uppercase" onClick={() => setFolders({ areOpen: true, turn: folders.turn + 1 })}><SquarePlus />Expand</Button>
           <Button variant="ghost" size="xs" className="uppercase" onClick={() => setFolders({ areOpen: false, turn: folders.turn + 1 })}><SquareMinus />Collapse</Button>
+          {canManage && <Button variant="ghost" size="xs" className="ml-auto uppercase" onClick={() => setChange("new")}><Plus />Add</Button>}
         </div>
       </div>
-      {nodes.length === 0 && <p className="px-2 py-1.5 text-xs text-muted-foreground">Nothing matches your search.</p>}
+      {nodes.length === 0 && <p className="px-2 py-1.5 text-xs text-muted-foreground">{word ? "Nothing matches your search." : "No hosts yet."}</p>}
       <Tree
-        key={`${word} ${folders.turn}`}
+        // A folder that is new would be closed, and the host in it seem lost: the tree starts again.
+        key={`${word} ${folders.turn} ${folderIds.join()}`}
         label="Hosts"
         nodes={nodes}
         selectedId={current}
@@ -93,12 +98,20 @@ export function HostTree({ hosts }: { hosts: readonly HostInfo[] }) {
             <>
               <DropdownMenuItem onClick={() => choose(id)}>Connect</DropdownMenuItem>
               <DropdownMenuItem onClick={() => window.open(`${HOSTS_PATH}?host=${id}`, "_blank", "noopener")}>Connect in a new tab</DropdownMenuItem>
-              <DropdownMenuItem onClick={() => setSettingsOf(host)}>Settings</DropdownMenuItem>
+              {canManage ? (
+                <>
+                  <DropdownMenuItem onClick={() => setChange(host)}>Edit</DropdownMenuItem>
+                  <DropdownMenuItem variant="destructive" onClick={() => setRemove(host)}>Delete</DropdownMenuItem>
+                </>
+              ) : (
+                <DropdownMenuItem onClick={() => setSettingsOf(host)}>Settings</DropdownMenuItem>
+              )}
             </>
           ) : null;
         }}
       />
       <HostSettings host={settingsOf} onClose={() => setSettingsOf(undefined)} />
+      {canManage && <HostForms change={change} remove={remove} onClose={() => { setChange(undefined); setRemove(undefined); }} />}
     </>
   );
 }

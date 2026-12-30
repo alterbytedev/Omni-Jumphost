@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-/** A machine to connect to. In M0 they come from the environment; the product keeps them in the database. */
+/** A host of `.env`, for the test servers. The list on the page is in the database: an empty one can import these. */
 const targetSchema = z.object({
   id: z.string().regex(/^[A-Z0-9]+$/, "Use capital letters and digits in JUMP_TARGETS"),
   label: z.string().min(1),

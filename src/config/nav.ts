@@ -56,6 +56,7 @@ const sections = [
         icon: Server,
         permission: "hosts:connect",
         from: "operator",
+        actions: { "hosts:manage": { label: "Add, change and delete hosts", from: "admin" } },
       },
     ],
   },

@@ -43,7 +43,7 @@ function explain(error: SshError, target: Target, isConnected: boolean, methods:
  * One SSH terminal. Binary messages are what is typed and printed. Text messages are JSON: `resize` from the
  * browser, `ready` and `closed` to it.
  */
-export function startSsh(ws: WebSocket, target: Target, log: (text: string) => void): void {
+export function startSsh(ws: WebSocket, target: Target, address: string, log: (text: string) => void): void {
   const name = `${target.host}:${target.port}`;
   const client = new Client();
   const hostOffer = new HostOffer();
@@ -126,7 +126,7 @@ export function startSsh(ws: WebSocket, target: Target, log: (text: string) => v
   // One try with the password: a second one could lock the account on the host.
   let triedPassword = false;
   client.connect({
-    host: target.host, port: target.port, username: target.username, password: target.password,
+    host: address, port: target.port, username: target.username, password: target.password,
     tryKeyboard: true,
     algorithms: offer(target.oldAlgorithms),
     readyTimeout: READY_TIMEOUT_MS,

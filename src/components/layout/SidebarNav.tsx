@@ -83,7 +83,9 @@ export function SidebarNav({
     <nav aria-label="Dashboard" className="flex min-h-0 flex-1 flex-col">
       <div className="min-h-24 flex-1 overflow-y-auto p-2">
         {sections.map((section, index) => !section.group && renderSection(section, index > 0))}
-        {!collapsed && hosts.length > 0 && <HostTree hosts={hosts} />}
+        {!collapsed && (hosts.length > 0 || userPermissions.includes("hosts:manage")) && (
+          <HostTree hosts={hosts} canManage={userPermissions.includes("hosts:manage")} />
+        )}
       </div>
       {/* The hosts keep a part of the height, also when everything here is open. */}
       <div className="max-h-3/5 shrink-0 space-y-px overflow-y-auto border-t border-border bg-muted/50 p-2">

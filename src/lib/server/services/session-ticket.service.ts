@@ -3,7 +3,7 @@ import "server-only";
 import { randomBytes } from "node:crypto";
 import { env } from "@/config/env";
 import type { Target } from "@/config/targets";
-import type { HostInfo } from "@/lib/types";
+import { readLogin } from "@/lib/server/services/host.service";
 import type { StartSession } from "@/lib/validation/session";
 
 export const TICKET_LIFETIME_MS = 30_000;
@@ -34,23 +34,20 @@ export function wrongAddress(origin: string | null): string | null {
   return `Sessions do not work at this address. Open the page at ${env.APP_URL}, or let an admin add this address to MORE_URLS.`;
 }
 
-/** The hosts as a browser may see them. */
-export const listHosts = (): HostInfo[] =>
-  env.targets.map(({ id, label, folder, type, oldAlgorithms }) => ({ id, label, folder, type, oldAlgorithms }));
-
-/** A random ticket that works once, for 30 seconds, or null when there is no such host. */
-export function issueTicket({ target: id, width = 1280, height = 800 }: StartSession): string | null {
-  const found = env.targets.find((target) => target.id === id);
-  if (!found) return null;
+/** A random ticket that works once, for 30 seconds. Or why there is none. */
+export async function issueTicket(tenantId: string, { target: id, width = 1280, height = 800 }: StartSession): Promise<{ ticket: string } | { error: string }> {
+  const found = await readLogin(tenantId, id);
+  if (!found) return { error: "This host does not exist" };
+  const { type, host, port, username, password, oldAlgorithms } = found;
+  if (password === null) return { error: "The saved password cannot be read, because VAULT_KEY changed. Edit the host and type it again." };
   const now = Date.now();
   for (const [old, { expires }] of tickets) if (expires <= now) tickets.delete(old);
-  const { type, host, port, username, password, oldAlgorithms } = found;
   const ticket = randomBytes(32).toString("base64url");
   tickets.set(ticket, {
     session: { screen: { width, height }, target: { id, type, host, port, username, password, oldAlgorithms } },
     expires: now + TICKET_LIFETIME_MS,
   });
-  return ticket;
+  return { ticket };
 }
 
 /** Null when the ticket was used, is too old, or never existed. */

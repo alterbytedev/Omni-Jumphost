@@ -42,6 +42,10 @@ SELECT 'l' || n, 't' || (CASE WHEN n % 2 = 0 THEN 0 ELSE n % 2000 END), 'person'
        'member.added', 'added person' || n || '@example.com', now() - n * interval '30 seconds'
 FROM generate_series(1, 200000) n;
 
+INSERT INTO "Host" (id, "tenantId", name, folder, protocol, address, port, username, secret, "updatedAt")
+SELECT 'h' || n, 't' || (n % 200), 'host ' || n, 'site ' || (n % 10), (ARRAY['ssh', 'rdp'])[n % 2 + 1], '10.0.0.' || (n % 250), 22, 'ops', 'v1.none', now()
+FROM generate_series(1, 20000) n;
+
 INSERT INTO "Notification" (id, "userId", "tenantId", title, href, "createdAt")
 SELECT 'n' || n, CASE WHEN n % 20 = 0 THEN (SELECT id FROM "User" WHERE "superAdmin" LIMIT 1) ELSE 'u' || (n % 15000 + 1) END,
        CASE WHEN n % 3 = 0 THEN 't' || (n % 2000) END, 'Something happened', '/dashboard?invite=' || n, now() - n * interval '1 minute'

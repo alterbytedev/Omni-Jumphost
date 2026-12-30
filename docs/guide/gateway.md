@@ -24,13 +24,14 @@ sign-in in front of it, because the whole internet can then reach the sign-in pa
 ```bash
 node test/ssh.mjs         # the browser checks of SSH, about two minutes
 node test/rdp.mjs         # the browser checks of RDP, about one minute
+node test/hosts.mjs       # add, change and delete a host on the page
 node test/measure.mjs     # time from click, CPU and memory
 npm test                  # the SSH and RDP engines, without Docker
 docker compose logs gateway
 ```
 
 The browser checks need the packages of the app: `npm ci` in the root folder. `npm test` needs Node.js 24 or newer, and
-`npm ci` in `services/gateway`. `test/ssh.mjs` forgets all saved host keys, and gives the test server a new one. `npm test` also needs `openssl`.
+`npm ci` in `services/gateway`. `test/ssh.mjs` forgets the saved host keys of the test servers, and gives one of them a new one. Run the checks while nobody has a session on the test servers. `npm test` also needs `openssl`.
 The page allows 10 sign-ins for one account in 15 minutes, so after a few runs a check cannot sign in for a while.
 The first build also compiles FreeRDP and guacd, which takes a few minutes.
 
@@ -57,34 +58,24 @@ Sessions start only when the page is open at `PUBLIC_URL`. A second name that le
 
 ## Hosts
 
-`JUMP_TARGETS` names them, and each one has `TARGET_<ID>_LABEL`, `_FOLDER`, `_TYPE`, `_HOST`, `_PORT`, `_USERNAME` and
-`_PASSWORD`. After a change: `docker compose up -d`.
+An admin of the tenant adds them with **Add** above the tree, or **Add host** on the Hosts page, and changes or deletes
+them with a right-click on the host or in the table. A connection uses a change at once.
 
-To add a real switch, put `CORE` in `JUMP_TARGETS`, and:
+- **Folder** is a text: a slash makes a folder in a folder, such as `Jakarta/Switches`.
+- **The password** is saved encrypted with `VAULT_KEY`, and is never shown again. Another protocol, address, port or
+  username asks for it again, so a saved password cannot be sent to another machine.
+- **Old algorithms:** does the page say "No common …" and that an admin can allow them? Then edit the host and tick
+  **Allow old algorithms**. The page keeps showing a warning.
+- **Windows:** a username with a domain is `DOMAIN\username`. The server must offer TLS or NLA.
+- An address that leads to the jump host itself is refused. Its own address in your network is the exception that the
+  gateway cannot see: do not add it.
 
-```bash
-TARGET_CORE_LABEL='Core switch'
-TARGET_CORE_FOLDER='Jakarta/Switches'   # a slash makes a folder in a folder
-TARGET_CORE_TYPE=ssh
-TARGET_CORE_HOST=<its address>
-TARGET_CORE_USERNAME=<username>
-TARGET_CORE_PASSWORD='<password>'
-```
+`VAULT_KEY` is in `.env`: 32 random bytes, `openssl rand -base64 32`. Keep a copy somewhere else. Lost, and every
+password is typed again.
 
-Does the page say "No common …" and that an admin can allow old algorithms? Then add `TARGET_CORE_OLD_ALGORITHMS=true`.
-The page keeps showing a warning with the old algorithms that the device uses.
+**The test servers** of `JUMP_TARGETS` in `.env` can be imported once, into an empty list, with the button there.
 
-To add a Windows server, put `SRV` in `JUMP_TARGETS`, and:
-
-```bash
-TARGET_SRV_LABEL='Windows server'
-TARGET_SRV_TYPE=rdp
-TARGET_SRV_HOST=<its address>
-TARGET_SRV_USERNAME='DOMAIN\username'   # only the username without a domain
-TARGET_SRV_PASSWORD='<password>'
-```
-
-Two test servers are there without this: `rdp-test` has NLA and keeps its own screen size, `xrdp-test` follows the browser.
+Two of the test servers are for RDP: `rdp-test` has NLA and keeps its own screen size, `xrdp-test` follows the browser.
 
 The server must offer TLS or NLA. The gateway must reach its port 3389.
 

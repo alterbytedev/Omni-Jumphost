@@ -11,35 +11,43 @@ vi.mock("@/config/env", async (load) => {
   return { env: { ...env, targets: [target], GATEWAY_SECRET: SECRET, APP_URL: "https://jump.example.com", MORE_URLS: " https://other.example.com/ ,nonsense" } };
 });
 
+vi.mock("@/lib/server/services/host.service", () => ({
+  readLogin: async (tenantId: string, id: string) => (tenantId === "mine" && id === target.id ? { ...target } : null),
+}));
+
 import { readTargets } from "@/config/targets";
 import { POST as redeem } from "@/app/api/sessions/redeem/route";
-import { issueTicket, listHosts, redeemTicket, TICKET_LIFETIME_MS, wrongAddress } from "@/lib/server/services/session-ticket.service";
+import { issueTicket, redeemTicket, TICKET_LIFETIME_MS, wrongAddress } from "@/lib/server/services/session-ticket.service";
 import { signBody } from "@/lib/server/signature";
 
 const request = { target: "SWITCH" };
+const ticketOf = async (tenant = "mine", wanted = request) => {
+  const issued = await issueTicket(tenant, wanted);
+  return "ticket" in issued ? issued.ticket : null;
+};
 
 describe("a session ticket", () => {
   beforeEach(() => vi.useFakeTimers());
   afterEach(() => vi.useRealTimers());
 
-  it("works once", () => {
-    const ticket = issueTicket(request)!;
+  it("works once", async () => {
+    const ticket = (await ticketOf())!;
     expect(redeemTicket(ticket)?.target.password).toBe("very-secret");
     expect(redeemTicket(ticket)).toBeNull();
   });
 
-  it("works for 30 seconds", () => {
-    const [early, late] = [issueTicket(request)!, issueTicket(request)!];
+  it("works for 30 seconds", async () => {
+    const [early, late] = [(await ticketOf())!, (await ticketOf())!];
     vi.advanceTimersByTime(TICKET_LIFETIME_MS - 1);
     expect(redeemTicket(early)).not.toBeNull();
     vi.advanceTimersByTime(1001);
     expect(redeemTicket(late)).toBeNull();
   });
 
-  it("says nothing about the host", () => {
-    expect(issueTicket(request)).toMatch(/^[\w-]{43}$/);
-    expect(JSON.stringify(listHosts())).not.toMatch(/10\.0\.0\.9|ops|very-secret/);
-    expect(issueTicket({ ...request, target: "OTHER" })).toBeNull();
+  it("is random, and only for a host of the own tenant", async () => {
+    expect(await ticketOf()).toMatch(/^[\w-]{43}$/);
+    expect(await ticketOf("theirs")).toBeNull();
+    expect(await ticketOf("mine", { target: "OTHER" })).toBeNull();
   });
 });
 
@@ -61,7 +69,7 @@ describe("trading a ticket", () => {
     redeem(new NextRequest("http://app/api/sessions/redeem", { method: "POST", body, headers }));
 
   it("is only for the gateway", async () => {
-    const body = JSON.stringify({ ticket: issueTicket(request) });
+    const body = JSON.stringify({ ticket: await ticketOf() });
     expect((await send(body, {})).status).toBe(401);
     expect((await send(body, signBody(`whsec_${"B".repeat(43)}=`, body))).status).toBe(401);
     // A refused request does not use up the ticket.

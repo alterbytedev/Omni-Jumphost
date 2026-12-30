@@ -12,7 +12,7 @@ import { TenantWordsProvider } from "@/components/providers/tenant-words-provide
 import { InvitesForMe } from "@/components/dashboard/tenant/InvitesForMe";
 import { listNotifications } from "@/lib/server/services/notification.service";
 import { listInvitesFor } from "@/lib/server/services/tenant.service";
-import { listHosts } from "@/lib/server/services/session-ticket.service";
+import { listHosts } from "@/lib/server/services/host.service";
 import { isMultiTenant } from "@/lib/server/site-config";
 import { findTenant } from "@/lib/server/tenant";
 import { KeepPushDevice } from "@/components/dashboard/PushSettings";
@@ -38,7 +38,7 @@ export default async function DashboardLayout({
     getPushPublicKey(),
   ]);
   if (!tenant && !user.superAdmin) redirect(WELCOME_PATH);
-  const hosts = userPermissions.includes("hosts:connect") ? listHosts() : [];
+  const hosts = tenant && userPermissions.includes("hosts:connect") ? await listHosts(tenant.id) : [];
 
   return (
     <TenantWordsProvider multiTenant={multiTenant}>

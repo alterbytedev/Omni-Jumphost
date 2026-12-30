@@ -48,7 +48,7 @@ async function open(port: number, { password = PASSWORD, oldAlgorithms = false }
   const messages: { type: string; reason?: string; old?: string[] }[] = [];
   let screen = "";
   const sockets = new WebSocketServer({ port: 0, host: "127.0.0.1" });
-  sockets.on("connection", (ws) => startSsh(ws, { id: "T", type: "ssh", host: "127.0.0.1", port, username: "demo", password, oldAlgorithms }, (text) => logs.push(text)));
+  sockets.on("connection", (ws) => startSsh(ws, { id: "T", type: "ssh", host: "127.0.0.1", port, username: "demo", password, oldAlgorithms }, "127.0.0.1", (text) => logs.push(text)));
   await once(sockets, "listening");
   const ws = new WebSocket(`ws://127.0.0.1:${(sockets.address() as AddressInfo).port}`);
   ws.on("message", (data: Buffer, isBinary) => {

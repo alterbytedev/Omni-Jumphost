@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { parseBody, withPermissionAndRateLimit } from "@/lib/server/api-helpers";
 import { issueTicket, wrongAddress } from "@/lib/server/services/session-ticket.service";
+import { getActiveTenant } from "@/lib/server/tenant";
 import { startSessionSchema } from "@/lib/validation/session";
 
 /** Gives the browser a ticket, and nothing else about the host. */
@@ -11,7 +12,7 @@ export const POST = withPermissionAndRateLimit(["hosts:connect"], async (request
   if (elsewhere) return NextResponse.json({ error: elsewhere }, { status: 403 });
   const parsed = parseBody(startSessionSchema, await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: parsed.error }, { status: 400 });
-  const ticket = issueTicket(parsed.data);
-  if (!ticket) return NextResponse.json({ error: "This host does not exist" }, { status: 404 });
-  return NextResponse.json({ data: { ticket } });
+  const issued = await issueTicket((await getActiveTenant(user)).id, parsed.data);
+  if ("error" in issued) return NextResponse.json(issued, { status: 404 });
+  return NextResponse.json({ data: issued });
 });

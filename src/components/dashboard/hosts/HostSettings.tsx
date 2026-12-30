@@ -8,7 +8,7 @@ export function HostSettings({ host, onClose }: { host: HostInfo | undefined; on
       open={host !== undefined}
       onOpenChange={(open) => { if (!open) onClose(); }}
       title={host?.label ?? "Settings"}
-      description="In this test version, change them in services/gateway/.env."
+      description="An admin of your tenant can change them on the Hosts page."
     >
       {host && (
         <DescriptionList

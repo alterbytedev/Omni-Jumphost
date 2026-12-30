@@ -15,9 +15,11 @@ const tryTicket = (ticket) => page.evaluate((t) => new Promise((done) => {
   ws.onopen = () => { ws.close(); done("opened"); };
   ws.onerror = () => done("refused");
 }), ticket);
-const newTicket = () => page.evaluate(async () => (await (await fetch("/api/sessions", {
-  method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ target: "TEST" }),
-})).json()).data.ticket);
+/** The id of the test server, from the address of its tab. */
+let testId = "";
+const newTicket = () => page.evaluate(async (target) => (await (await fetch("/api/sessions", {
+  method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ target }),
+})).json()).data.ticket, testId);
 const read = (service, file) => { try { return compose("exec", "-T", service, "cat", file).trim(); } catch { return ""; } };
 const disconnect = async () => {
   await page.getByRole("button", { name: "Disconnect" }).click();
@@ -27,10 +29,13 @@ const terminal = active(page).locator(".xterm-rows");
 
 console.log("== a session");
 // A run that stopped halfway may have left another key.
+// Only of the test servers: a key of a real host is its protection against another machine at that address.
 for (const line of compose("exec", "-T", "gateway", "node", "src/host-keys.ts").split("\n").filter(Boolean)) {
-  compose("exec", "-T", "gateway", "node", "src/host-keys.ts", "forget", line.split(" ")[0]);
+  const [name] = line.split(" ");
+  if (/^(ssh-test|ssh-old):/.test(name)) compose("exec", "-T", "gateway", "node", "src/host-keys.ts", "forget", name);
 }
 const status = await connect(page, "TEST");
+testId = new URL(page.url()).searchParams.get("host") ?? "";
 check("SSH session opens", /time to connect: \d+ ms/i.test(status), status);
 await wait(1000);
 const word = `${randomBytes(6).toString("hex")} é 😀`;
@@ -77,9 +82,7 @@ await active(second).getByText(/^\d+ ms$/).waitFor({ timeout: 10_000 }).catch(()
 check("two hosts at the same time, in two tabs", await active(second).getByText(/^\d+ ms$/).isVisible() && await active(page).getByText(/^\d+ ms$/).isVisible());
 await second.close();
 await hostRow(page, "OLD").click({ button: "right" });
-await page.getByRole("menuitem", { name: "Settings" }).click();
-check("the menu shows the settings of a host", (await page.getByRole("dialog", { name: env.TARGET_OLD_LABEL }).innerText()).includes("Allowed"));
-await picture("settings");
+check("the menu of an admin can change and delete a host", await page.getByRole("menuitem", { name: "Edit" }).isVisible() && await page.getByRole("menuitem", { name: "Delete" }).isVisible());
 await page.keyboard.press("Escape");
 await disconnect();
 check("Disconnect ends it", await active(page).getByText("The session ended.").isVisible());

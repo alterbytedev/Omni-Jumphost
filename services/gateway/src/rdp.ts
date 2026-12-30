@@ -41,10 +41,10 @@ export function clearDrives(drives: string): void {
  * guacd parameters, named as in https://guacamole.apache.org/doc/gug/configuring-guacamole.html#rdp
  * Only the certificate that was just checked is accepted.
  */
-function parameters({ target }: Session, { security, certificate }: RdpServer, drive: string): Record<string, string> {
+function parameters({ target }: Session, address: string, { security, certificate }: RdpServer, drive: string): Record<string, string> {
   const [, domain = "", username = target.username] = /^([^\\]+)\\(.+)$/.exec(target.username) ?? [];
   return {
-    hostname: target.host,
+    hostname: address,
     port: String(target.port),
     domain,
     username,
@@ -67,7 +67,7 @@ function parameters({ target }: Session, { security, certificate }: RdpServer, d
 }
 
 /** One RDP session. Messages are instructions of the Guacamole protocol, both ways. */
-export async function startRdp(ws: WebSocket, session: Session, { guacd, drives }: RdpOptions, log: (text: string) => void): Promise<void> {
+export async function startRdp(ws: WebSocket, session: Session, { address, guacd, drives }: RdpOptions & { address: string }, log: (text: string) => void): Promise<void> {
   const name = `${session.target.host}:${session.target.port}`;
   const drive = join(drives, randomUUID());
   let socket: ReturnType<typeof connect> | undefined;
@@ -95,7 +95,7 @@ export async function startRdp(ws: WebSocket, session: Session, { guacd, drives 
 
   let server: RdpServer;
   try {
-    server = await askRdpServer(session.target.host, session.target.port);
+    server = await askRdpServer(address, session.target.port);
     const refused = refuseHostKey(name, server.certificate);
     if (refused) return close(refused, refused, UPSTREAM_ERROR);
     log(`tested: ${server.security}; ${saveHostKey(name, server.certificate)}`);
@@ -135,7 +135,7 @@ export async function startRdp(ws: WebSocket, session: Session, { guacd, drives 
             transfers.fromGuacd(opcode, args);
             toBrowser(raw);
           } else if (opcode === "args") {
-            const values = parameters(session, tested, drive);
+            const values = parameters(session, address, tested, drive);
             const { width, height } = session.screen;
             toGuacd.write(
               encode("size", width, height, DPI) + encode("audio") + encode("video") +

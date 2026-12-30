@@ -4,7 +4,7 @@ Steps 1 to 4 of 7 are done with test servers in containers: SSH, old devices, RD
 used yet, so step 3 still needs a run against a real Windows server.
 
 Different from the M0 prompt: Rama chose on 29 December 2026 to build M0 on the Alterbyte kit. So there is a sign-in and the
-database of the kit, and its sidebar shows the hosts. They still come from `.env`, and M0 adds no table.
+database of the kit, and its sidebar shows the hosts. They came from `.env`; since 30 December 2026 they are in the database.
 
 ## The eight questions
 

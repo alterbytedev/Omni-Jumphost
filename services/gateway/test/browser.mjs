@@ -68,6 +68,12 @@ export async function openHosts(watch = () => {}) {
   await page.getByLabel("Password", { exact: true }).fill(env.ADMIN_PASSWORD);
   await page.keyboard.press("Enter");
   await page.waitForURL(({ pathname }) => pathname === "/dashboard/hosts");
+  // A list without hosts gets the test servers of `.env`.
+  const importHosts = page.getByRole("button", { name: /^Import \d+ hosts/ });
+  if (await importHosts.isVisible()) {
+    await importHosts.click();
+    await hostRow(page, "TEST").waitFor();
+  }
   return { browser, context, page };
 }
 

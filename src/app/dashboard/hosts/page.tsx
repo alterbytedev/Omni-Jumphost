@@ -1,27 +1,38 @@
 import type { Metadata } from "next";
 import { Server } from "lucide-react";
+import { AddHostButton, ImportHostsButton } from "@/components/dashboard/hosts/HostForms";
 import { HostGrid } from "@/components/dashboard/hosts/HostGrid";
 import { HostsConsole } from "@/components/dashboard/hosts/HostsConsole";
 import { Page } from "@/components/layout/Page";
 import { EmptyState } from "@/components/ui";
+import { env } from "@/config/env";
 import { requirePageAccess } from "@/lib/server/auth";
-import { listHosts } from "@/lib/server/services/session-ticket.service";
+import { getPermissions } from "@/lib/server/permissions";
+import { listHosts } from "@/lib/server/services/host.service";
+import { getActiveTenant } from "@/lib/server/tenant";
 
 export const metadata: Metadata = { title: "Hosts" };
 
 export default async function HostsPage() {
-  await requirePageAccess("/dashboard/hosts");
-  const hosts = listHosts();
+  const user = await requirePageAccess("/dashboard/hosts");
+  const [tenant, permissions] = await Promise.all([getActiveTenant(user), getPermissions(user)]);
+  const hosts = await listHosts(tenant.id);
+  const canManage = permissions.includes("hosts:manage");
 
   return (
     <HostsConsole
       hosts={hosts}
       overview={
-        <Page width="full" title="Hosts" description="Your browser never gets the password of a host.">
+        <Page width="full" title="Hosts" description="Your browser never gets the password of a host." actions={canManage && <AddHostButton />}>
           {hosts.length === 0 ? (
-            <EmptyState icon={Server} title="No hosts" description="Add one to services/gateway/.env and start again." />
+            <EmptyState
+              icon={Server}
+              title="No hosts"
+              description={canManage ? "Add the first one." : "An admin of your tenant can add them."}
+              action={canManage && env.targets.length > 0 && <ImportHostsButton count={env.targets.length} />}
+            />
           ) : (
-            <HostGrid hosts={hosts} />
+            <HostGrid hosts={hosts} canManage={canManage} />
           )}
         </Page>
       }

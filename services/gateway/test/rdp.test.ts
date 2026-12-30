@@ -76,7 +76,7 @@ async function open(port: number, guacdPort: number, username = "demo") {
   server.on("connection", (ws) => void startRdp(ws, {
     screen: { width: 800, height: 600 },
     target: { id: "W", type: "rdp", host: "127.0.0.1", port, username, password: PASSWORD, oldAlgorithms: false },
-  }, { guacd: { host: "127.0.0.1", port: guacdPort }, drives }, (text) => logs.push(text)));
+  }, { address: "127.0.0.1", guacd: { host: "127.0.0.1", port: guacdPort }, drives }, (text) => logs.push(text)));
   await once(server, "listening");
   const ws = new WebSocket(`ws://127.0.0.1:${(server.address() as AddressInfo).port}`);
   ws.on("message", (data: Buffer) => { received += data.toString(); });
