@@ -22,6 +22,7 @@
 
 	# Only for the gateway, over the internal network. It also checks a signature.
 	respond /api/sessions/redeem 404
+	respond /api/sessions/events 404
 
 	reverse_proxy /gateway gateway:3000
 	reverse_proxy /gateway/files gateway:3000

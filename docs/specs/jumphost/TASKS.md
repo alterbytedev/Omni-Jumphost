@@ -37,17 +37,17 @@ Dikerjakan berurutan. Spec dulu, karena ada tabel baru.
 - [x] 1.4 Alamat yang menunjuk ke jump host sendiri ditolak (SEC-3), kecuali IP LAN server itu sendiri
 - [~] 1.5 Folder: sekarang diketik di form host; belum bisa ubah nama atau pindah sekaligus
 - [ ] 1.6 Login ditanya saat connect, kalau tidak disimpan (FR-11)
-- [ ] 1.7 SSH dengan private key (FR-4)
+- [~] 1.7 SSH dengan private key (FR-4): sudah dibuat ([session-audit](../session-audit/SPEC.md)), unit test lulus, belum dicoba di browser
 - [ ] 1.8 Approve host key yang berubah dari layar (SEC-5, AC-7)
 - [ ] 1.9 Import CSV (FR-1)
 
 ## 2. Akses dan audit (M1)
 
 - [~] 2.1 Grant per orang atau grup untuk folder dan host (FR-2, FR-3, FR-55): sudah dibuat ([host-grants](../host-grants/SPEC.md)), unit test lulus, belum dicoba di browser
-- [ ] 2.2 Wajib two-factor atau passkey untuk yang boleh connect (SEC-1)
-- [ ] 2.3 Audit log: koneksi, penolakan, perubahan host, export CSV (FR-24)
+- ~~2.2 Wajib two-factor atau passkey untuk yang boleh connect (SEC-1)~~ tidak diwajibkan (diputuskan 30-12-2026); tetap bisa dipakai sendiri
+- [~] 2.3 Audit log: koneksi, penolakan, perubahan host, export CSV (FR-24): di halaman Activity, unit test lulus, belum dicoba di browser
 - [ ] 2.4 Admin melihat sesi berjalan dan memutusnya (FR-22, FR-23)
-- [ ] 2.5 Alasan atau nomor tiket sebelum connect (FR-25)
+- [~] 2.5 Satu isian Notes sebelum connect (boleh kosong), masuk audit log (FR-25): unit test lulus, belum dicoba di browser
 - [ ] 2.6 Preview paste lebih dari satu baris (FR-26)
 - [ ] 2.7 Diagnosa gagal connect: DNS, port, login, sertifikat (FR-27)
 - [ ] 2.8 Batas idle dan durasi sesi (FR-9)

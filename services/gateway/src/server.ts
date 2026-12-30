@@ -8,7 +8,8 @@ import { hostSessions } from "./host-files.ts";
 import { startRdp } from "./rdp.ts";
 import { encode } from "./protocol.ts";
 import { keptHosts, openTerminal } from "./keep.ts";
-import { redeemTicket, type Session } from "./session.ts";
+import { createAudit } from "./audit.ts";
+import { redeemTicket, sendEvent, type Session } from "./session.ts";
 import { startSsh } from "./ssh.ts";
 import { startTelnet } from "./telnet.ts";
 import { browserRunner } from "./runner.ts";
@@ -96,16 +97,22 @@ server.on("upgrade", async (request, socket, head) => {
 
   socket.off("error", onEarlyError);
   const opened = session;
+  const audit = createAudit((event, reason, seconds) => {
+    const { owner: { tenantId, userId }, target: { id: hostId }, notes } = opened;
+    sendEvent(APP_URL, SECRET, { tenantId, userId, hostId, notes, event, seconds, ...(reason && { reason: reason.slice(0, 200) }) })
+      .catch((error: Error) => log(`not in the activity log: ${error.message}`));
+  });
   log(`start: target ${opened.target.id}, user ${opened.owner.userId}`);
   sockets.handleUpgrade(request, socket, head, (ws) => {
     if (barred) {
       log(`closed: ${barred}`);
+      audit.closed(barred);
       ws.send(isDesktop ? encode("error", barred, 515) : JSON.stringify({ type: "closed", reason: barred, isError: true }));
       return ws.close(isDesktop ? 1011 : 1000, isDesktop ? "515" : "");
     }
-    if (isBrowser) void startBrowser(ws, opened, { guacd, runner }, log);
-    else if (opened.target.type === "rdp") void startRdp(ws, opened, { address, guacd, store }, log);
-    else openTerminal(ws, opened, log, (screen) => {
+    if (isBrowser) void startBrowser(ws, opened, { guacd, runner, audit }, log);
+    else if (opened.target.type === "rdp") void startRdp(ws, opened, { address, guacd, store, audit }, log);
+    else openTerminal(ws, opened, log, audit, (screen) => {
       if (opened.target.type === "telnet") startTelnet(screen, opened.target, address, log);
       else startSsh(screen, opened.target, address, log, opened.owner);
     });

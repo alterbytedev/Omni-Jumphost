@@ -5,6 +5,7 @@
  */
 import { EventEmitter } from "node:events";
 import type { WebSocket } from "ws";
+import type { Audit } from "./audit.ts";
 import { keepAlive } from "./heartbeat.ts";
 import type { Session } from "./session.ts";
 
@@ -18,7 +19,7 @@ type Log = (text: string) => void;
 const screens = new Map<string, Screen>();
 const keyOf = ({ owner, target }: Session): string => `${owner.tenantId}/${owner.userId}/${target.id}`;
 /** A host that was changed since needs a new login. */
-const loginOf = ({ target }: Session): string => JSON.stringify([target.type, target.host, target.port, target.username, target.password]);
+const loginOf = ({ target }: Session): string => JSON.stringify([target.type, target.host, target.port, target.username, target.password, target.privateKey, target.passphrase]);
 
 /** Looks like a `WebSocket` to `startSsh` and `startTelnet`. */
 class Screen extends EventEmitter {
@@ -28,6 +29,7 @@ class Screen extends EventEmitter {
   login: string;
   #session: Session;
   #log: Log;
+  #audit: Audit;
   #browser: WebSocket | undefined;
   #output: Buffer[] = [];
   #bytes = 0;
@@ -35,10 +37,11 @@ class Screen extends EventEmitter {
   #closed: string | undefined;
   #forget: NodeJS.Timeout | undefined;
 
-  constructor(session: Session, log: Log) {
+  constructor(session: Session, log: Log, audit: Audit) {
     super();
     this.#session = session;
     this.#log = log;
+    this.#audit = audit;
     this.login = loginOf(session);
   }
 
@@ -50,8 +53,13 @@ class Screen extends EventEmitter {
       this.#output.push(data);
       this.#bytes += data.length;
       while (this.#bytes > MOST_OUTPUT && this.#output.length > 1) this.#bytes -= this.#output.shift()!.length;
-    } else if (data.startsWith('{"type":"ready"')) this.#ready = data;
-    else this.#closed = data;
+    } else if (data.startsWith('{"type":"ready"')) {
+      this.#ready = data;
+      this.#audit.connected();
+    } else {
+      this.#closed = data;
+      this.#audit.closed((JSON.parse(data) as { reason: string }).reason);
+    }
     const browser = this.#browser;
     if (browser?.readyState !== browser?.OPEN || !browser) return void sent?.();
     browser.send(typeof data === "string" && data === this.#ready ? this.#readyNow() : data, sent);
@@ -151,15 +159,16 @@ class Screen extends EventEmitter {
 }
 
 /** Attaches the browser to the always-on terminal of this host, or starts a new one. */
-export function openTerminal(browser: WebSocket, session: Session, log: Log, start: (screen: WebSocket) => void): void {
+export function openTerminal(browser: WebSocket, session: Session, log: Log, audit: Audit, start: (screen: WebSocket) => void): void {
   const kept = screens.get(keyOf(session));
   if (kept && kept.login === loginOf(session)) {
     log("attached to the always-on session");
+    if (kept.readyState === kept.OPEN) audit.resumed();
     kept.attach(browser);
     return kept.replay();
   }
   kept?.end();
-  const screen = new Screen(session, log);
+  const screen = new Screen(session, log, audit);
   screen.attach(browser);
   start(screen as unknown as WebSocket);
 }

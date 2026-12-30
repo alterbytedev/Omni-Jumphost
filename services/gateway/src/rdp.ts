@@ -6,6 +6,7 @@ import type { WebSocket } from "ws";
 import type { FileStore } from "./files.ts";
 import { hostSessions } from "./host-files.ts";
 import { keepAlive } from "./heartbeat.ts";
+import type { Audit } from "./audit.ts";
 import { refuseHostKey, saveHostKey } from "./host-keys.ts";
 import { relay, UPSTREAM_ERROR } from "./guac.ts";
 import { encode } from "./protocol.ts";
@@ -27,7 +28,7 @@ const REASONS: Record<string, string> = {
   771: "This account may not sign in to the host.",
 };
 
-export type RdpOptions = { guacd: { host: string; port: number }; store: FileStore };
+export type RdpOptions = { guacd: { host: string; port: number }; store: FileStore; audit?: Audit };
 
 /** The open desktops of each person, by the folder that is their drive. */
 const desktops = new Map<string, number>();
@@ -74,7 +75,7 @@ function parameters({ target }: Session, address: string, { security, certificat
 }
 
 /** One RDP session. Messages are instructions of the Guacamole protocol, both ways. */
-export async function startRdp(ws: WebSocket, session: Session, { address, guacd, store }: RdpOptions & { address: string }, log: (text: string) => void): Promise<void> {
+export async function startRdp(ws: WebSocket, session: Session, { address, guacd, store, audit }: RdpOptions & { address: string }, log: (text: string) => void): Promise<void> {
   const name = `${session.target.host}:${session.target.port}`;
   let drive = "";
   /** Of this session: the browser gets it, and names it to copy files of the host. */
@@ -90,6 +91,7 @@ export async function startRdp(ws: WebSocket, session: Session, { address, guacd
     transfers.close();
     hostSessions.delete(id);
     log(`closed: ${why}`);
+    audit?.closed(reason || why);
     if (reason && ws.readyState === ws.OPEN) ws.send(encode("error", reason, status));
     socket?.destroy();
     // The Guacamole client reads its status code from the close reason.
@@ -121,6 +123,7 @@ export async function startRdp(ws: WebSocket, session: Session, { address, guacd
     values: parameters(session, address, server, drive), reasons: REASONS, name: "RDP",
     opened: (toGuacd) => { socket = toGuacd; },
     ready: () => {
+      audit?.connected();
       const { host, username, password } = session.target;
       hostSessions.set(id, { owner: session.owner, host: `${host}:445`, ...smbFiles({ address, username, password }) });
     },

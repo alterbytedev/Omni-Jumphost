@@ -22,7 +22,7 @@ describe("logActivity", () => {
   it("writes who, what and where", async () => {
     await logActivity(company, "member.removed", "removed bo@example.com");
     expect(db.activityLog.create).toHaveBeenCalledWith({
-      data: { tenantId: "c", actor: "ana@example.com", actorId: "u1", action: "member.removed", summary: "removed bo@example.com" },
+      data: { tenantId: "c", actor: "ana@example.com", actorId: "u1", action: "member.removed", summary: "removed bo@example.com", notes: null },
     });
   });
 

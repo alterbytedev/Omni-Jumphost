@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { Page } from "@/components/layout/Page";
-import { ButtonLink, EmptyState } from "@/components/ui";
+import { ButtonLink, EmptyState, buttonVariants } from "@/components/ui";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { History } from "lucide-react";
+import { Download, History } from "lucide-react";
 import { requirePageAccess, requireVerifiedAllPermissions } from "@/lib/server/auth";
 import { ACTIVITY_RETENTION_DAYS, listActivity } from "@/lib/server/services/activity.service";
 import { getActiveTenant } from "@/lib/server/tenant";
@@ -27,10 +27,11 @@ export default async function ActivityPage({
     <Page
       title="Activity"
       backHref="/dashboard/tenant"
-      description={`Who changed what in ${tenant.name}. Entries are kept for ${ACTIVITY_RETENTION_DAYS} days.`}
+      description={`Who connected where and who changed what in ${tenant.name}. Entries are kept for ${ACTIVITY_RETENTION_DAYS} days.`}
+      actions={items.length > 0 && <a className={buttonVariants({ variant: "outline", size: "sm" })} href="/api/activity/export" download><Download />Export CSV</a>}
     >
       {items.length === 0 ? (
-        <EmptyState icon={History} title="Nothing yet" description="Changes to members and data show up here." />
+        <EmptyState icon={History} title="Nothing yet" description="Connections and changes show up here." />
       ) : (
         <Table stacked>
           <TableHeader>
@@ -38,6 +39,7 @@ export default async function ActivityPage({
               <TableHead>When (UTC)</TableHead>
               <TableHead>Who</TableHead>
               <TableHead>What</TableHead>
+              <TableHead>Notes</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -51,6 +53,9 @@ export default async function ActivityPage({
                 </TableCell>
                 <TableCell label="What" className="wrap-anywhere">
                   {entry.summary}
+                </TableCell>
+                <TableCell label="Notes" className="wrap-anywhere text-muted-foreground">
+                  {entry.notes}
                 </TableCell>
               </TableRow>
             ))}

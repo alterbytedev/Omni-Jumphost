@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { Client, type AuthenticationType, type ClientChannel, type ConnectConfig } from "ssh2";
+import ssh2, { Client, type AuthenticationType, type ClientChannel, type ConnectConfig } from "ssh2";
 import type { WebSocket } from "ws";
 import { HostOffer, offer, oldOnes } from "./algorithms.ts";
 import { keepAlive } from "./heartbeat.ts";
@@ -37,6 +37,11 @@ function explain(error: SshError, target: Target, isConnected: boolean, methods:
   }
   if (level === "client-socket") return `The connection to the host failed (${code ?? message}).`;
   if (level === "client-authentication") {
+    if (target.privateKey) {
+      return methods.includes("publickey") || methods.includes("password") || methods.includes("keyboard-interactive")
+        ? "The host did not accept the username or private key."
+        : `This host does not accept a private key, only: ${methods.join(", ")}.`;
+    }
     return methods.some((method) => method === "password" || method === "keyboard-interactive")
       ? "The host did not accept the username or password."
       : `This host does not accept a password, only: ${methods.join(", ")}.`;
@@ -46,7 +51,8 @@ function explain(error: SshError, target: Target, isConnected: boolean, methods:
 
 /** How every connection to a host signs in. `methods` gets the ways that the host offers. */
 function signIn(client: Client, target: Target, address: string, methods: (offered: string[]) => void): ConnectConfig {
-  // One try with the password: a second one could lock the account on the host.
+  // One try with the key and one with the password: a second one could lock the account on the host.
+  let triedKey = false;
   let triedPassword = false;
   client.on("keyboard-interactive", (_name, _text, _language, prompts, answer) => {
     // Older devices ask for the password this way. Any other question gets no password.
@@ -54,14 +60,21 @@ function signIn(client: Client, target: Target, address: string, methods: (offer
   });
   return {
     host: address, port: target.port, username: target.username, password: target.password,
+    ...(target.privateKey && { privateKey: target.privateKey, ...(target.passphrase && { passphrase: target.passphrase }) }),
     tryKeyboard: true,
     algorithms: offer(target.oldAlgorithms),
     readyTimeout: READY_TIMEOUT_MS,
     keepaliveInterval: KEEPALIVE_MS,
-    authHandler: (left: AuthenticationType[] | null, _partial: boolean | null) => {
+    authHandler: (left: AuthenticationType[] | null, partial: boolean | null) => {
       // The first request asks the host which ways it has.
       if (!left) return "none";
-      if (triedPassword) return false;
+      if (target.privateKey && !triedKey) {
+        methods(left);
+        triedKey = true;
+        return left.includes("publickey") ? "publickey" : false;
+      }
+      // A refused key is no reason to try the password: only a host that wants both gets it.
+      if (triedPassword || (triedKey && (!partial || !target.password))) return false;
       methods(left);
       triedPassword = true;
       if (left.includes("password")) return "password";
@@ -174,6 +187,10 @@ export function startSsh(ws: WebSocket, target: Target, address: string, log: (t
   client.on("error", (error: SshError) => close(explain(error, target, isConnected, methods, hostOffer)));
   client.on("close", () => close("The host closed the connection."));
 
+  // Else `connect` throws.
+  if (target.privateKey && ssh2.utils.parseKey(target.privateKey, target.passphrase || undefined) instanceof Error) {
+    return close("The private key cannot be read. Check the key and its passphrase in the settings of the host.");
+  }
   client.connect({
     ...signIn(client, target, address, (offered) => { methods = offered; }),
     // Holds the username and more, so only `HostOffer` sees it, and it keeps the lists of algorithms alone.

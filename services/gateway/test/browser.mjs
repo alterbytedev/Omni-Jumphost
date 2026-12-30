@@ -89,6 +89,9 @@ export async function connect(page, id) {
   await page.evaluate(() => document.querySelector("main [data-pane=active] [role=status]")?.setAttribute("data-before", ""));
   await hostRow(page, id).click();
   await active(page).getByRole("heading", { level: 2, name: env[`TARGET_${id}_LABEL`], exact: true }).waitFor();
+  // Notes are asked before every connect. A tab that is open already asks nothing.
+  const ask = active(page).getByRole("button", { name: "Connect", exact: true });
+  if (await ask.isVisible()) await ask.click();
   await page.waitForFunction(() => /^Status:(Connected|Not connected)/.test(document.querySelector("main [data-pane=active] [role=status]:not([data-before])")?.textContent ?? ""), null, { timeout: 20_000 }).catch(() => {});
   return (await active(page).locator("[role=status], [role=alert]").allInnerTexts()).join(" ").replace(/\s+/g, " ");
 }

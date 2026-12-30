@@ -44,9 +44,24 @@ export function HostFields({ host, onDone }: { host?: HostDetails; onDone: () =>
       <FormField name="username" label="Username" hint="With a Windows domain: DOMAIN\username. Telnet: empty when not asked">
         <Input defaultValue={host?.username} autoComplete="off" />
       </FormField>
-      <FormField name="password" label="Password" hint={host ? "Empty keeps the saved one. It is never shown" : "Saved encrypted, and never shown again"}>
+      <FormField name="password" label="Password" hint={host ? "Empty keeps the saved one. It is never shown" : protocol === "ssh" ? "Empty when you sign in with a key only. Saved encrypted, and never shown again" : "Saved encrypted, and never shown again"}>
         <PasswordInput autoComplete="new-password" />
       </FormField>
+      {protocol === "ssh" && (
+        <>
+          <FormField name="privateKey" label="Private key" hint={host?.hasKey ? "A key is saved. Empty keeps it. It is never shown" : "Optional. The whole file, such as id_ed25519. OpenSSH or PEM"}>
+            <Textarea rows={4} className="font-mono text-xs" spellCheck={false} autoComplete="off" placeholder="-----BEGIN OPENSSH PRIVATE KEY-----" />
+          </FormField>
+          <FormField name="passphrase" label="Key passphrase" hint="Only for a key that has one">
+            <PasswordInput autoComplete="new-password" />
+          </FormField>
+          {host?.hasKey && (
+            <FormField name="removeKey" label="Remove the saved key">
+              <Checkbox />
+            </FormField>
+          )}
+        </>
+      )}
       <FormField name="oldAlgorithms" label="Allow old algorithms" hint="SSH only, for old switches and routers. Less safe">
         <Checkbox defaultChecked={host?.oldAlgorithms} />
       </FormField>

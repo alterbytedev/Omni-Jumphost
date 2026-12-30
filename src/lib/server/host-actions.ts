@@ -34,7 +34,8 @@ export async function addHost(formData: FormData): Promise<ActionResult> {
     const parsed = parseForm(hostSchema, formData);
     if (!parsed.success) return parsed;
     const { password } = parsed.data;
-    if (!password && parsed.data.protocol !== "telnet" && !isBrowser(parsed.data.protocol)) return fieldError("password", "Enter the password");
+    const hasKey = parsed.data.protocol === "ssh" && Boolean(parsed.data.privateKey);
+    if (!password && !hasKey && parsed.data.protocol !== "telnet" && !isBrowser(parsed.data.protocol)) return fieldError("password", "Enter the password");
     if (!hasVault()) return { error: NO_VAULT };
     await service.createHost(await context(user), { ...parsed.data, password: isBrowser(parsed.data.protocol) ? "" : (password ?? "") });
     refresh();
@@ -47,11 +48,12 @@ export async function updateHost(id: string, formData: FormData): Promise<Action
   return withActionPermission(["hosts:manage"], async (user) => {
     const parsed = parseForm(hostSchema, formData);
     if (!parsed.success) return parsed;
-    if (parsed.data.password && !hasVault()) return { error: NO_VAULT };
+    if ((parsed.data.password || parsed.data.privateKey) && !hasVault()) return { error: NO_VAULT };
     const ctx = await context(user);
     const result = await service.updateHost(ctx, id, parsed.data);
     if (result === "missing") return { error: MISSING };
-    if (result === "password") return fieldError("password", "Enter the password again: the login goes to another place");
+    if (result === "password") return fieldError("password", "Enter the password again: the login changes, or goes to another place");
+    if (result === "key") return fieldError("privateKey", "Paste the key again, or remove it: the login goes to another place");
     if (parsed.data.protocol !== "browser-public") await dropBrowser(ctx.tenant.id, id);
     refresh();
     return { success: true };

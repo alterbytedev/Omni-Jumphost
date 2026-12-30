@@ -4,11 +4,12 @@ import { useEffect, useRef, useState, type DragEvent, type ReactNode } from "rea
 import { FolderTree, Pin, PinOff, Plug, PowerOff, SlidersHorizontal, SquareArrowOutUpRight, SquareTerminal, Unplug } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Button, Callout, ConfirmDialog, Status } from "@/components/ui";
+import { Button, Callout, ConfirmDialog, Form, FormField, Input, Status, SubmitButton } from "@/components/ui";
 import { apiFetch } from "@/lib/api";
+import { parseForm } from "@/lib/forms";
 import type { HostInfo } from "@/lib/types";
 import { PROTOCOL_NAMES, isBrowser, type HostProtocol } from "@/lib/validation/host";
-import type { StartSession } from "@/lib/validation/session";
+import { notesSchema, type StartSession } from "@/lib/validation/session";
 import { cn } from "@/lib/utils";
 import { DisableBrowserDialog } from "./DisableBrowserDialog";
 import { FileManager } from "./FileManager";
@@ -19,15 +20,42 @@ import { openSession, type OpenSession } from "./open-session";
 import { connectSession, keepSession, openWindow, setSessionControls, setSessionKept, setSessionState, tabName, useSessions } from "./session-store";
 
 type State =
+  | { name: "asking" }
   | { name: "connecting" }
   | { name: "connected"; milliseconds: number; old: string[]; id?: string }
   | { name: "closed"; reason: string };
 
 const STATUS = {
+  asking: { tone: "neutral", text: "Not connected" },
   connecting: { tone: "neutral", text: "Connecting" },
   connected: { tone: "success", text: "Connected" },
   closed: { tone: "destructive", text: "Not connected" },
 } as const;
+
+/** The notes of the last connect, offered again: Enter connects. */
+let lastNotes = "";
+
+/** Asked before every connect. It goes into the activity log with the session. */
+function ConnectForm({ onConnect }: { onConnect: (notes: string) => void }) {
+  return (
+    <div className="shrink-0 p-2">
+      <Form
+        schema={notesSchema}
+        action={async (form) => {
+          const parsed = parseForm(notesSchema, form);
+          if (!parsed.success) return parsed;
+          onConnect(parsed.data.notes ?? "");
+        }}
+        className="flex flex-wrap items-end gap-2"
+      >
+        <FormField name="notes" label="Notes" hint="Ticket number or what you are doing. Saved in the activity log" className="min-w-64 flex-1">
+          <Input defaultValue={lastNotes} autoFocus autoComplete="off" placeholder="e.g. Database migration, or INC-1234" />
+        </FormField>
+        <SubmitButton><Plug />Connect</SubmitButton>
+      </Form>
+    </div>
+  );
+}
 
 /** One fact of the line above the screen. Its name is for screen readers, and shows on hover. */
 function Fact({ label, children, className }: { label: string; children: ReactNode; className?: string }) {
@@ -40,7 +68,7 @@ function Fact({ label, children, className }: { label: string; children: ReactNo
 }
 
 /**
- * One session with one host, in its tab or window. It connects by itself, and ends when that is closed.
+ * One session with one host, in its tab or window. It asks for notes, connects, and ends when that is closed.
  * With `onMoved` it can move to a window of its own.
  */
 export function HostSession({ tab, host, isActive, onMoved }: { tab: string; host: HostInfo; isActive: boolean; onMoved?: () => void }) {
@@ -55,14 +83,16 @@ export function HostSession({ tab, host, isActive, onMoved }: { tab: string; hos
   const [isAsking, setIsAsking] = useState(false);
   const [isDisabling, setIsDisabling] = useState(false);
   const router = useRouter();
-  const [state, setState] = useState<State>({ name: "connecting" });
+  const [state, setState] = useState<State>({ name: "asking" });
+  /** Undefined until the person asks to connect. */
+  const [notes, setNotes] = useState<string>();
   const [isShowingFiles, setIsShowingFiles] = useState(false);
   const isKept = Boolean(useSessions().get(tab)?.isKept);
   const [hostPath, setHostPath] = useState("");
   const sessionId = state.name === "connected" ? state.id : undefined;
   useEffect(() => {
     const element = screen.current;
-    if (!element) return;
+    if (!element || notes === undefined) return;
     const startedAt = performance.now();
     let hasLeft = false;
     let opened: OpenSession | undefined;
@@ -74,6 +104,7 @@ export function HostSession({ tab, host, isActive, onMoved }: { tab: string; hos
           method: "POST",
           body: JSON.stringify({
             target: host.id,
+            notes,
             ...(isDesktop && { width: Math.max(100, room.clientWidth), height: Math.max(100, room.clientHeight) }),
           } satisfies StartSession),
         });
@@ -103,9 +134,10 @@ export function HostSession({ tab, host, isActive, onMoved }: { tab: string; hos
       setSessionControls(tab, undefined);
       opened?.dispose();
     };
-  }, [tab, host.id, isDesktop]);
+  }, [tab, host.id, isDesktop, notes]);
 
-  useEffect(() => setSessionState(tab, state.name), [tab, state.name]);
+  // To the list of sessions, a tab that asks is one that is about to connect.
+  useEffect(() => setSessionState(tab, state.name === "asking" ? "connecting" : state.name), [tab, state.name]);
   // The list then marks the public browser that this session started.
   useEffect(() => { if (host.type === "browser-public" && state.name === "connected") router.refresh(); }, [host.type, state.name, router]);
   // The keys go to the session that people look at.
@@ -177,7 +209,7 @@ export function HostSession({ tab, host, isActive, onMoved }: { tab: string; hos
           )}
           {state.name === "closed" ? (
             <Button size="sm" onClick={() => connectSession(tab)}><Plug />Connect again</Button>
-          ) : (
+          ) : state.name === "asking" ? null : (
             <Button variant="destructive" size="sm" disabled={state.name === "connecting"} onClick={() => session.current?.close()}><Unplug /><span className="max-sm:sr-only">Disconnect</span></Button>
           )}
           <DisableBrowserDialog host={isDisabling ? host : undefined} onClose={() => setIsDisabling(false)} />
@@ -193,6 +225,15 @@ export function HostSession({ tab, host, isActive, onMoved }: { tab: string; hos
         </div>
       </div>
       {state.name === "closed" && <div role="alert" className="shrink-0 p-2"><Callout variant="warning">{state.reason}</Callout></div>}
+      {state.name === "asking" && (
+        <ConnectForm
+          onConnect={(text) => {
+            lastNotes = text;
+            setNotes(text);
+            setState({ name: "connecting" });
+          }}
+        />
+      )}
       <div className="relative flex min-h-0 flex-1 flex-col">
         <div
           ref={screen}

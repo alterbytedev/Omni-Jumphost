@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const { SECRET, target } = vi.hoisted(() => ({
   SECRET: `whsec_${"A".repeat(43)}=`,
-  target: { id: "SWITCH", label: "Core switch", folder: "Jakarta/Switches", type: "ssh" as const, host: "10.0.0.9", port: 22, username: "ops", password: "very-secret", oldAlgorithms: false },
+  target: { id: "SWITCH", label: "Core switch", folder: "Jakarta/Switches", type: "ssh" as const, host: "10.0.0.9", port: 22, username: "ops", password: "very-secret", privateKey: "", passphrase: "", oldAlgorithms: false },
 }));
 
 vi.mock("@/config/env", async (load) => {
@@ -23,7 +23,7 @@ import { issueFilesTicket, issueTicket, redeemTicket, TICKET_LIFETIME_MS, wrongA
 import { signBody } from "@/lib/server/signature";
 
 const request = { target: "SWITCH" };
-const ticketOf = async (tenant = "mine", wanted = request) => {
+const ticketOf = async (tenant = "mine", wanted: { target: string; notes?: string } = request) => {
   const issued = await issueTicket({ tenantId: tenant, userId: "me" }, wanted, true);
   return "ticket" in issued ? issued.ticket : null;
 };
@@ -55,6 +55,11 @@ describe("a session ticket", () => {
     expect(redeemTicket(early)).not.toBeNull();
     vi.advanceTimersByTime(1001);
     expect(redeemTicket(late)).toBeNull();
+  });
+
+  it("carries the notes to the gateway", async () => {
+    const ticket = (await ticketOf("mine", { target: "SWITCH", notes: "INC-1234" }))!;
+    expect(redeemTicket(ticket)).toMatchObject({ notes: "INC-1234" });
   });
 
   it("is random, and only for a host of the own tenant", async () => {

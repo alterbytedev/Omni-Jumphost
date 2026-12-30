@@ -43,12 +43,12 @@ async function startHost({ key = newKey(), algorithms, port = 0, signIn = withPa
 }
 
 /** Opens one session through the gateway, and collects what the browser and the log get. */
-async function open(port: number, { password = PASSWORD, oldAlgorithms = false } = {}) {
+async function open(port: number, { password = PASSWORD, oldAlgorithms = false, privateKey = "", passphrase = "" } = {}) {
   const logs: string[] = [];
   const messages: { type: string; reason?: string; old?: string[] }[] = [];
   let screen = "";
   const sockets = new WebSocketServer({ port: 0, host: "127.0.0.1" });
-  sockets.on("connection", (ws) => startSsh(ws, { id: "T", type: "ssh", host: "127.0.0.1", port, username: "demo", password, oldAlgorithms }, "127.0.0.1", (text) => logs.push(text)));
+  sockets.on("connection", (ws) => startSsh(ws, { id: "T", type: "ssh", host: "127.0.0.1", port, username: "demo", password, privateKey, passphrase, oldAlgorithms }, "127.0.0.1", (text) => logs.push(text)));
   await once(sockets, "listening");
   const ws = new WebSocket(`ws://127.0.0.1:${(sockets.address() as AddressInfo).port}`);
   ws.on("message", (data: Buffer, isBinary) => {
@@ -162,4 +162,26 @@ test("a message that is no JSON ends the session", async () => {
   assert.match(session.logs.at(-1)!, /not a message/);
   await session.stop();
   await stop();
+});
+
+test("a private key signs in, also one with a passphrase, and a refused one is not followed by the password", async () => {
+  const plain = ssh2.utils.generateKeyPairSync("ed25519");
+  const locked = ssh2.utils.generateKeyPairSync("ed25519", { passphrase: "open sesame", cipher: "aes256-cbc", rounds: 4 });
+  const allow = (...keys: { public: string }[]) => (tried: string[]) => (context: AuthContext) => {
+    if (context.method !== "none") tried.push(context.method);
+    const known = keys.map((key) => ssh2.utils.parseKey(key.public) as ssh2.ParsedKey);
+    if (context.method === "publickey" && known.some((key) => context.key.data.equals(key.getPublicSSH()))) context.accept();
+    else context.reject(["publickey", "password"]);
+  };
+  const tried: string[] = [];
+  const signIn = allow(plain, locked)(tried);
+  assert.equal((await firstMessage({ signIn }, { privateKey: plain.private })).type, "ready");
+  assert.equal((await firstMessage({ signIn }, { privateKey: locked.private, passphrase: "open sesame" })).type, "ready");
+  assert.match((await firstMessage({ signIn }, { privateKey: locked.private, passphrase: "wrong" })).reason!, /private key cannot be read/);
+
+  tried.length = 0;
+  const refused = await firstMessage({ signIn: allow()(tried) }, { privateKey: plain.private });
+  assert.match(refused.reason!, /did not accept the username or private key/);
+  assert.ok(!tried.includes("password"));
+  assert.ok(!refused.logs.includes("PRIVATE KEY"));
 });

@@ -2,6 +2,7 @@
 import { randomUUID } from "node:crypto";
 import type { Socket } from "node:net";
 import type { WebSocket } from "ws";
+import type { Audit } from "./audit.ts";
 import { relay, UPSTREAM_ERROR } from "./guac.ts";
 import { keepAlive } from "./heartbeat.ts";
 import { encode } from "./protocol.ts";
@@ -11,7 +12,7 @@ import type { Session } from "./session.ts";
 /** While a browser starts, the page hears from us, or it gives up. */
 const WAITING_MS = 3000;
 
-export async function startBrowser(ws: WebSocket, session: Session, { guacd, runner }: { guacd: { host: string; port: number }; runner: Runner | undefined }, log: (text: string) => void): Promise<void> {
+export async function startBrowser(ws: WebSocket, session: Session, { guacd, runner, audit }: { guacd: { host: string; port: number }; runner: Runner | undefined; audit?: Audit }, log: (text: string) => void): Promise<void> {
   const { owner: { tenantId, userId }, screen, target } = session;
   const mode = target.type === "browser-public" ? "public" : "private";
   let browser: Screen | undefined;
@@ -21,6 +22,7 @@ export async function startBrowser(ws: WebSocket, session: Session, { guacd, run
   const end = (why: string, reason: string, status: number): void => {
     if (reason && ws.readyState === ws.OPEN) ws.send(encode("error", reason, status));
     log(`closed: ${why}`);
+    audit?.closed(reason || why);
     ws.close(status ? 1011 : 1000, String(status));
   };
   /** A private browser goes with its session. */
@@ -68,5 +70,6 @@ export async function startBrowser(ws: WebSocket, session: Session, { guacd, run
     },
     reasons: {}, id: randomUUID(),
     opened: (toGuacd) => { socket = toGuacd; },
+    ready: () => audit?.connected(),
   });
 }

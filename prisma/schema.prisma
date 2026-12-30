@@ -290,6 +290,8 @@ model ActivityLog {
   action    String
   /// The sentence after the actor: "removed ana@example.com"
   summary   String
+  /// What the person typed before they connected.
+  notes     String?
   createdAt DateTime @default(now())
 
   tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
@@ -366,6 +368,8 @@ model Host {
   username      String
   /// The password, encrypted with VAULT_KEY, see src/lib/server/vault.ts
   secret        String
+  /// The private key of an SSH login with its passphrase, encrypted as `secret` is. Null when it signs in with a password.
+  privateKey    String?
   oldAlgorithms Boolean  @default(false)
   notes         String?
   createdAt     DateTime @default(now())

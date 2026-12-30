@@ -27,7 +27,8 @@ export interface ActivityContext {
 export async function logActivity(
   { tenant, user }: ActivityContext,
   action: string,
-  summary: string
+  summary: string,
+  notes?: string
 ): Promise<void> {
   try {
     await prisma.activityLog.create({
@@ -37,6 +38,7 @@ export async function logActivity(
         actorId: user.id,
         action,
         summary: summary.slice(0, MAX_SUMMARY),
+        notes: notes || null,
       },
     });
     const cutoff = daysFromNow(-ACTIVITY_RETENTION_DAYS);
@@ -60,8 +62,8 @@ function parseCursor(cursor: string | undefined) {
   return match && createdAt && !Number.isNaN(createdAt.getTime()) ? { createdAt, id: match[2] } : null;
 }
 
-const select = { id: true, actor: true, summary: true, createdAt: true } as const;
-type Entry = { id: string; actor: string; summary: string; createdAt: Date };
+const select = { id: true, actor: true, summary: true, notes: true, createdAt: true } as const;
+type Entry = { id: string; actor: string; summary: string; notes: string | null; createdAt: Date };
 
 /**
  * The rows next to a cursor. A row comparison `(createdAt, id) < (...)` is a
@@ -71,10 +73,10 @@ type Entry = { id: string; actor: string; summary: string; createdAt: Date };
 function nextTo(tenantId: string, edge: { createdAt: Date; id: string }, direction: "older" | "newer") {
   const when = Prisma.sql`(${edge.createdAt.toISOString()}::timestamp(3), ${edge.id}::text)`;
   return direction === "older"
-    ? Prisma.sql`SELECT id, actor, summary, "createdAt" FROM "ActivityLog"
+    ? Prisma.sql`SELECT id, actor, summary, notes, "createdAt" FROM "ActivityLog"
         WHERE "tenantId" = ${tenantId} AND ("createdAt", id) < ${when}
         ORDER BY "createdAt" DESC, id DESC LIMIT ${ACTIVITY_PAGE_SIZE + 1}`
-    : Prisma.sql`SELECT id, actor, summary, "createdAt" FROM "ActivityLog"
+    : Prisma.sql`SELECT id, actor, summary, notes, "createdAt" FROM "ActivityLog"
         WHERE "tenantId" = ${tenantId} AND ("createdAt", id) > ${when}
         ORDER BY "createdAt" ASC, id ASC LIMIT ${ACTIVITY_PAGE_SIZE + 1}`;
 }
@@ -113,4 +115,16 @@ export async function listActivity(
     olderCursor: items.length > 0 && (toNewer ? true : more) ? toCursor(items[items.length - 1]) : undefined,
     newerCursor: items.length > 0 && (from ? true : to ? more : false) ? toCursor(items[0]) : undefined,
   };
+}
+
+/** A file for an audit: the newest entries, at most this many. */
+export const ACTIVITY_EXPORT_SIZE = 10_000;
+
+export function exportActivity(tenantId: string) {
+  return prisma.activityLog.findMany({
+    where: { tenantId },
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    take: ACTIVITY_EXPORT_SIZE,
+    select: { createdAt: true, actor: true, action: true, summary: true, notes: true },
+  });
 }
