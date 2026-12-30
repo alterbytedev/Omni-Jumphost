@@ -137,8 +137,7 @@ stands right below it; every other block names its own period. Use the blocks of
 
 Add it to a section in `src/config/nav.ts` with its `permission`, `from` and `actions`.
 The sidebar, phone menu, breadcrumb, Ctrl+K search and Roles page read from there.
-The hosts have the top of the sidebar. Every other page gets `group: settings`, so it stands under Settings at the bottom.
-A long list of pages that would push the others out of sight: give their sections the same
-`group`, and the menu shows them as one entry that opens on click.
+The hosts have the top of the sidebar. Every other page gets `settings: true`: the sidebar has one Settings
+link for all of them, and each is a tab above the page.
 Hiding a link is not access control: the page must also call a guard from
 `src/lib/server/auth.ts`.

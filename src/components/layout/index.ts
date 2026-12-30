@@ -6,6 +6,7 @@
 export { Sidebar } from "./Sidebar";
 export { Navbar } from "./Navbar";
 export { Breadcrumb } from "./Breadcrumb";
+export { SettingsTabs } from "./SettingsTabs";
 export { Page } from "./Page";
 export { SettingsBody, SettingsRow, SettingsSection } from "./SettingsSection";
 export { MobileMenu } from "./MobileMenu";

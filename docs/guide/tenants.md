@@ -38,7 +38,7 @@ company or team. One with an admin from `ADMIN_EMAIL` starts with many customers
 | Their role | The one in the invitation | The invitation, else **Role of new people** in Site settings: Viewer or Operator |
 | Tenants page, leaving | There | Gone |
 | Name in emails, notifications and on the Overview | The one of the tenant | The one of the app, from Site settings |
-| Names on screen | Tenant, Tenant admin | Members, Admin |
+| Names on screen | Tenant, Tenant admin | User management, Admin |
 
 > **With one tenant and open sign-up, anyone on the internet can make an account
 > and see the data.** That is right for a community, so open
@@ -56,7 +56,7 @@ there is one. So you can change your mind later.
 
 Only a super admin can.
 
-1. Open **Settings** and then **Tenants** in the menu and choose **New tenant**.
+1. Open **Settings** in the menu, then the **Tenants** tab, and choose **New tenant**.
 2. Enter its name and the email of the first tenant admin.
 3. That person gets an invitation. After accepting it, they invite the others.
 
@@ -67,7 +67,7 @@ people stay.
 
 ## Add a member
 
-1. Open **Settings** and then **Tenant** in the menu.
+1. Open **Settings** in the menu. The first tab for people is **Tenant** (**User management** with one team).
 2. Choose **Add member**, enter the email and pick a role below your own.
 3. They sign in, or sign up, with **that email address** and accept.
 

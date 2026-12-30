@@ -6,7 +6,7 @@ import { getPermissions } from "@/lib/server/permissions";
 import { needsSecondStep } from "@/lib/server/second-step";
 import { takeSecondStepNotice } from "@/lib/server/services/second-step-notice.service";
 import { SecondStepNotice } from "@/components/dashboard/SecondStepNotice";
-import { Breadcrumb, Navbar, Sidebar } from "@/components/layout";
+import { Breadcrumb, Navbar, SettingsTabs, Sidebar } from "@/components/layout";
 import { QueryProvider } from "@/components/providers/query-provider";
 import { TenantWordsProvider } from "@/components/providers/tenant-words-provider";
 import { InvitesForMe } from "@/components/dashboard/tenant/InvitesForMe";
@@ -72,6 +72,7 @@ export default async function DashboardLayout({
           />
           <div className="flex min-w-0 flex-1 flex-col group-has-data-fill/app:min-h-0">
             <Breadcrumb />
+            <SettingsTabs userPermissions={userPermissions} />
             <main className="w-full flex-1 p-3 group-has-data-fill/app:flex group-has-data-fill/app:min-h-0 group-has-data-fill/app:flex-col group-has-data-fill/app:p-0 md:p-4 md:group-has-data-fill/app:p-0 print:p-0">
               {impersonated && <ImpersonationBanner email={user.email} />}
               {hasNotice && <SecondStepNotice />}

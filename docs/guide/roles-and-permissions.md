@@ -16,7 +16,7 @@ there is one question: from which role on? The roles are the same in every tenan
 and there are no others. **And everyone manages only the people below them.**
 
 In an app for [one team](./tenants.md#one-tenant-or-many), Tenant admin is called
-**Admin** and the Tenant page is called **Members**. The rest is the same.
+**Admin** and the Tenant page is called **User management**. The rest is the same.
 
 A **super admin** runs the platform and opens Tenants, Users, Roles, Site settings
 Errors and the Security log. It is no role that someone in a tenant can give, and it gives no access
@@ -31,7 +31,7 @@ to the data of other tenants.
 
 ## Change what a role can do
 
-1. Open **Settings** and then **Roles** in the menu (`/dashboard/platform/roles`).
+1. Open **Settings** in the menu, then the **Roles** tab (`/dashboard/platform/roles`).
 2. Search the page or action, then tick the roles that need it. Ticks follow each other: a tick for Viewer also ticks Operator, and an action ticks its page.
 3. Save. It applies at once in every tenant, without a deploy.
 

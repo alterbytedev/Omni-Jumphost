@@ -7,7 +7,6 @@ import {
   KeyRound,
   LayoutDashboard,
   Server,
-  Settings,
   SlidersHorizontal,
   UserRound,
   Users,
@@ -33,13 +32,10 @@ export interface NavItem {
 export interface NavSection {
   /** Heading above the items; also the first step of the breadcrumb. */
   label?: string;
-  /** Sections next to each other with the same group are one menu entry that opens on click. */
-  group?: { label: string; icon: LucideIcon };
+  /** A part of Settings: one entry in the menu, its pages are tabs above the page. */
+  settings?: boolean;
   items: readonly NavItem[];
 }
-
-/** All that is not a host stands together at the bottom of the menu, so the hosts get the room. */
-const settings = { label: "Settings", icon: Settings };
 
 /**
  * Every dashboard page, in menu order. Add a page here and the menu, the
@@ -64,7 +60,7 @@ const sections = [
     ],
   },
   {
-    group: settings,
+    settings: true,
     items: [
       {
         href: "/dashboard",
@@ -76,7 +72,32 @@ const sections = [
     ],
   },
   {
-    group: settings,
+    settings: true,
+    label: "Account",
+    items: [
+      {
+        href: "/dashboard/tenant",
+        label: "Tenant",
+        icon: Building,
+        permission: "tenant:read",
+        from: "viewer",
+        actions: {
+          "tenant:manage": { label: "Manage people with a lower role, change the name", from: "admin" },
+          "tenant:activity": { label: "See who changed what", from: "admin" },
+        },
+      },
+      {
+        href: "/dashboard/settings",
+        label: "Account settings",
+        icon: UserRound,
+        permission: "app:account",
+        from: "viewer",
+        note: "Without it, people cannot change their password while signed in.",
+      },
+    ],
+  },
+  {
+    settings: true,
     label: "Platform",
     items: [
       {
@@ -123,31 +144,6 @@ const sections = [
       },
     ],
   },
-  {
-    group: settings,
-    label: "Account",
-    items: [
-      {
-        href: "/dashboard/tenant",
-        label: "Tenant",
-        icon: Building,
-        permission: "tenant:read",
-        from: "viewer",
-        actions: {
-          "tenant:manage": { label: "Manage people with a lower role, change the name", from: "admin" },
-          "tenant:activity": { label: "See who changed what", from: "admin" },
-        },
-      },
-      {
-        href: "/dashboard/settings",
-        label: "Account settings",
-        icon: UserRound,
-        permission: "app:account",
-        from: "viewer",
-        note: "Without it, people cannot change their password while signed in.",
-      },
-    ],
-  },
 ] as const satisfies readonly NavSection[];
 
 export const dashboardNav: readonly NavSection[] = sections;
@@ -177,6 +173,10 @@ export function getVisibleNav(
     .filter((section) => section.items.length > 0);
 }
 
+/** The pages behind Settings, in the order of their tabs. */
+export const getSettingsItems = (sections: readonly NavSection[]): NavItem[] =>
+  sections.filter(({ settings }) => settings).flatMap(({ items }) => items);
+
 /**
  * The current page: the item with the longest matching href, so "Overview"
  * is not the current page on "/dashboard/platform/users".
@@ -186,7 +186,7 @@ export function getCurrentNav(
   pathname: string
 ): { section?: string; item: NavItem } | undefined {
   return sections
-    .flatMap(({ label, items }) => items.map((item) => ({ section: label, item })))
+    .flatMap(({ label, settings, items }) => items.map((item) => ({ section: settings ? "Settings" : label, item })))
     .filter(
       ({ item }) => pathname === item.href || pathname.startsWith(`${item.href}/`)
     )

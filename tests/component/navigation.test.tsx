@@ -2,6 +2,7 @@ import { act, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MobileMenu } from "@/components/layout/MobileMenu";
+import { SettingsTabs } from "@/components/layout/SettingsTabs";
 import { SidebarNav } from "@/components/layout/SidebarNav";
 import { Link } from "@/components/ui/link";
 import { dashboardNav, getCurrentNav, getVisibleNav } from "@/config/nav";
@@ -66,7 +67,7 @@ describe("nav helpers", () => {
     expect(current("/dashboard")?.item.label).toBe("Overview");
     expect(current("/dashboard/platform/users")?.item.label).toBe("Users");
     expect(current("/dashboard/platform/roles/x")).toMatchObject({
-      section: "Platform",
+      section: "Settings",
       item: { label: "Roles" },
     });
   });
@@ -92,7 +93,7 @@ describe("SidebarNav", () => {
     render(<SidebarNav userPermissions={PERMISSIONS} collapsed />);
     const current = container.querySelectorAll('[aria-current="page"]');
     expect(current).toHaveLength(1);
-    expect(current[0].textContent).toBe("Users");
+    expect(current[0].textContent).toBe("Settings");
   });
 });
 
@@ -127,14 +128,29 @@ describe("The hosts in the sidebar", () => {
     change.mockRestore();
   });
 
-  it("leave the other pages in one entry, closed until someone needs it", () => {
-    const settings = () => [...container.querySelectorAll("button[aria-expanded]")].find(({ textContent }) => textContent === "Settings");
+  it("leave the other pages behind one Settings link, which leads to the people", () => {
     state.pathname = "/dashboard/hosts";
     show();
-    expect(settings()?.getAttribute("aria-expanded")).toBe("false");
+    const link = [...container.querySelectorAll("a")].find(({ textContent }) => textContent === "Settings");
+    expect(link?.getAttribute("href")).toBe("/dashboard/tenant");
     expect(container.querySelector('a[href="/dashboard/platform/users"]')).toBeNull();
-    click(settings());
-    expect(container.querySelector('a[href="/dashboard/platform/users"]')).not.toBeNull();
+  });
+});
+
+describe("SettingsTabs", () => {
+  const tabs = () => [...container.querySelectorAll('nav[aria-label="Settings"] a')];
+
+  it("shows the settings pages one may open, with the current one marked", () => {
+    state.pathname = "/dashboard/platform/users";
+    render(<SettingsTabs userPermissions={["app:account", "platform:users"]} />);
+    expect(tabs().map(({ textContent }) => textContent)).toEqual(["Account settings", "Users"]);
+    expect(container.querySelector('[aria-current="page"]')?.textContent).toBe("Users");
+  });
+
+  it("stays away from the other pages", () => {
+    state.pathname = "/dashboard/hosts";
+    render(<SettingsTabs userPermissions={PERMISSIONS} />);
+    expect(tabs()).toHaveLength(0);
   });
 });
 
