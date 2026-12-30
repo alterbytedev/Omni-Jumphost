@@ -24,11 +24,13 @@ and 6.1 of [the plan](../jumphost/TASKS.md), and FR-6 of the PRD.
 - **Shared browser** (always on): one for each web host. It stays on when the tab is closed, after sign-out and after
   a restart of the server, until somebody disables it. Everyone who may connect sees and controls the same screen.
 - Several browsers at once, each in its own tab, also a private and a shared one of the same host.
+- The person goes to **any address and port** in it, on the network of the jump host and on the internet. The address of
+  the web host is only the page it starts with.
 - Text copy and paste, as with RDP.
 
 **Non-goals (explicit)**
 
-- A browser for any address the person types.
+- Limiting where a browser may go, per host or per person (FR-6 of the PRD says otherwise, and is dropped here).
 - Upload and download of files, session recording, saved logins of web pages, sound.
 - Approving and saving a certificate for each host (FR-7): Chromium shows its own warning, and the person decides.
 - Grants for each host, and watching who else is in a shared browser.
@@ -50,7 +52,7 @@ and 6.1 of [the plan](../jumphost/TASKS.md), and FR-6 of the PRD.
 | FR-3 | A private browser is removed within 30 seconds after its tab or connection ends |
 | FR-4 | A shared browser runs until **Disable shared browser**, by the person who started it or an admin. Disabling removes its logins |
 | FR-5 | A host with a running shared browser is marked in the list and the tree, for everyone who may connect |
-| FR-6 | A browser container reaches only the address and port of its host, limited by the network and not only by Chromium |
+| FR-6 | A browser reaches any address, except the jump host itself: its containers, loopback, link-local and cloud metadata (SEC-3), limited by the network and not only by Chromium |
 | FR-7 | At most 6 browsers run at once on the jump host. One more is refused with the reason |
 | FR-8 | A change of address or port, or deleting the host, disables its shared browser |
 
@@ -63,7 +65,7 @@ and 6.1 of [the plan](../jumphost/TASKS.md), and FR-6 of the PRD.
 | AC-3 | A shared browser is opened by person A and signed in; person B opens it and sees the same signed-in screen |
 | AC-4 | A shared browser is still there after all tabs are closed and after a restart of the gateway |
 | AC-5 | After Disable, everyone's tab says it was disabled, and the container and profile are gone |
-| AC-6 | Chromium sent to another address does not load it |
+| AC-6 | Chromium loads an address other than the one of its host; the app, the database, the runner and `169.254.169.254` do not load |
 | AC-7 | A person of another tenant cannot see, open or disable the browser |
 | AC-8 | Two or more browsers run side by side in tabs; the seventh is refused |
 
@@ -84,6 +86,7 @@ and 6.1 of [the plan](../jumphost/TASKS.md), and FR-6 of the PRD.
 
 - **Auth / roles:** `hosts:connect` from operator opens both kinds, `hosts:manage` from admin
 - **Ownership / IDOR:** the host is read with the `tenantId`; a private browser belongs to one person, a shared one to a tenant
+- **Reach:** whoever may connect can reach everything the jump host can, also what is not in the host list
 - **Secrets / PII:** whoever opens a shared browser uses the logins made in it. The page says so before it starts one
 - The runner can control Docker, so it takes no request from a browser and only starts its own fixed image
 

@@ -3,21 +3,22 @@
 The work of [SPEC.md](./SPEC.md), in pieces that one session can finish. Do one with the skill `next-task`.
 How to split: [features.md](../../ai/features.md#2-tasks). Ask before any test or check; commit a finished task, never push.
 
-## [ ] 1. A Chromium that reaches one address only (strong model)
+## [ ] 1. A Chromium that goes anywhere but into the jump host (strong model)
 
 - **Proves:** AC-6, SEC-6
 - **Do:** An image with Chromium and TigerVNC (`Xvnc` on 5900, password from `VNC_PASSWORD`, size from `SCREEN`, start page
   from `START_URL`), as user 1000, without capabilities, with Chromium's sandbox on. `gate.mjs` (Node, no packages) is an
-  HTTP and CONNECT proxy that allows only `TARGET_HOST:TARGET_PORT` and refuses loopback, link-local and our own
-  containers as `services/gateway/src/address.ts` does, and forwards a second port to `browser:5900`. The browser
-  container stands only on an internal network with its gate. Chromium starts with `--proxy-server=http://gate:3128` and
-  `--proxy-bypass-list=<-loopback>`. Never `--no-sandbox` or `--privileged`: if the sandbox needs either, stop and ask.
-  Look up flags in their documentation, not from memory
+  HTTP and CONNECT proxy that allows **every address and port**, except what `services/gateway/src/address.ts` refuses
+  (loopback, link-local, the Docker gateways) and the containers of this jump host, `runner` included, checked on the
+  resolved address that it then connects to. It forwards a second port to `browser:5900`. The browser container stands
+  only on an internal network with its gate, so nothing goes around it. Chromium starts with
+  `--proxy-server=http://gate:3128` and `--proxy-bypass-list=<-loopback>`. No URL allowlist. Never `--no-sandbox` or
+  `--privileged`: if the sandbox needs either, stop and ask. Look up flags in their documentation, not from memory
 - **Change:** `services/browser-runner/browser/Dockerfile`, `browser/start.sh`, `gate.mjs`, `test/browser-net.sh`
 - **Copy from:** `services/gateway/guacd/Dockerfile` (pinned base image)
 - **Read:** the hardening of the services in `services/gateway/compose.yaml`; answer question 3 in `docs/guide/m0-results.md`
 - **Not in this task:** the runner, the app
-- **Check:** `sh services/browser-runner/test/browser-net.sh` (the allowed page answers, another address does not)
+- **Check:** `sh services/browser-runner/test/browser-net.sh` (two different addresses answer, the jump host does not)
 
 ## [ ] 2. The runner starts, lists and removes browsers (strong model)
 
