@@ -10,6 +10,7 @@ Test teknis (M0). Host diatur dari layar Hosts dan tersimpan di database.
 - [x] SSH dengan password di tab browser, termasuk algoritma lama per host (test container)
 - [x] RDP (NLA dan TLS), upload, download lewat folder `Download` (test container)
 - [x] Tab multi-sesi, tree folder
+- [x] Sesi bisa dipindah ke jendela sendiri (**New window**), ukurannya mengikuti jendela
 - [x] Host key dan sertifikat RDP disimpan, yang berubah ditolak (approve lewat command line)
 - [x] Samples dan situs publik dibuang
 
@@ -19,7 +20,7 @@ Test teknis (M0). Host diatur dari layar Hosts dan tersimpan di database.
 - [x] 0.2 Pesan yang jelas kalau alamat halaman tidak cocok, dan boleh lebih dari satu alamat (`MORE_URLS`)
 - [x] 0.3 Sesi putus ditinggal: sesi idle 6 menit bertahan, jadi koneksi dari laptop yang terputus (sleep atau jaringan)
 - [~] 0.4 Cek browser yang kadang gagal: ganti tab dan gambar RDP sudah diperbaiki; cek `put`/`get` pernah 1 kali tanpa jawaban, sebabnya belum ketemu
-- [ ] 0.5 Kamu coba: switch/router asli (SSH) dan Windows Server asli (RDP)
+- [~] 0.5 Kamu coba: Windows asli sudah connect (RDP); drive, `Download` dan switch/router asli belum dilaporkan
 - [x] 0.6 M0 langkah 4: nama, ukuran dan arah file di gateway (test container)
 - [ ] 0.7 M0 langkah 5: web GUI di Chromium container
 - [ ] 0.8 M0 langkah 6 dan 7: SCP/FTP/TFTP, temporary file server

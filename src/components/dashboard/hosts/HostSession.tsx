@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Plug, SlidersHorizontal, SquareArrowOutUpRight, Unplug, Upload } from "lucide-react";
 import { toast } from "sonner";
-import { Button, Callout, Status } from "@/components/ui";
+import { Button, Callout, ConfirmDialog, Status } from "@/components/ui";
 import { apiFetch } from "@/lib/api";
 import type { HostInfo } from "@/lib/types";
 import type { StartSession } from "@/lib/validation/session";
@@ -11,7 +11,7 @@ import { cn } from "@/lib/utils";
 import { HostSettings } from "./HostSettings";
 import { openDesktop } from "./open-desktop";
 import { openSession, type OpenSession } from "./open-session";
-import { connectSession, setSessionState } from "./session-store";
+import { connectSession, openWindow, setSessionState } from "./session-store";
 
 type State =
   | { name: "connecting" }
@@ -34,13 +34,17 @@ function Fact({ label, children, className }: { label: string; children: ReactNo
   );
 }
 
-/** One session with one host, in its tab. It connects by itself, and ends when the tab is closed. */
-export function HostSession({ host, isActive }: { host: HostInfo; isActive: boolean }) {
+/**
+ * One session with one host, in its tab or window. It connects by itself, and ends when that is closed.
+ * With `onMoved` it can move to a window of its own.
+ */
+export function HostSession({ host, isActive, onMoved }: { host: HostInfo; isActive: boolean; onMoved?: () => void }) {
   const screen = useRef<HTMLDivElement>(null);
   const session = useRef<OpenSession>(null);
   const picker = useRef<HTMLInputElement>(null);
   const isDesktop = host.type === "rdp";
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [isAsking, setIsAsking] = useState(false);
   const [state, setState] = useState<State>({ name: "connecting" });
   useEffect(() => {
     const element = screen.current;
@@ -85,6 +89,11 @@ export function HostSession({ host, isActive }: { host: HostInfo; isActive: bool
 
   const { tone, text } = STATUS[state.name];
 
+  function move() {
+    if (openWindow(host.id)) onMoved?.();
+    else toast.error("Your browser blocked the window. Allow pop-ups for this site.");
+  }
+
   return (
     <>
       <div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 border-b border-border px-3 py-1">
@@ -118,13 +127,23 @@ export function HostSession({ host, isActive }: { host: HostInfo; isActive: bool
             </>
           )}
           <Button variant="ghost" size="sm" onClick={() => setIsSettingsOpen(true)}><SlidersHorizontal /><span className="max-sm:sr-only">Settings</span></Button>
-          <Button variant="ghost" size="sm" onClick={() => window.open(`/dashboard/hosts?host=${host.id}`, "_blank", "noopener")}><SquareArrowOutUpRight /><span className="max-sm:sr-only">New tab</span></Button>
+          {onMoved && (
+            <Button variant="ghost" size="sm" onClick={() => (state.name === "connected" ? setIsAsking(true) : move())}><SquareArrowOutUpRight /><span className="max-sm:sr-only">New window</span></Button>
+          )}
           {state.name === "closed" ? (
             <Button size="sm" onClick={() => connectSession(host.id)}><Plug />Connect again</Button>
           ) : (
             <Button variant="destructive" size="sm" disabled={state.name === "connecting"} onClick={() => session.current?.close()}><Unplug /><span className="max-sm:sr-only">Disconnect</span></Button>
           )}
           <HostSettings host={isSettingsOpen ? host : undefined} onClose={() => setIsSettingsOpen(false)} />
+          <ConfirmDialog
+            open={isAsking}
+            onOpenChange={setIsAsking}
+            title="Move to a new window?"
+            description={`It signs in again. ${isDesktop ? "A Windows server usually keeps your desktop." : "What runs in this terminal stops."}`}
+            confirmLabel="Move"
+            onConfirm={move}
+          />
         </div>
       </div>
       {state.name === "closed" && <div role="alert" className="shrink-0 p-2"><Callout variant="warning">{state.reason}</Callout></div>}

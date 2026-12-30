@@ -7,7 +7,7 @@ import { Button, DropdownMenuItem, Input, Tree, type TreeNode } from "@/componen
 import type { HostInfo } from "@/lib/types";
 import { HostForms } from "./HostForms";
 import { HostSettings } from "./HostSettings";
-import { connectSession, showInAddress, useSessions } from "./session-store";
+import { connectSession, openWindow, showInAddress, useSessions } from "./session-store";
 
 const HOSTS_PATH = "/dashboard/hosts";
 /** Apart from the ids of hosts, which have no slash. */
@@ -97,7 +97,7 @@ export function HostTree({ hosts, canManage }: { hosts: readonly HostInfo[]; can
           return host ? (
             <>
               <DropdownMenuItem onClick={() => choose(id)}>Connect</DropdownMenuItem>
-              <DropdownMenuItem onClick={() => window.open(`${HOSTS_PATH}?host=${id}`, "_blank", "noopener")}>Connect in a new tab</DropdownMenuItem>
+              <DropdownMenuItem onClick={() => openWindow(id)}>Connect in a new window</DropdownMenuItem>
               {canManage ? (
                 <>
                   <DropdownMenuItem onClick={() => setChange(host)}>Edit</DropdownMenuItem>

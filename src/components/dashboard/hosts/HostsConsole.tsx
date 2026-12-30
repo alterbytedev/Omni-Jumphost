@@ -47,7 +47,7 @@ export function HostsConsole({ hosts, overview }: { hosts: readonly HostInfo[]; 
           const isActive = id === activeId;
           return host ? (
             <div key={id} data-pane={isActive ? "active" : "hidden"} className={cn("absolute inset-0 flex flex-col", !isActive && "invisible")}>
-              <HostSession key={attempt} host={host} isActive={isActive} />
+              <HostSession key={attempt} host={host} isActive={isActive} onMoved={() => close(id)} />
             </div>
           ) : null;
         })}

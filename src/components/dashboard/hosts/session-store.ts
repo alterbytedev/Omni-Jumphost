@@ -57,3 +57,14 @@ export function closeAllSessions() {
 export function showInAddress(id: string | undefined) {
   window.history.pushState(null, "", id ? `/dashboard/hosts?host=${id}` : "/dashboard/hosts");
 }
+
+/**
+ * A window of its own for a host, without menus, that can take any size. It starts a session of its own, which stays
+ * when this page is left. False when the browser blocked the window.
+ */
+export function openWindow(hostId: string): boolean {
+  // A name of its own each time: else a second one would take the window of the first.
+  const opened = window.open(`/console/${hostId}`, `console-${hostId}-${Date.now()}`, "popup,width=1024,height=720");
+  if (opened) opened.opener = null;
+  return opened !== null;
+}
