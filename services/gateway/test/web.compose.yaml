@@ -1,0 +1,11 @@
+# For test/web.mjs only: a web server that the browsers can open, on the side of the way out.
+services:
+  test-web:
+    image: caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+    command:
+      - caddy
+      - respond
+      - --listen=:80
+      - --header=Content-Type:text/html
+      - --body=<title>Test page</title><body style="font:32px sans-serif"><h1>Test page</h1><input autofocus style="font:32px sans-serif;width:90%">
+    networks: [browse]

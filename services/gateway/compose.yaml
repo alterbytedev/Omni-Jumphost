@@ -20,7 +20,7 @@ services:
   app:
     build: ../..
     # Holds the targets and their passwords, as the vault will in the product.
-    env_file: .env
+    env_file: ${ENV_FILE:-.env}
     environment:
       PORT: "3000"
       APP_URL: ${PUBLIC_URL:-https://localhost:${PORT:-10002}}
@@ -70,7 +70,7 @@ services:
   # Speaks RDP to the host. It gets the login of one session at a time, from the gateway, and publishes no port.
   guacd:
     build: ./guacd
-    image: jumphost-m0-guacd
+    image: ${COMPOSE_PROJECT_NAME}-guacd
     networks: [rdp, targets, test-hosts, vnc]
     volumes: ["files:/files"]
     read_only: true
