@@ -32,6 +32,7 @@ const grantsOf = (tenantId: string, userId: string): Prisma.HostGrantWhereInput 
 /** What to add to the `where` of a query for hosts. Nothing granted: no host. */
 export async function visibleTo(tenantId: string, { userId, seesAll }: Viewer): Promise<Prisma.HostWhereInput> {
   if (seesAll) return {};
+  // All: one person's grants in one tenant.
   const grants = await prisma.hostGrant.findMany({ where: grantsOf(tenantId, userId), select: { hostId: true, folder: true } });
   const hostIds = grants.flatMap(({ hostId }) => (hostId ? [hostId] : []));
   const folders = [...new Set(grants.flatMap(({ folder }) => (folder ? [folder] : [])))];
@@ -49,6 +50,7 @@ export async function visibleTo(tenantId: string, { userId, seesAll }: Viewer): 
 const upwards = (folder: string): string[] => folder.split("/").map((_, at, parts) => parts.slice(0, at + 1).join("/")).filter(Boolean);
 
 export async function listGroups(tenantId: string): Promise<GroupRow[]> {
+  // All: the groups of a tenant are few, and the page shows each.
   const groups = await prisma.peopleGroup.findMany({
     where: { tenantId },
     select: { id: true, name: true, members: { select: { memberId: true, member: { select: { user: { select: { name: true } } } } } } },
@@ -63,6 +65,7 @@ export async function listGroups(tenantId: string): Promise<GroupRow[]> {
 
 /** The people of the tenant, to choose from. */
 export async function listPeople(tenantId: string): Promise<{ id: string; name: string; email: string }[]> {
+  // All: the people of one tenant, to choose from.
   const members = await prisma.tenantMember.findMany({
     where: { tenantId },
     select: { id: true, user: { select: { name: true, email: true } } },
@@ -73,6 +76,7 @@ export async function listPeople(tenantId: string): Promise<{ id: string; name: 
 
 /** Only members of this tenant: an id of someone else is left out. */
 const ownMembers = async (tenantId: string, ids: readonly string[]) =>
+  // All: only the ids that were chosen.
   prisma.tenantMember.findMany({ where: { tenantId, id: { in: [...ids] } }, select: { id: true } });
 
 /** "name" when another group has it. */
@@ -125,6 +129,7 @@ export async function readAccess(tenantId: string, target: GrantTarget): Promise
   const host = "hostId" in target ? await prisma.host.findFirst({ where: { id: target.hostId, tenantId }, select: { folder: true } }) : null;
   const folders = upwards("folder" in target ? target.folder : (host?.folder ?? ""));
   const [grants, groups, people] = await Promise.all([
+    // All: the grants of one host and the folders above it.
     prisma.hostGrant.findMany({
       where: { tenantId, OR: [...("hostId" in target ? [{ hostId: target.hostId }] : []), { folder: { in: folders } }] },
       select: { id: true, hostId: true, folder: true, until: true, group: { select: { name: true } }, member: { select: { user: { select: { name: true } } } } },
@@ -159,9 +164,9 @@ export async function addGrant(ctx: ActivityContext, target: GrantTarget, { who,
   const data = { tenantId, ...target, ...(kind === "group" ? { groupId: id } : { memberId: id }) };
   // A second grant of the same takes the place of the first: one end date each.
   await prisma.$transaction([
-    prisma.hostGrant.deleteMany({ where: data }),
+    prisma.hostGrant.deleteMany({ where: { ...data, tenantId } }),
     // The last day counts as a whole.
-    prisma.hostGrant.create({ data: { ...data, createdBy: ctx.user.email, until: until ? new Date(Date.parse(until) + 86_400_000) : null } }),
+    prisma.hostGrant.create({ data: { ...data, tenantId, createdBy: ctx.user.email, until: until ? new Date(Date.parse(until) + 86_400_000) : null } }),
   ]);
   await logActivity(ctx, "grant.added", `gave ${kind === "group" ? `the group “${name}”` : name} access to ${what}${until ? ` until ${until}` : ""}`);
   return "saved";

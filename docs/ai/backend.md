@@ -135,6 +135,7 @@ Never edit a migration that ran already, and never `migrate reset` a database wi
 - A page that loads something from an outside address (script, font, frame, request) needs that address in the Content-Security-Policy in `next.config.ts`. Add only the one address, never `*`.
 
 - A new app is set up at `/setup`, with `src/lib/server/services/setup.service.ts`: while there is no super admin, `createAdmin` in `setup-actions.ts` asks for no session and makes one. It is the only such action; after that it refuses. `prisma/seed.ts` and the page make the first admin with the same `saveAdminAccount`.
+- Public browsers that run in the browser runner are listed, disabled and marked through `src/lib/server/browser-runner.ts`. Only the runner touches Docker.
 - A script that uses a service of the app runs with `tsx --conditions=react-server`, or `server-only` stops it.
 
 ## Second step, passkeys and looking as someone else

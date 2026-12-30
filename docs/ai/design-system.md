@@ -11,7 +11,7 @@ like it shipped with the first release.
 The product is a working tool for business users. Screens are dense, calm and
 predictable: people read tables, change records and leave. Nothing decorates.
 
-It is one dark workspace: a sidebar left, the page right, no top bar and no status bar. The sidebar holds the brand,
+It is one dark screen: a sidebar left, the page right, no top bar and no status bar. The sidebar holds the brand,
 **Jump to…** (Ctrl K), the open sessions, the hosts and, at the bottom, Settings. On a phone the sidebar is a bar at the
 top with the menu behind a button. A page of its own height, such as the open sessions, puts `data-fill` on its root: it
 fills the window and scrolls inside itself, and takes the place of the line above the page. Never fill a strip or table
