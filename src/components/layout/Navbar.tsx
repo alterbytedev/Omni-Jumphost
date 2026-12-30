@@ -23,6 +23,7 @@ import { MobileMenu } from "./MobileMenu";
 import { Notifications, type NotificationsProps } from "./Notifications";
 import { QuickSearch } from "./QuickSearch";
 import { SidebarNav } from "./SidebarNav";
+import { ThemeSwitch } from "./ThemeSwitch";
 
 interface NavbarProps {
   user: { id: string; email: string; superAdmin: boolean };
@@ -60,6 +61,7 @@ export function Navbar({ user, userPermissions, hosts, tenant, notifications }: 
               <Building2 className="text-muted-foreground" />
             </ButtonLink>
           )}
+          <ThemeSwitch />
           <Notifications userId={user.id} initial={notifications} />
           <DropdownMenu>
             <DropdownMenuTrigger

@@ -198,7 +198,7 @@ export function HostSession({ tab, host, isActive, onMoved }: { tab: string; hos
           ref={screen}
           role="application"
           aria-label="Remote screen"
-          className={cn("min-h-0 w-full flex-1 overflow-hidden bg-background outline-none", !isDesktop && "p-1 font-mono")}
+          className={cn("dark min-h-0 w-full flex-1 overflow-hidden bg-background text-foreground outline-none", !isDesktop && "p-1 font-mono")}
           onDragOver={(event) => { if (event.dataTransfer.types.includes("Files")) event.preventDefault(); }}
           onDrop={(event) => void dropOnScreen(event)}
         />

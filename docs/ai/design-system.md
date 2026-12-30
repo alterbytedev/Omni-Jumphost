@@ -42,8 +42,9 @@ with figures that are not real.
 | Good, needs attention, failed | `success` `warning` `destructive` | `#56d364` `#e3b341` `#ff7b72` |
 | Chart series 1 to 5 | `chart-1` to `chart-5` | used by the chart components only |
 
-The screen is always dark: `<html>` has the class `dark`, and there is no switch. The light values under `:root` are
-what gets printed.
+Dark is the start: `<html>` has the class `dark`, and the values above are the dark ones. The switch at the top
+(`ThemeSwitch`) changes to the light values under `:root`, which also get printed. The choice is a cookie of the
+browser, read with `getTheme` from `src/lib/theme.ts`. A remote screen stays dark. Check both when you add a colour.
 
 To add a colour: define it in `:root` and `.dark`, expose it in `@theme inline`,
 then add a row here.

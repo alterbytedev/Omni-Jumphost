@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { IBM_Plex_Mono, IBM_Plex_Sans } from "next/font/google";
+import { cookies } from "next/headers";
 import { Toaster } from "sonner";
 import { AppNameProvider } from "@/components/providers/app-name-provider";
 import { QueryProvider } from "@/components/providers/query-provider";
@@ -9,6 +10,7 @@ import { BackToTop } from "@/components/ui";
 import { env } from "@/config/env";
 import { siteConfig } from "@/config/site";
 import { getAppName } from "@/lib/server/settings";
+import { getTheme, THEME_COOKIE } from "@/lib/theme";
 import "./globals.css";
 
 // Self-hosted by Next at build time, so the browser never calls Google.
@@ -39,8 +41,10 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const theme = getTheme((await cookies()).get(THEME_COOKIE)?.value);
+
   return (
-    <html lang="en" className={`dark ${plexSans.variable} ${plexMono.variable}`}>
+    <html lang="en" className={`${theme === "dark" ? "dark" : ""} ${plexSans.variable} ${plexMono.variable}`}>
       <body className="text-sm antialiased">
         <AppNameProvider name={await getAppName()}>
           <QueryProvider>{children}</QueryProvider>
@@ -48,7 +52,7 @@ export default async function RootLayout({
         <BackToTop />
         <CookieNotice />
         <WebVitals />
-        <Toaster position="top-right" theme="dark" richColors />
+        <Toaster position="top-right" theme={theme} richColors />
       </body>
     </html>
   );
