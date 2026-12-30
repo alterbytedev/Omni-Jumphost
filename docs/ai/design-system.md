@@ -56,9 +56,9 @@ IBM Plex Sans, loaded in `src/app/layout.tsx`. IBM Plex Mono is for code, keys a
 | Text | Classes |
 | --- | --- |
 | Page title | `Page` (20px, semibold) |
-| Section title | `ContentSection` (13px, semibold) |
-| Body, fields, table cells, buttons | `text-sm` (13px, the default) |
-| Table header, hint, small label | `text-xs` (12px) |
+| Section title | `ContentSection` (12px, semibold) |
+| Body, fields, table cells, buttons | `text-sm` (12px, the default) |
+| Table header, hint, small label | `text-xs` (11px) |
 | Text to read: an article, a help page | `Prose`, or `RichText` for what people wrote (16px) |
 
 Write in sentence case: "Add user", not "Add User". The class `uppercase` makes capitals of short labels only: table headers, `Status`, heads
@@ -70,8 +70,8 @@ Numbers in tables and totals use `tabular-nums`; number columns align right.
 | Thing | Size |
 | --- | --- |
 | Top bar, status bar | 44px, 28px |
-| Table header, buttons, fields | 32px |
-| Table row, menu item | 30px, 28px |
+| Table header, buttons, fields | 24px |
+| Table row, menu item | 24px, 28px |
 | Host or folder in the sidebar | 24px |
 | Same controls on touch screens | 36 to 44px, already built into the components |
 | Corners | `rounded-lg` for panels and tables, `rounded-md` for controls |

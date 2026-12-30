@@ -150,7 +150,7 @@ export function TableFrame<T>({
   return (
     <div className={cn("min-w-0 space-y-3", className)}>
       {bulkActions && checkedIds.length > 0 && (
-        <div className="flex min-h-8 flex-wrap items-center gap-2">
+        <div className="flex min-h-6 flex-wrap items-center gap-1.5">
           <p className="mr-2 font-medium" aria-live="polite">
             {checkedIds.length} selected
           </p>

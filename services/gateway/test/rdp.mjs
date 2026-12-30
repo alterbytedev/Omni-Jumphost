@@ -30,7 +30,7 @@ for (const host of [env.TARGET_WIN_HOST, env.TARGET_XRDP_HOST]) {
   try { compose("exec", "-T", "gateway", "node", "src/host-keys.ts", "forget", `${host}:3389`); } catch { /* none saved */ }
 }
 // The test server keeps its screen of 1024x768, so the window gives it exactly that room.
-await page.setViewportSize({ width: 1278, height: 906 });
+await page.setViewportSize({ width: 1278, height: 902 });
 const status = await connect(page, "WIN");
 const winId = new URL(page.url()).searchParams.get("host");
 check("RDP session opens", /time to connect: \d+ ms/i.test(status), status);
@@ -56,7 +56,7 @@ check("typed text reaches the server", got === word, got === word ? "" : `typed 
 await page.setViewportSize({ width: 1000, height: 800 });
 await wait(2000);
 check("the session stays when the window gets smaller", await page.getByRole("button", { name: "Disconnect" }).isEnabled());
-await page.setViewportSize({ width: 1278, height: 906 });
+await page.setViewportSize({ width: 1278, height: 902 });
 
 console.log("\n== the drive");
 const logged = (text) => compose("logs", "--no-log-prefix", "--since", "5m", "gateway").includes(text);
@@ -147,7 +147,7 @@ await wait(5000);
 const busy = execFileSync("docker", ["stats", "--no-stream", "--format", "{{.CPUPerc}}", "jumphost-m0-guacd-1"], { encoding: "utf8" }).trim();
 check("guacd rests while nothing changes on the screen", parseFloat(busy) < 20, busy);
 await disconnect();
-await page.setViewportSize({ width: 1278, height: 906 });
+await page.setViewportSize({ width: 1278, height: 902 });
 
 console.log("\n== refusals");
 const wrong = await connect(page, "BADPW");

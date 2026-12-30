@@ -184,7 +184,7 @@ export function FileManager({ isDesktop, sessionId, hostPath, onHostPathChange, 
           head={sessionId && (
             <>
               <Button variant="ghost" size="icon-sm" aria-label="Folder above" title="Folder above" disabled={!host.data || host.data.path === "/"} onClick={() => go(parent(folder))}><ArrowUp /></Button>
-              <Input aria-label="Folder on the host" className="h-7 min-w-40 flex-1" value={typed ?? folder} placeholder={isDesktop ? "Drives and shares" : "Home folder"} onChange={(event) => setTyped(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") go(event.currentTarget.value.trim()); }} />
+              <Input aria-label="Folder on the host" className="h-6 min-w-40 flex-1" value={typed ?? folder} placeholder={isDesktop ? "Drives and shares" : "Home folder"} onChange={(event) => setTyped(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") go(event.currentTarget.value.trim()); }} />
             </>
           )}
           actions={
@@ -192,7 +192,7 @@ export function FileManager({ isDesktop, sessionId, hostPath, onHostPathChange, 
               <Button size="sm" disabled={!chosenThere.length} onClick={() => void download(chosenThere.map((name) => join(folder, name)))}><ArrowLeft />To jump host</Button>
               {host.error && (
                 <>
-                  <Input aria-label="File on the host" className="h-7 min-w-40 flex-1" value={wanted} placeholder="/path/to/file" onChange={(event) => setWanted(event.target.value)} />
+                  <Input aria-label="File on the host" className="h-6 min-w-40 flex-1" value={wanted} placeholder="/path/to/file" onChange={(event) => setWanted(event.target.value)} />
                   <Button size="sm" variant="outline" disabled={!wanted.trim()} onClick={() => void download([wanted.trim()])}>Download this file</Button>
                 </>
               )}

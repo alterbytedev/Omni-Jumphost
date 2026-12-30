@@ -105,7 +105,7 @@ export function FileSide({ title, head, actions, accepts, onDrop, children }: Fi
         if (takes(event)) onDrop(event.dataTransfer);
       }}
     >
-      <div className="flex min-h-10 flex-wrap items-center gap-2 border-b border-border px-3 py-1">
+      <div className="flex min-h-8 flex-wrap items-center gap-1.5 border-b border-border px-2 py-0.5">
         <h3 className="text-sm font-semibold">{title}</h3>
         {head}
       </div>

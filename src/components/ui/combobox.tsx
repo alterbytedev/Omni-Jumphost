@@ -27,9 +27,9 @@ interface SharedProps extends FieldProps {
 }
 
 const fieldClass =
-  "flex min-h-8 w-full min-w-0 items-center rounded-md border border-input focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/30 has-disabled:opacity-50 has-aria-invalid:border-destructive pointer-coarse:min-h-10";
+  "flex min-h-6 w-full min-w-0 items-center rounded-md border border-input focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/30 has-disabled:opacity-50 has-aria-invalid:border-destructive pointer-coarse:min-h-10";
 const inputClass =
-  "h-7 min-w-20 flex-1 bg-transparent px-2.5 text-base outline-none placeholder:text-muted-foreground md:text-sm";
+  "h-5.5 min-w-20 flex-1 bg-transparent px-1.5 text-base outline-none placeholder:text-muted-foreground md:text-sm";
 
 /** `anchor` is the whole field, so the list lines up with it. */
 function Options({ emptyMessage, anchor }: { emptyMessage: string; anchor: RefObject<HTMLDivElement | null> }) {

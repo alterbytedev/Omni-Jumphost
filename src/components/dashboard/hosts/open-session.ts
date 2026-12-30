@@ -28,8 +28,8 @@ export async function openSession(element: HTMLElement, ticket: string, { onConn
   const { fontFamily } = getComputedStyle(element);
   // The terminal measures a letter once, so the font has to be there first. This fails when a computer lacks one of
   // the spare fonts, and then the session must still open.
-  await Promise.allSettled([document.fonts.load(`13px ${fontFamily}`)]);
-  const terminal = new Terminal({ fontFamily, fontSize: 13, scrollback: 5000 });
+  await Promise.allSettled([document.fonts.load(`12px ${fontFamily}`)]);
+  const terminal = new Terminal({ fontFamily, fontSize: 12, scrollback: 5000 });
   const fit = new FitAddon();
   terminal.loadAddon(fit);
   terminal.open(element);
