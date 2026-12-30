@@ -9,7 +9,7 @@ import type { HostInfo } from "@/lib/types";
 import { HOST_PROTOCOLS, hostSchema, type HostDetails } from "@/lib/validation/host";
 import { closeSession, endSession } from "./session-store";
 
-function HostFields({ host, onDone }: { host?: HostDetails; onDone: () => void }) {
+export function HostFields({ host, onDone }: { host?: HostDetails; onDone: () => void }) {
   return (
     <Form
       schema={hostSchema}
