@@ -131,3 +131,19 @@ export interface NotificationRow {
 
 /** The same record as the browser gets it from an API route: JSON has no dates. */
 export type FromApi<T> = { [Key in keyof T]: T[Key] extends Date ? string : T[Key] };
+
+/** A group of people, as the Groups page shows it. */
+export interface GroupRow {
+  id: string;
+  name: string;
+  memberIds: string[];
+  memberNames: string[];
+}
+
+/** Who has access to a host or folder, and who can get it. */
+export interface AccessInfo {
+  /** `from`: the folder above that gives it. Null: given here. */
+  grants: { id: string; who: string; until: Date | null; from: string | null }[];
+  groups: { id: string; name: string }[];
+  people: { id: string; name: string; email: string }[];
+}

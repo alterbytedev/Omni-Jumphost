@@ -1,7 +1,7 @@
 ---
 title: "Host Grants"
 slug: "host-grants"
-status: draft
+status: ready
 created: "2026-12-30"
 updated: "2026-12-30"
 owner: "Rama"
@@ -91,9 +91,3 @@ FR-55 of the PRD.
 - [ ] `npm run check` passes.
 - [ ] Acceptance criteria **AC-*** satisfied or explicitly deferred in spec with reason.
 - [ ] Tests added/updated for non-trivial logic (see `docs/ai/quality.md`).
-
-## Open questions
-
-- After the update, operators see no host until an admin grants one. Proposal: yes, nothing is granted by itself.
-- Groups now, or grants per person only? Proposal: groups now, as the PRD says.
-- An open session whose grant is removed stays until it is closed. Proposal: end it with item 2.4, not now.

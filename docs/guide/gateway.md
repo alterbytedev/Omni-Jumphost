@@ -19,6 +19,12 @@ Open <https://localhost:10002/dashboard/hosts>. The certificate is made by Caddy
 warns once. Behind a proxy or tunnel with a name of its own? Set `PUBLIC_URL` and `SITE_ADDRESS`, and put a second
 sign-in in front of it, because the whole internet can then reach the sign-in page. Sign in with `ADMIN_EMAIL` and `ADMIN_PASSWORD` of `.env`.
 
+## Who may open which host
+
+Admins see every host. Anyone else sees only what was granted: **Access** in the menu of a host or a folder gives it to a
+person or a group, with an optional last day. Groups are made on **Groups**, under the tenant. A grant on a folder covers
+the folders below it. A removed or ended grant stops the next connect; a session that is open stays until it is closed.
+
 ## Public and private browsers
 
 A host of the type **Public browser** or **Private browser** is a Chromium on the jump host, shown through guacd over

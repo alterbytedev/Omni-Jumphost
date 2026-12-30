@@ -1,30 +1,15 @@
 # Host Grants: tasks
 
-The work of [SPEC.md](./SPEC.md), in pieces that one session can finish. Do one with the skill `next-task`.
-How to split: [features.md](../../ai/features.md#2-tasks).
+The work of [SPEC.md](./SPEC.md). Done in one session, on Rama's request.
 
-<!--
-One block per task, in the order of work. Everything between <…> is yours to fill in.
-A task has at most five files to change by hand, and leaves an app that works.
-Someone who never saw this conversation does it, so write names and paths, not "as discussed".
--->
+## [x] 1. Tables, and one function that says which hosts a person may see
 
-## [ ] 1. <What exists when it is done>
+- **Proves:** AC-1, AC-2, AC-3, AC-4
+- **Change:** `prisma/schema.prisma`, `src/lib/server/services/grant.service.ts`, `host.service.ts`, `session-ticket.service.ts`
+- **Check:** `npx vitest run tests/unit/grant.test.ts`
 
-- **Proves:** <AC-1, AC-2>
-- **Do:** <the steps. With a table: the whole `npm run generate:feature` command>
-- **Change:** <each path>
-- **Copy from:** <the file that is most like it, and what of it>
-- **Read:** <one or two links to a heading, not whole files>
-- **Not in this task:** <what comes later>
-- **Check:** `<one command that takes seconds>`
+## [x] 2. Groups, and Access on a host and a folder
 
-## [ ] 2. <The last one: look at it and finish>
-
-- **Proves:** every `AC-*` row
-- **Do:** <the main task on the screen, tests that are missing, documents>
-- **Check:** `npm run check`
-
-## Notes for the next task
-
-<!-- One line each: a name that became different, a decision, something that failed. Not what the code shows. -->
+- **Proves:** AC-5, AC-6
+- **Change:** `src/lib/server/grant-actions.ts`, `src/app/dashboard/tenant/groups/page.tsx`, `src/components/dashboard/access/`
+- **Check:** `npx vitest run tests/unit/grant.test.ts`

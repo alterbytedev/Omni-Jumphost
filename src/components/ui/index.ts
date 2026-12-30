@@ -55,7 +55,7 @@ export { ButtonLink } from "./button-link";
 export { SubmitButton } from "./submit-button";
 export { LoadingBar } from "./loading-bar";
 export { Badge, badgeVariants } from "./badge";
-export { NativeSelect, NativeSelectOption } from "./native-select";
+export { NativeSelect, NativeSelectOptGroup, NativeSelectOption } from "./native-select";
 export { DetailPanel } from "./detail-panel";
 export { DescriptionList } from "./description-list";
 export { Status } from "./status";

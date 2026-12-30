@@ -3,7 +3,7 @@ import "server-only";
 import { randomBytes } from "node:crypto";
 import { env } from "@/config/env";
 import type { Target } from "@/config/targets";
-import { readLogin } from "@/lib/server/services/host.service";
+import { findVisibleHost, readLogin } from "@/lib/server/services/host.service";
 import type { HostProtocol } from "@/lib/validation/host";
 import type { StartSession } from "@/lib/validation/session";
 
@@ -57,8 +57,9 @@ function issue(grant: Ticket["grant"]): string {
 export const issueFilesTicket = (owner: FileOwner): { ticket: string } => ({ ticket: issue({ owner }) });
 
 /** A ticket for a session with a host, or why there is none. */
-export async function issueTicket({ tenantId, userId }: FileOwner, { target: id, width = 1280, height = 800 }: StartSession): Promise<{ ticket: string } | { error: string }> {
-  const found = await readLogin(tenantId, id);
+export async function issueTicket({ tenantId, userId }: FileOwner, { target: id, width = 1280, height = 800 }: StartSession, seesAll: boolean): Promise<{ ticket: string } | { error: string }> {
+  // The same answer as for a host that is not there, so nobody learns which ids exist.
+  const found = (await findVisibleHost(tenantId, { userId, seesAll }, id)) && (await readLogin(tenantId, id));
   if (!found) return { error: "This host does not exist" };
   const { type, host, port, username, password, oldAlgorithms } = found;
   if (password === null) return { error: "The saved password cannot be read, because VAULT_KEY changed. Edit the host and type it again." };

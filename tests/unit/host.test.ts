@@ -56,7 +56,7 @@ describe("the vault", () => {
 describe("hosts", () => {
   it("are listed for one tenant, without address or login", async () => {
     db.host.findMany.mockResolvedValue([{ id: "h1", name: "Core", folder: "", protocol: "ssh", oldAlgorithms: false }]);
-    expect(await service.listHosts(TENANT)).toEqual([{ id: "h1", label: "Core", folder: "", type: "ssh", oldAlgorithms: false }]);
+    expect(await service.listHosts(TENANT, { userId: "me", seesAll: true })).toEqual([{ id: "h1", label: "Core", folder: "", type: "ssh", oldAlgorithms: false }]);
     const [{ where, select }] = db.host.findMany.mock.calls[0];
     expect(where).toEqual({ tenantId: TENANT });
     expect(Object.keys(select)).not.toEqual(expect.arrayContaining(["address"]));

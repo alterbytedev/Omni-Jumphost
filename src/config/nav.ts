@@ -56,7 +56,10 @@ const sections = [
         icon: Server,
         permission: "hosts:connect",
         from: "operator",
-        actions: { "hosts:manage": { label: "Add, change and delete hosts", from: "admin" } },
+        actions: {
+          "hosts:manage": { label: "Add, change and delete hosts", from: "admin" },
+          "hosts:grant": { label: "Make groups and give people access to hosts", from: "admin" },
+        },
       },
     ],
   },

@@ -4,21 +4,28 @@ import { randomUUID } from "node:crypto";
 import type { Target } from "@/config/targets";
 import { prisma } from "@/lib/server/prisma";
 import { logActivity, type ActivityContext } from "@/lib/server/services/activity.service";
+import { visibleTo, type Viewer } from "@/lib/server/services/grant.service";
 import { open, seal } from "@/lib/server/vault";
 import type { HostInfo } from "@/lib/types";
 import { DEFAULT_PORTS, isBrowser, type HostDetails, type HostInput, type HostProtocol } from "@/lib/validation/host";
 
 /** Every query names the tenant, so a guessed id never reaches someone else's host. */
 
-/** The hosts as everyone who may connect sees them: no address, no login. */
-export async function listHosts(tenantId: string): Promise<HostInfo[]> {
-  // All: the menu and the list show every host of a tenant, a team has some hundreds at most.
+/** The hosts that this person may see: no address, no login. */
+export async function listHosts(tenantId: string, viewer: Viewer): Promise<HostInfo[]> {
+  const visible = await visibleTo(tenantId, viewer);
+  // All: the menu and the list show every host of a person, a team has some hundreds at most.
   const rows = await prisma.host.findMany({
-    where: { tenantId },
+    where: { tenantId, ...visible },
     select: { id: true, name: true, folder: true, protocol: true, oldAlgorithms: true },
     orderBy: [{ folder: "asc" }, { name: "asc" }, { id: "asc" }],
   });
   return rows.map(({ name, protocol, ...row }) => ({ ...row, label: name, type: protocol as HostProtocol }));
+}
+
+/** Whether this person may open this host, with its name. Null when not, and when it is not there. */
+export async function findVisibleHost(tenantId: string, viewer: Viewer, id: string) {
+  return prisma.host.findFirst({ where: { id, tenantId, ...(await visibleTo(tenantId, viewer)) }, select: { id: true, name: true } });
 }
 
 /** For the form, of who may manage hosts. Null when it is not there. */

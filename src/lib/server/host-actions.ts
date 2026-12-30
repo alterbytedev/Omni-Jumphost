@@ -8,6 +8,7 @@ import { listPublicBrowsers, removePublicBrowser } from "@/lib/server/browser-ru
 import { getPermissions } from "@/lib/server/permissions";
 import { reportError } from "@/lib/server/report-error";
 import { logActivity } from "@/lib/server/services/activity.service";
+import { seesAllHosts } from "@/lib/server/services/grant.service";
 import * as service from "@/lib/server/services/host.service";
 import { getActiveTenant } from "@/lib/server/tenant";
 import { hasVault } from "@/lib/server/vault";
@@ -89,12 +90,13 @@ export async function disableBrowser(hostId: string): Promise<ActionResult> {
   return withActionPermission(["hosts:connect"], async (user) => {
     const ctx = await context(user);
     const tenantId = ctx.tenant.id;
-    const host = await service.readHost(tenantId, hostId);
+    const permissions = await getPermissions(user);
+    const host = await service.findVisibleHost(tenantId, { userId: user.id, seesAll: seesAllHosts(permissions) }, hostId);
     if (!host) return { error: MISSING };
     try {
       const running = (await listPublicBrowsers(tenantId)).find((browser) => browser.hostId === hostId);
       if (running) {
-        if (running.startedBy !== user.id && !(await getPermissions(user)).includes("hosts:manage")) {
+        if (running.startedBy !== user.id && !permissions.includes("hosts:manage")) {
           return { error: "Only who started it, or an admin, can disable this browser." };
         }
         await removePublicBrowser(tenantId, hostId);

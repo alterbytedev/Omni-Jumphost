@@ -5,7 +5,9 @@ import { Plus, Search } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Button, DropdownMenuItem, Input, Tree, type TreeNode } from "@/components/ui";
 import type { HostInfo } from "@/lib/types";
+import type { GrantTarget } from "@/lib/validation/grant";
 import type { HostProtocol } from "@/lib/validation/host";
+import { AccessPanel } from "../access/AccessPanel";
 import { DisableBrowserDialog } from "./DisableBrowserDialog";
 import { HostForms } from "./HostForms";
 import { HostSettings } from "./HostSettings";
@@ -51,7 +53,8 @@ function toTree(hosts: readonly HostInfo[], isLive: (id: string) => boolean) {
 }
 
 /** The hosts in the sidebar. A click opens a session; a right-click has the rest. */
-export function HostTree({ hosts, canManage }: { hosts: readonly HostInfo[]; canManage: boolean }) {
+export function HostTree({ hosts, canManage, canGrant }: { hosts: readonly HostInfo[]; canManage: boolean; canGrant: boolean }) {
+  const [access, setAccess] = useState<{ target: GrantTarget; name: string }>();
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
@@ -101,12 +104,17 @@ export function HostTree({ hosts, canManage }: { hosts: readonly HostInfo[]; can
         isCompact
         isBranchToggle
         renderMenu={(id) => {
+          if (id.startsWith(folderId(""))) {
+            const folder = id.slice(folderId("").length);
+            return canGrant ? <DropdownMenuItem onClick={() => setAccess({ target: { folder }, name: folder })}>Access</DropdownMenuItem> : null;
+          }
           const host = hosts.find((one) => one.id === id);
           return host ? (
             <>
               <DropdownMenuItem onClick={() => choose(id)}>Connect</DropdownMenuItem>
               {host.type === "browser-private" && <DropdownMenuItem onClick={() => another(id)}>Open another</DropdownMenuItem>}
               <DropdownMenuItem onClick={() => openWindow(id)}>Connect in a new window</DropdownMenuItem>
+              {canGrant && <DropdownMenuItem onClick={() => setAccess({ target: { hostId: id }, name: host.label })}>Access</DropdownMenuItem>}
               {host.running?.canDisable && <DropdownMenuItem variant="destructive" onClick={() => setDisable(host)}>Disable public browser</DropdownMenuItem>}
               {canManage ? (
                 <>
@@ -120,6 +128,7 @@ export function HostTree({ hosts, canManage }: { hosts: readonly HostInfo[]; can
           ) : null;
         }}
       />
+      <AccessPanel target={access?.target} name={access?.name ?? ""} onClose={() => setAccess(undefined)} />
       <DisableBrowserDialog host={disable} onClose={() => setDisable(undefined)} />
       <HostSettings host={settingsOf} onClose={() => setSettingsOf(undefined)} />
       {canManage && <HostForms change={change} remove={remove} onClose={() => { setChange(undefined); setRemove(undefined); }} />}

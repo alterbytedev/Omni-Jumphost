@@ -43,6 +43,11 @@ export default async function TenantPage() {
               Activity
             </ButtonLink>
           )}
+          {permissions.includes("hosts:grant") && (
+            <ButtonLink variant="outline" href="/dashboard/tenant/groups">
+              Groups
+            </ButtonLink>
+          )}
           {below.length > 0 && <AddMember below={below} />}
         </>
       }

@@ -89,7 +89,7 @@ export function SidebarNav({
         {sections.map((section, index) => !section.group && renderSection(section, index > 0))}
         {withSessions && <OpenSessions hosts={hosts} collapsed={collapsed} />}
         {!collapsed && (hosts.length > 0 || userPermissions.includes("hosts:manage")) && (
-          <HostTree hosts={hosts} canManage={userPermissions.includes("hosts:manage")} />
+          <HostTree hosts={hosts} canManage={userPermissions.includes("hosts:manage")} canGrant={userPermissions.includes("hosts:grant")} />
         )}
       </div>
       {/* The hosts keep a part of the height, also when everything here is open. */}

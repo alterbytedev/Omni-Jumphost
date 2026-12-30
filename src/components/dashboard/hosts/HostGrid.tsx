@@ -1,13 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { Pencil, Plug, SlidersHorizontal, Trash2 } from "lucide-react";
+import { Pencil, Plug, SlidersHorizontal, Trash2, Users } from "lucide-react";
 import { DataTable, Status, type DataTableColumn } from "@/components/ui";
 import { Button } from "@/components/ui/button";
 import { ButtonLink } from "@/components/ui/button-link";
 import { Link } from "@/components/ui/link";
 import type { HostInfo } from "@/lib/types";
 import { PROTOCOL_NAMES, type HostProtocol } from "@/lib/validation/host";
+import { AccessPanel } from "../access/AccessPanel";
 import { HostForms } from "./HostForms";
 import { HostSettings } from "./HostSettings";
 import { PROTOCOL_ICONS } from "./protocol-icons";
@@ -37,7 +38,8 @@ const columns: DataTableColumn<HostInfo>[] = [
 ];
 
 /** Every host in one table, to find, connect and manage them. */
-export function HostGrid({ hosts, canManage }: { hosts: HostInfo[]; canManage: boolean }) {
+export function HostGrid({ hosts, canManage, canGrant }: { hosts: HostInfo[]; canManage: boolean; canGrant: boolean }) {
+  const [accessOf, setAccessOf] = useState<HostInfo>();
   const [settingsOf, setSettingsOf] = useState<HostInfo>();
   const [change, setChange] = useState<HostInfo>();
   const [remove, setRemove] = useState<HostInfo>();
@@ -59,6 +61,7 @@ export function HostGrid({ hosts, canManage }: { hosts: HostInfo[]; canManage: b
         actions={(host) => (
           <>
             <ButtonLink href={address(host.id)} onClick={() => connectSession(host.id)} variant="outline" size="xs" aria-label={`Connect to ${host.label}`}><Plug />Connect</ButtonLink>
+            {canGrant && <Button variant="ghost" size="icon-xs" aria-label={`Access to ${host.label}`} title="Access" onClick={() => setAccessOf(host)}><Users /></Button>}
             {canManage ? (
               <>
                 <Button variant="ghost" size="icon-xs" aria-label={`Edit ${host.label}`} title="Edit" onClick={() => setChange(host)}><Pencil /></Button>
@@ -70,6 +73,7 @@ export function HostGrid({ hosts, canManage }: { hosts: HostInfo[]; canManage: b
           </>
         )}
       />
+      <AccessPanel target={accessOf && { hostId: accessOf.id }} name={accessOf?.label ?? ""} onClose={() => setAccessOf(undefined)} />
       <HostSettings host={settingsOf} onClose={() => setSettingsOf(undefined)} />
       <HostForms change={change} remove={remove} onClose={() => { setChange(undefined); setRemove(undefined); }} />
     </div>

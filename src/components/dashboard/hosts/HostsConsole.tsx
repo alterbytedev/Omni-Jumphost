@@ -26,7 +26,8 @@ export function HostsConsole({ hosts, overview }: { hosts: readonly HostInfo[]; 
   useEffect(() => {
     let hasLeft = false;
     listKept()
-      .then((ids) => { if (!hasLeft) ids.forEach(showSession); })
+      // Not the ones of a host that this person may not see any more.
+      .then((ids) => { if (!hasLeft) ids.filter((id) => hosts.some((host) => host.id === id)).forEach(showSession); })
       .catch(() => toast.error("The always-on sessions could not be listed."));
     return () => { hasLeft = true; };
   }, []);

@@ -251,6 +251,8 @@ model Tenant {
   members       TenantMember[]
   invites       TenantInvite[]
   hosts         Host[]
+  peopleGroups  PeopleGroup[]
+  hostGrants    HostGrant[]
   activity      ActivityLog[]
   notifications Notification[]
   tasks         BackgroundTask[]
@@ -270,6 +272,9 @@ model TenantMember {
 
   tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  groups PeopleGroupMember[]
+  grants HostGrant[]
 
   @@unique([tenantId, userId])
 }
@@ -368,7 +373,61 @@ model Host {
 
   tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
 
+  grants HostGrant[]
+
   @@index([tenantId, folder, name])
+}
+
+/// People who get the same grants, such as "NOC"
+model PeopleGroup {
+  id        String   @id @default(cuid())
+  tenantId  String
+  name      String
+  createdAt DateTime @default(now())
+
+  tenant  Tenant              @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  members PeopleGroupMember[]
+  grants  HostGrant[]
+
+  @@unique([tenantId, name])
+}
+
+model PeopleGroupMember {
+  id       String @id @default(cuid())
+  tenantId String
+  groupId  String
+  /// Goes with the person when they leave the tenant
+  memberId String
+
+  group  PeopleGroup  @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  member TenantMember @relation(fields: [memberId], references: [id], onDelete: Cascade)
+
+  @@unique([groupId, memberId])
+  @@index([memberId])
+}
+
+/// Who may open which host: a person or a group, one host or a folder with all in it
+model HostGrant {
+  id        String    @id @default(cuid())
+  tenantId  String
+  memberId  String?
+  groupId   String?
+  hostId    String?
+  folder    String?
+  /// Ends at this moment. Empty: until it is removed
+  until     DateTime?
+  createdBy String
+  createdAt DateTime  @default(now())
+
+  tenant Tenant        @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  member TenantMember? @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  group  PeopleGroup?  @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  host   Host?         @relation(fields: [hostId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, hostId])
+  @@index([tenantId, folder])
+  @@index([memberId])
+  @@index([groupId])
 }
 
 model TenantInvite {

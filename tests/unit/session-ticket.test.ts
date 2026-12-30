@@ -13,6 +13,8 @@ vi.mock("@/config/env", async (load) => {
 
 vi.mock("@/lib/server/services/host.service", () => ({
   readLogin: async (tenantId: string, id: string) => (tenantId === "mine" && id === target.id ? { ...target } : null),
+  // Without a grant, only who sees every host finds it.
+  findVisibleHost: async (tenantId: string, { seesAll }: { seesAll: boolean }, id: string) => (seesAll && tenantId === "mine" && id === target.id ? { id } : null),
 }));
 
 import { readTargets } from "@/config/targets";
@@ -22,13 +24,17 @@ import { signBody } from "@/lib/server/signature";
 
 const request = { target: "SWITCH" };
 const ticketOf = async (tenant = "mine", wanted = request) => {
-  const issued = await issueTicket({ tenantId: tenant, userId: "me" }, wanted);
+  const issued = await issueTicket({ tenantId: tenant, userId: "me" }, wanted, true);
   return "ticket" in issued ? issued.ticket : null;
 };
 
 describe("a session ticket", () => {
   beforeEach(() => vi.useFakeTimers());
   afterEach(() => vi.useRealTimers());
+
+  it("is refused for a host without a grant, like one that is not there", async () => {
+    expect(await issueTicket({ tenantId: "mine", userId: "me" }, request, false)).toEqual({ error: "This host does not exist" });
+  });
 
   it("works once", async () => {
     const ticket = (await ticketOf())!;
