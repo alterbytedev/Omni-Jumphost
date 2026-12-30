@@ -59,46 +59,55 @@ check("the session stays when the window gets smaller", await page.getByRole("bu
 await page.setViewportSize({ width: 1326, height: 967 });
 
 console.log("\n== the drive");
-const file = { name: `up ${randomBytes(4).toString("hex")} é.bin`, mimeType: "application/octet-stream", buffer: randomBytes(3 * 1024 * 1024) };
-await page.getByLabel("File to upload").setInputFiles(file);
-await page.getByText(`${file.name} is on the drive Jumphost`).waitFor({ timeout: 30_000 }).catch(() => {});
-const sent = createHash("sha256").update(file.buffer).digest("hex");
-check("an uploaded file of 3 MB arrives unchanged", run("guacd", `sha256sum "/drive/"*"/${file.name}"`).startsWith(sent));
 const logged = (text) => compose("logs", "--no-log-prefix", "--since", "5m", "gateway").includes(text);
-check("the gateway names it, with size and direction", logged(`file upload ${JSON.stringify(file.name)}: ${file.buffer.length} bytes`));
-await disconnect();
-await wait(3000);
-check("the files of the session are gone afterwards", run("gateway", "ls -A /drive") === "", run("gateway", "ls -A /drive"));
+const file = { name: `up ${randomBytes(4).toString("hex")} é.bin`, mimeType: "application/octet-stream", buffer: randomBytes(3 * 1024 * 1024) };
+/** Drops a file of the computer on the remote screen. */
+await remote.evaluate((room, { name, base64 }) => {
+  const data = new DataTransfer();
+  data.items.add(new File([Uint8Array.from(atob(base64), (letter) => letter.charCodeAt(0))], name));
+  room.dispatchEvent(new DragEvent("drop", { dataTransfer: data, bubbles: true, cancelable: true }));
+}, { name: file.name, base64: file.buffer.toString("base64") });
+await page.getByText(`${file.name} is in the folder Temporary of the drive Jumphost`).waitFor({ timeout: 30_000 }).catch(() => {});
+const sent = createHash("sha256").update(file.buffer).digest("hex");
+check("a file of 3 MB dropped on the desktop is in Temporary of the drive", run("guacd", `sha256sum /files/*/*/Temporary/"${file.name}"`).startsWith(sent));
+check("the gateway names it, with size", logged(`file added from the computer ${JSON.stringify(file.name)}: ${file.buffer.length} bytes`));
+// What the desktop writes to the drive is in the panel.
+const fromHost = `desktop ${randomBytes(4).toString("hex")}.txt`;
+run("guacd", `d=$(dirname /files/*/*/Temporary/"${file.name}"); echo x > "$d/${fromHost}"`);
+await page.getByRole("button", { name: "Temporary files" }).click();
+const panel = active(page).getByRole("complementary", { name: "Temporary files" });
+await panel.getByText(fromHost).waitFor({ timeout: 10_000 }).catch(() => {});
+check("a file that appears on the drive is in the panel", await panel.getByText(fromHost).isVisible());
+await picture("rdp-files");
+for (const name of [fromHost, file.name]) {
+  await panel.getByRole("button", { name: `Delete ${name}` }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Delete" }).click();
+  await panel.getByText(name, { exact: true }).waitFor({ state: "detached" });
+}
+await page.getByRole("button", { name: "Temporary files" }).click();
 
-console.log("\n== the other two ways to a file of the drive");
-// The page has no button for them, but whoever has a ticket can send them: they must be named too.
+console.log("\n== the drive cannot be written from the browser");
+// Whoever has a ticket can send instructions: the limits of the file requests must still hold.
 const name = `put ${randomBytes(4).toString("hex")}.txt`;
-const got2 = await page.evaluate(async ({ target, name }) => {
+await page.evaluate(async ({ target, name }) => {
   const answer = await fetch("/api/sessions", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ target, width: 1024, height: 768 }) });
   const ws = new WebSocket(`wss://${location.host}/gateway?ticket=${(await answer.json()).data.ticket}`);
   const send = (...words) => ws.send(words.map((word) => `${[...String(word)].length}.${word}`).join(",") + ";");
-  return new Promise((done) => {
-    let drive, received = "";
-    const stop = (result) => { ws.close(); done(result); };
-    setTimeout(() => stop("no answer"), 20_000);
-    // Enough for this test: no value here holds a comma or a semicolon.
+  await new Promise((done) => {
+    setTimeout(done, 8000);
     ws.onmessage = ({ data }) => {
       for (const instruction of data.split(";").filter(Boolean)) {
         const [opcode, ...args] = instruction.split(",").map((element) => element.slice(element.indexOf(".") + 1));
         if (opcode === "sync") send("sync", args[0]);
-        if (opcode === "filesystem") { drive = args[0]; send("put", drive, 1, "text/plain", `\\${name}`); }
-        if (opcode === "ack" && args[1].includes("BEGIN")) { send("blob", 1, btoa("0123456789")); send("end", 1); }
-        if (opcode === "ack" && args[1].includes("END")) send("get", drive, `\\${name}`);
-        if (opcode === "body") send("ack", args[1], "OK", 0);
-        if (opcode === "blob" && atob(args[1]).startsWith("0123")) { received = atob(args[1]); send("ack", args[0], "OK", 0); }
-        if (opcode === "end" && received) stop(received);
+        if (opcode === "filesystem") { send("put", args[0], 1, "text/plain", `\\${name}`); send("blob", 1, btoa("0123456789")); send("end", 1); }
       }
     };
   });
+  ws.close();
 }, { target: winId, name });
 await wait(1000);
-check("`put` and `get` move a file on the drive", got2 === "0123456789", got2);
-for (const way of ["upload", "download"]) check(`and the gateway names the ${way}`, logged(`file ${way} ${JSON.stringify(`\\${name}`)}: 10 bytes`));
+check("`put` writes nothing to the drive", run("guacd", `find /files -name "${name}"`) === "");
+await disconnect();
 
 console.log("\n== a server that follows the screen size");
 /** The width of the picture. Its canvas is a few pixels wider than the screen: guacamole rounds up to 64. */

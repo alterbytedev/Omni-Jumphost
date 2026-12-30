@@ -8,14 +8,22 @@ import type { StartSession } from "@/lib/validation/session";
 
 export const TICKET_LIFETIME_MS = 30_000;
 
+/** Whose files on the jump host: a person, in one tenant. */
+export interface FileOwner {
+  tenantId: string;
+  userId: string;
+}
+
 /** All the gateway needs for one session. It never goes to a browser. */
 export interface GatewaySession {
+  owner: FileOwner;
   screen: { width: number; height: number };
   target: Omit<Target, "label" | "folder">;
 }
 
 interface Ticket {
-  session: GatewaySession;
+  /** A session with a host, or only the files of a person. */
+  grant: GatewaySession | { owner: FileOwner };
   expires: number;
 }
 
@@ -34,25 +42,32 @@ export function wrongAddress(origin: string | null): string | null {
   return `Sessions do not work at this address. Open the page at ${env.APP_URL}, or let an admin add this address to MORE_URLS.`;
 }
 
-/** A random ticket that works once, for 30 seconds. Or why there is none. */
-export async function issueTicket(tenantId: string, { target: id, width = 1280, height = 800 }: StartSession): Promise<{ ticket: string } | { error: string }> {
+/** A random ticket that works once, for 30 seconds. */
+function issue(grant: Ticket["grant"]): string {
+  const now = Date.now();
+  for (const [old, { expires }] of tickets) if (expires <= now) tickets.delete(old);
+  const ticket = randomBytes(32).toString("base64url");
+  tickets.set(ticket, { grant, expires: now + TICKET_LIFETIME_MS });
+  return ticket;
+}
+
+/** For one request about the files of a person. */
+export const issueFilesTicket = (owner: FileOwner): { ticket: string } => ({ ticket: issue({ owner }) });
+
+/** A ticket for a session with a host, or why there is none. */
+export async function issueTicket({ tenantId, userId }: FileOwner, { target: id, width = 1280, height = 800 }: StartSession): Promise<{ ticket: string } | { error: string }> {
   const found = await readLogin(tenantId, id);
   if (!found) return { error: "This host does not exist" };
   const { type, host, port, username, password, oldAlgorithms } = found;
   if (password === null) return { error: "The saved password cannot be read, because VAULT_KEY changed. Edit the host and type it again." };
-  const now = Date.now();
-  for (const [old, { expires }] of tickets) if (expires <= now) tickets.delete(old);
-  const ticket = randomBytes(32).toString("base64url");
-  tickets.set(ticket, {
-    session: { screen: { width, height }, target: { id, type, host, port, username, password, oldAlgorithms } },
-    expires: now + TICKET_LIFETIME_MS,
-  });
-  return { ticket };
+  return {
+    ticket: issue({ owner: { tenantId, userId }, screen: { width, height }, target: { id, type, host, port, username, password, oldAlgorithms } }),
+  };
 }
 
 /** Null when the ticket was used, is too old, or never existed. */
-export function redeemTicket(ticket: string): GatewaySession | null {
+export function redeemTicket(ticket: string): Ticket["grant"] | null {
   const found = tickets.get(ticket);
   tickets.delete(ticket);
-  return found && found.expires > Date.now() ? found.session : null;
+  return found && found.expires > Date.now() ? found.grant : null;
 }

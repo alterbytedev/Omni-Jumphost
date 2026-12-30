@@ -17,12 +17,12 @@ vi.mock("@/lib/server/services/host.service", () => ({
 
 import { readTargets } from "@/config/targets";
 import { POST as redeem } from "@/app/api/sessions/redeem/route";
-import { issueTicket, redeemTicket, TICKET_LIFETIME_MS, wrongAddress } from "@/lib/server/services/session-ticket.service";
+import { issueFilesTicket, issueTicket, redeemTicket, TICKET_LIFETIME_MS, wrongAddress } from "@/lib/server/services/session-ticket.service";
 import { signBody } from "@/lib/server/signature";
 
 const request = { target: "SWITCH" };
 const ticketOf = async (tenant = "mine", wanted = request) => {
-  const issued = await issueTicket(tenant, wanted);
+  const issued = await issueTicket({ tenantId: tenant, userId: "me" }, wanted);
   return "ticket" in issued ? issued.ticket : null;
 };
 
@@ -32,7 +32,14 @@ describe("a session ticket", () => {
 
   it("works once", async () => {
     const ticket = (await ticketOf())!;
-    expect(redeemTicket(ticket)?.target.password).toBe("very-secret");
+    expect(redeemTicket(ticket)).toMatchObject({ owner: { tenantId: "mine", userId: "me" }, target: { password: "very-secret" } });
+    expect(redeemTicket(ticket)).toBeNull();
+  });
+
+  it("for files names only whose they are, and works once", () => {
+    const owner = { tenantId: "mine", userId: "me" };
+    const { ticket } = issueFilesTicket(owner);
+    expect(redeemTicket(ticket)).toEqual({ owner });
     expect(redeemTicket(ticket)).toBeNull();
   });
 

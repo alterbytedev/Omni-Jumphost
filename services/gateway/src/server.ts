@@ -2,10 +2,12 @@ import { randomUUID } from "node:crypto";
 import { createServer } from "node:http";
 import { WebSocketServer } from "ws";
 import { AddressError, resolveHost } from "./address.ts";
-import { clearDrives, startRdp } from "./rdp.ts";
+import { fileApi, FILES_PATH } from "./file-api.ts";
+import { fileStore } from "./files.ts";
+import { startRdp } from "./rdp.ts";
 import { encode } from "./protocol.ts";
 import { redeemTicket, type Session } from "./session.ts";
-import { startSsh } from "./ssh.ts";
+import { sshSessions, startSsh } from "./ssh.ts";
 
 const setting = (name: string): string => {
   const value = process.env[name];
@@ -19,11 +21,25 @@ const SECRET = setting("GATEWAY_SECRET");
 const PUBLIC_ORIGINS = new Set(setting("PUBLIC_ORIGINS").split(",").flatMap((url) => URL.parse(url.trim())?.origin ?? []));
 
 const guacd = { host: setting("GUACD_HOST"), port: 4822 };
-const drives = setting("DRIVE_DIR");
-clearDrives(drives);
+const store = fileStore(setting("FILES_DIR"));
+const clean = (): void => { store.clean().catch((error: Error) => console.log(`old files not removed: ${error.message}`)); };
+clean();
+setInterval(clean, 60 * 60 * 1000).unref();
 
 const sockets = new WebSocketServer({ noServer: true, maxPayload: 1024 * 1024 });
-const server = createServer((_request, response) => response.writeHead(404).end());
+const files = fileApi({
+  store,
+  redeem: (ticket) => redeemTicket(APP_URL, SECRET, ticket),
+  origins: PUBLIC_ORIGINS,
+  sessions: sshSessions,
+  log: (text) => console.log(`${new Date().toISOString()} ${text}`),
+});
+const server = createServer((request, response) => {
+  if (request.url === FILES_PATH || request.url?.startsWith(`${FILES_PATH}?`)) void files(request, response);
+  else response.writeHead(404).end();
+});
+// A large file over a slow line takes longer than the five minutes of Node.js.
+server.requestTimeout = 4 * 60 * 60 * 1000;
 
 server.on("upgrade", async (request, socket, head) => {
   // Never write the address of the request here: the ticket is in it.
@@ -40,7 +56,9 @@ server.on("upgrade", async (request, socket, head) => {
   const ticket = new URL(request.url ?? "/", "http://gateway").searchParams.get("ticket") ?? "";
   let session: Session | undefined;
   try {
-    session = await redeemTicket(APP_URL, SECRET, ticket);
+    const grant = await redeemTicket(APP_URL, SECRET, ticket);
+    // A ticket for files opens no session.
+    if (grant && "target" in grant) session = grant;
   } catch (error) {
     return refuse("502 Bad Gateway", `ticket not checked: ${(error as Error).message}`);
   }
@@ -58,15 +76,15 @@ server.on("upgrade", async (request, socket, head) => {
 
   socket.off("error", onEarlyError);
   const opened = session;
-  log(`start: target ${opened.target.id}`);
+  log(`start: target ${opened.target.id}, user ${opened.owner.userId}`);
   sockets.handleUpgrade(request, socket, head, (ws) => {
     if (barred) {
       log(`closed: ${barred}`);
       ws.send(opened.target.type === "rdp" ? encode("error", barred, 515) : JSON.stringify({ type: "closed", reason: barred, isError: true }));
       return ws.close(opened.target.type === "rdp" ? 1011 : 1000, opened.target.type === "rdp" ? "515" : "");
     }
-    if (opened.target.type === "rdp") void startRdp(ws, opened, { address, guacd, drives }, log);
-    else startSsh(ws, opened.target, address, log);
+    if (opened.target.type === "rdp") void startRdp(ws, opened, { address, guacd, store }, log);
+    else startSsh(ws, opened.target, address, log, opened.owner);
   });
 });
 

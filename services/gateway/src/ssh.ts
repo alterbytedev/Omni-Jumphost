@@ -1,8 +1,11 @@
-import { Client, type AuthenticationType, type ClientChannel } from "ssh2";
+import { randomUUID } from "node:crypto";
+import { Client, type AuthenticationType, type ClientChannel, type ConnectConfig } from "ssh2";
 import type { WebSocket } from "ws";
 import { HostOffer, offer, oldOnes } from "./algorithms.ts";
 import { keepAlive } from "./heartbeat.ts";
+import type { Owner } from "./files.ts";
 import { refuseHostKey, saveHostKey, sshKey } from "./host-keys.ts";
+import { NoChannelError, ScpError } from "./scp.ts";
 import type { Session } from "./session.ts";
 
 const READY_TIMEOUT_MS = 15_000;
@@ -39,11 +42,62 @@ function explain(error: SshError, target: Target, isConnected: boolean, methods:
   return hostOffer.explain(message, target.oldAlgorithms) ?? `The SSH connection failed: ${message}`;
 }
 
+/** An open terminal whose owner can copy files over its login. */
+export type SshSession = {
+  owner: Owner;
+  /** Host and port, for the log. */
+  host: string;
+  run: <T>(work: (client: Client) => Promise<T>) => Promise<T>;
+};
+export const sshSessions = new Map<string, SshSession>();
+
+/** How every connection to a host signs in. `methods` gets the ways that the host offers. */
+function signIn(client: Client, target: Target, address: string, methods: (offered: string[]) => void): ConnectConfig {
+  // One try with the password: a second one could lock the account on the host.
+  let triedPassword = false;
+  client.on("keyboard-interactive", (_name, _text, _language, prompts, answer) => {
+    // Older devices ask for the password this way. Any other question gets no password.
+    answer(prompts.length === 1 && !prompts[0]?.echo ? [target.password] : prompts.map(() => ""));
+  });
+  return {
+    host: address, port: target.port, username: target.username, password: target.password,
+    tryKeyboard: true,
+    algorithms: offer(target.oldAlgorithms),
+    readyTimeout: READY_TIMEOUT_MS,
+    keepaliveInterval: KEEPALIVE_MS,
+    authHandler: (left: AuthenticationType[] | null, _partial: boolean | null) => {
+      // The first request asks the host which ways it has.
+      if (!left) return "none";
+      if (triedPassword) return false;
+      methods(left);
+      triedPassword = true;
+      if (left.includes("password")) return "password";
+      return left.includes("keyboard-interactive") ? "keyboard-interactive" : false;
+    },
+  };
+}
+
+/** A connection only for a copy, for a host that gives one channel to each. The host key has to be the saved one. */
+function secondConnection(target: Target, address: string): Promise<Client> {
+  const client = new Client();
+  return new Promise((done, fail) => {
+    const refuse = () => { client.end(); fail(new ScpError("The host did not open a second connection for the copy.")); };
+    client.on("ready", () => done(client));
+    client.on("error", refuse);
+    client.on("close", refuse);
+    client.connect({
+      ...signIn(client, target, address, () => {}),
+      hostVerifier: (key: Buffer) => !refuseHostKey(`${target.host}:${target.port}`, sshKey(key)),
+    });
+  });
+}
+
 /**
  * One SSH terminal. Binary messages are what is typed and printed. Text messages are JSON: `resize` from the
  * browser, `ready` and `closed` to it.
  */
-export function startSsh(ws: WebSocket, target: Target, address: string, log: (text: string) => void): void {
+export function startSsh(ws: WebSocket, target: Target, address: string, log: (text: string) => void, owner?: Owner): void {
+  const id = randomUUID();
   const name = `${target.host}:${target.port}`;
   const client = new Client();
   const hostOffer = new HostOffer();
@@ -58,6 +112,7 @@ export function startSsh(ws: WebSocket, target: Target, address: string, log: (t
   const close = (reason: string, isError = true): void => {
     if (closed) return;
     closed = true;
+    sshSessions.delete(id);
     stopHeartbeat();
     log(`closed: ${reason}`);
     if (ws.readyState === ws.OPEN) ws.send(JSON.stringify({ type: "closed", reason, isError }));
@@ -103,10 +158,6 @@ export function startSsh(ws: WebSocket, target: Target, address: string, log: (t
       close("The host key could not be saved.");
     }
   });
-  client.on("keyboard-interactive", (_name, _text, _language, prompts, answer) => {
-    // Older devices ask for the password this way. Any other question gets no password.
-    answer(prompts.length === 1 && !prompts[0]?.echo ? [target.password] : prompts.map(() => ""));
-  });
   client.on("ready", () => {
     client.shell({ term: "xterm-256color", ...size }, (error, opened) => {
       if (error) return close(`The host refused a terminal: ${error.message}`);
@@ -117,20 +168,16 @@ export function startSsh(ws: WebSocket, target: Target, address: string, log: (t
       opened.on("drain", () => ws.resume());
       opened.on("close", () => close("The session ended.", false));
       log("ready");
-      if (!closed) ws.send(JSON.stringify({ type: "ready", old }));
+      if (closed) return;
+      if (owner) sshSessions.set(id, { owner, host: name, run });
+      ws.send(JSON.stringify({ type: "ready", old, session: id }));
     });
   });
   client.on("error", (error: SshError) => close(explain(error, target, isConnected, methods, hostOffer)));
   client.on("close", () => close("The host closed the connection."));
 
-  // One try with the password: a second one could lock the account on the host.
-  let triedPassword = false;
   client.connect({
-    host: address, port: target.port, username: target.username, password: target.password,
-    tryKeyboard: true,
-    algorithms: offer(target.oldAlgorithms),
-    readyTimeout: READY_TIMEOUT_MS,
-    keepaliveInterval: KEEPALIVE_MS,
+    ...signIn(client, target, address, (offered) => { methods = offered; }),
     // Holds the username and more, so only `HostOffer` sees it, and it keeps the lists of algorithms alone.
     debug: (line) => hostOffer.read(line),
     hostVerifier: (key: Buffer) => {
@@ -145,14 +192,23 @@ export function startSsh(ws: WebSocket, target: Target, address: string, log: (t
         return false;
       }
     },
-    authHandler: (left: AuthenticationType[] | null, _partial: boolean | null) => {
-      // The first request asks the host which ways it has.
-      if (!left) return "none";
-      if (triedPassword) return false;
-      methods = left;
-      triedPassword = true;
-      if (left.includes("password")) return "password";
-      return left.includes("keyboard-interactive") ? "keyboard-interactive" : false;
-    },
   });
+
+  /** Runs a copy on this login, or on one of its own when the host gives no second channel. */
+  async function run<T>(work: (connection: Client) => Promise<T>): Promise<T> {
+    try {
+      return await work(client);
+    } catch (error) {
+      if (!(error instanceof NoChannelError)) throw error;
+      log(`no second channel: ${error.message}`);
+      const other = await secondConnection(target, address);
+      try {
+        return await work(other);
+      } catch (again) {
+        throw again instanceof NoChannelError ? new ScpError("The host did not start the copy.") : again;
+      } finally {
+        other.end();
+      }
+    }
+  }
 }

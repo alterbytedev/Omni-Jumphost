@@ -8,7 +8,7 @@ Daftar kerja sampai versi 1.0 dan sesudahnya, dari PRD. Diperbarui setiap kali s
 Test teknis (M0). Host diatur dari layar Hosts dan tersimpan di database.
 
 - [x] SSH dengan password di tab browser, termasuk algoritma lama per host (test container)
-- [x] RDP (NLA dan TLS), upload, download lewat folder `Download` (test container)
+- [x] RDP (NLA dan TLS), file lewat drive, download lewat folder `Download` (test container)
 - [x] Tab multi-sesi, tree folder
 - [x] Sesi bisa dipindah ke jendela sendiri (**New window**), ukurannya mengikuti jendela
 - [x] Host key dan sertifikat RDP disimpan, yang berubah ditolak (approve lewat command line)
@@ -64,10 +64,10 @@ Dikerjakan berurutan. Spec dulu, karena ada tabel baru.
 ## 4. RDP, file, clipboard (M2)
 
 - [ ] 4.1 Clipboard, diatur per folder (FR-21)
-- [ ] 4.2 SFTP upload/download untuk SSH (FR-18)
-- [ ] 4.3 Log setiap transfer dengan nama orangnya, izin per folder, tolak `put`/`get` yang tidak diizinkan (FR-18, FR-19)
+- [x] 4.2 File untuk SSH dan RDP: Temporary dan Persistent files per orang, drag and drop, SCP ([file-areas](../file-areas/SPEC.md)); SFTP tidak dibuat
+- [~] 4.3 Transfer dicatat di log gateway dengan id orang dan host; belum masuk audit log, belum ada izin per folder (FR-18, FR-19)
 - [ ] 4.4 Layout keyboard per host (FR-5)
-- [ ] 4.5 SCP, FTP, TFTP client (FR-37 sampai FR-40)
+- [~] 4.5 SCP client lewat sesi SSH sudah; FTP, TFTP dan halaman transfer belum (FR-37 sampai FR-40)
 - [ ] 4.6 Temporary file server (FR-51 sampai FR-54)
 
 ## 5. Recording dan rilis 1.0 (M4, M5)
@@ -78,6 +78,6 @@ Dikerjakan berurutan. Spec dulu, karena ada tabel baru.
 
 ## 6. Sesudah 1.0
 
-- [ ] 6.1 Remote browser untuk web GUI (1.1)
+- [ ] 6.1 Virtual browser (Chromium di container pada jump host) untuk buka web GUI dari sisi jump host: tampil di tab seperti RDP, jaringan hanya ke alamat yang diizinkan (FR-6, FR-7, SEC-7) (1.1, percobaannya di 0.7)
 - [ ] 6.2 Change record (1.1)
 - [ ] 6.3 Akses tamu untuk vendor (1.2)

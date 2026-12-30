@@ -52,10 +52,10 @@ services:
       APP_URL: http://app:3000
       GATEWAY_SECRET: ${GATEWAY_SECRET}
       GUACD_HOST: guacd
-      DRIVE_DIR: /drive
+      FILES_DIR: /files
       PUBLIC_ORIGINS: ${PUBLIC_URL:-https://localhost:${PORT:-10002}},${MORE_URLS:-}
     networks: [web, rdp, targets, test-hosts]
-    volumes: ["gateway-data:/data", "drive:/drive"]
+    volumes: ["gateway-data:/data", "files:/files"]
     read_only: true
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
@@ -66,7 +66,7 @@ services:
     build: ./guacd
     image: jumphost-m0-guacd
     networks: [rdp, targets, test-hosts]
-    volumes: ["drive:/drive"]
+    volumes: ["files:/files"]
     read_only: true
     tmpfs: ["/tmp", "/home/guacd:uid=1000,gid=1000,mode=0700"]
     cap_drop: [ALL]
@@ -139,6 +139,5 @@ volumes:
   caddy-data: {}
   db-data: {}
   gateway-data: {}
-  # Files of RDP sessions, in memory only. The gateway removes them when a session ends.
-  drive:
-    driver_opts: { type: tmpfs, device: tmpfs, o: "size=512m,uid=1000,gid=1000,mode=0700" }
+  # The temporary and persistent files of people, on disk. The only volume with their content.
+  files: {}

@@ -10,20 +10,16 @@ export interface OpenSession {
   dispose: () => void;
   /** Gives it the keyboard. */
   focus: () => void;
-  /** Puts a file on the drive of a remote desktop. A terminal has none. */
-  upload?: (file: File) => void;
 }
 
 export interface SessionEvents {
-  /** With the old algorithms that the host needed. */
-  onConnected: (old: string[]) => void;
+  /** With the old algorithms that the host needed, and for a terminal the id over which files are copied. */
+  onConnected: (old: string[], id?: string) => void;
   onClosed: (reason: string) => void;
-  /** How a file on the drive went. */
-  onFile: (text: string, isDone: boolean) => void;
 }
 
 /** What services/gateway/src/ssh.ts sends next to the text of the terminal. */
-type GatewayMessage = { type: "ready"; old: string[] } | { type: "closed"; reason: string };
+type GatewayMessage = { type: "ready"; old: string[]; session: string } | { type: "closed"; reason: string };
 
 /** Shows the terminal in `element`, and sends its keys and size back. */
 export async function openSession(element: HTMLElement, ticket: string, { onConnected, onClosed }: SessionEvents): Promise<OpenSession> {
@@ -63,7 +59,7 @@ export async function openSession(element: HTMLElement, ticket: string, { onConn
       reason = message.reason;
     } else {
       terminal.focus();
-      onConnected(message.old);
+      onConnected(message.old, message.session);
     }
   };
   socket.onclose = () => {

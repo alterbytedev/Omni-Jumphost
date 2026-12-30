@@ -2,9 +2,6 @@ import type { Status } from "guacamole-common-js";
 import { GATEWAY_PATH, type OpenSession, type SessionEvents } from "./open-session";
 
 const DISCONNECTED = 5;
-/** Parts of an upload that are on their way. One at a time would wait a round trip for every 6 KB. */
-const PARTS_AT_ONCE = 32;
-
 /** Saves what the host put in the folder Download of the drive. */
 function save(blob: Blob, name: string) {
   const link = document.createElement("a");
@@ -15,7 +12,7 @@ function save(blob: Blob, name: string) {
 }
 
 /** Shows a remote desktop in `element`, and sends its keys, mouse and size back. */
-export async function openDesktop(element: HTMLElement, ticket: string, { onConnected, onClosed, onFile }: SessionEvents): Promise<OpenSession> {
+export async function openDesktop(element: HTMLElement, ticket: string, { onConnected, onClosed }: SessionEvents): Promise<OpenSession> {
   // Needs a window, so it is not loaded on the server.
   const { default: Guacamole } = await import("guacamole-common-js");
   const client = new Guacamole.Client(new Guacamole.WebSocketTunnel(GATEWAY_PATH));
@@ -61,30 +58,6 @@ export async function openDesktop(element: HTMLElement, ticket: string, { onConn
     stream.sendAck("OK", Guacamole.Status.Code.SUCCESS);
   };
 
-  const upload = async (file: File) => {
-    const data = await file.arrayBuffer();
-    const writer = new Guacamole.ArrayBufferWriter(client.createFileStream(file.type || "application/octet-stream", file.name));
-    let sent = 0;
-    // The first answer says that the file is open. After it, each part has its own answer.
-    let unanswered = 1;
-    writer.onack = (status) => {
-      if (status.isError()) {
-        writer.onack = null;
-        onFile(`${file.name} was not uploaded: ${status.message ?? status.code}`, false);
-        return;
-      }
-      unanswered--;
-      while (unanswered < PARTS_AT_ONCE && sent < data.byteLength) {
-        writer.sendData(data.slice(sent, sent + writer.blobLength));
-        sent += writer.blobLength;
-        unanswered++;
-      }
-      if (unanswered > 0) return;
-      writer.sendEnd();
-      onFile(`${file.name} is on the drive Jumphost`, true);
-    };
-  };
-
   // The state "connected" of the client comes before the host accepted the password. The screen of the host comes after.
   let isShown = false;
   display.onresize = (width) => {
@@ -107,5 +80,5 @@ export async function openDesktop(element: HTMLElement, ticket: string, { onConn
 
   client.connect(`ticket=${encodeURIComponent(ticket)}`);
   const close = () => client.disconnect();
-  return { close, dispose: () => { close(); element.replaceChildren(); }, upload: (file) => void upload(file), focus: () => element.focus({ preventScroll: true }) };
+  return { close, dispose: () => { close(); element.replaceChildren(); }, focus: () => element.focus({ preventScroll: true }) };
 }

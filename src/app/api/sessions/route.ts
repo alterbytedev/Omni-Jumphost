@@ -12,7 +12,7 @@ export const POST = withPermissionAndRateLimit(["hosts:connect"], async (request
   if (elsewhere) return NextResponse.json({ error: elsewhere }, { status: 403 });
   const parsed = parseBody(startSessionSchema, await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: parsed.error }, { status: 400 });
-  const issued = await issueTicket((await getActiveTenant(user)).id, parsed.data);
+  const issued = await issueTicket({ tenantId: (await getActiveTenant(user)).id, userId: user.id }, parsed.data);
   if ("error" in issued) return NextResponse.json(issued, { status: 404 });
   return NextResponse.json({ data: issued });
 });

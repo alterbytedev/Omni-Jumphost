@@ -5,14 +5,17 @@ export interface UploadOptions {
 }
 
 /**
- * Sends one file as the field `file` and gives back `data` of the answer. With
+ * Sends one file as the field `file`, or as the body, and gives back `data` of the answer. With
  * XMLHttpRequest, because `fetch` cannot tell how far an upload is.
  */
-export function uploadFile<T>(url: string, file: File, { signal, onProgress }: UploadOptions = {}): Promise<T> {
+export function uploadFile<T>(url: string, file: File, { signal, onProgress, asBody }: UploadOptions & {
+  /** Sends the file itself with PUT, as the whole body, to a service that reads no form. */
+  asBody?: boolean;
+} = {}): Promise<T> {
   return new Promise((resolve, reject) => {
     const request = new XMLHttpRequest();
     const abort = () => request.abort();
-    request.open("POST", url);
+    request.open(asBody ? "PUT" : "POST", url);
     request.responseType = "json";
     request.upload.onprogress = (event) => {
       if (event.lengthComputable) onProgress?.((event.loaded / event.total) * 100);
@@ -30,6 +33,7 @@ export function uploadFile<T>(url: string, file: File, { signal, onProgress }: U
     signal?.addEventListener("abort", abort);
     if (signal?.aborted) return reject(new DOMException("Cancelled", "AbortError"));
 
+    if (asBody) return request.send(file);
     const body = new FormData();
     body.set("file", file);
     request.send(body);

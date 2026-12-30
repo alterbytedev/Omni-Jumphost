@@ -1,7 +1,11 @@
 import { createHmac, randomUUID } from "node:crypto";
 
-/** The answer of the app for one ticket: `GatewaySession` in session-ticket.service.ts. */
+import type { Owner } from "./files.ts";
+
+/** The answer of the app for one ticket: `GatewaySession` in session-ticket.service.ts, or only whose files. */
+export type Grant = Session | { owner: Owner };
 export type Session = {
+  owner: Owner;
   screen: { width: number; height: number };
   target: { id: string; type: "ssh" | "rdp"; host: string; port: number; username: string; password: string; oldAlgorithms: boolean };
 };
@@ -15,8 +19,8 @@ function signBody(secret: string, body: string): Record<string, string> {
   return { "webhook-id": id, "webhook-timestamp": time, "webhook-signature": `v1,${signature}` };
 }
 
-/** Trades the ticket for the settings of one session. Undefined when the app refuses it. */
-export async function redeemTicket(appUrl: string, secret: string, ticket: string): Promise<Session | undefined> {
+/** Trades the ticket for what it opens. Undefined when the app refuses it. */
+export async function redeemTicket(appUrl: string, secret: string, ticket: string): Promise<Grant | undefined> {
   const body = JSON.stringify({ ticket });
   const response = await fetch(`${appUrl}/api/sessions/redeem`, {
     method: "POST",
@@ -26,5 +30,5 @@ export async function redeemTicket(appUrl: string, secret: string, ticket: strin
   });
   if (response.status === 410) return undefined;
   if (!response.ok) throw new Error(`the app answered ${response.status}`);
-  return ((await response.json()) as { data: Session }).data;
+  return ((await response.json()) as { data: Grant }).data;
 }

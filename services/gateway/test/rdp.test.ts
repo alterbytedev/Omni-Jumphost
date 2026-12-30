@@ -14,6 +14,7 @@ const folder = mkdtempSync(join(tmpdir(), "gateway-rdp-"));
 const drives = mkdtempSync(join(folder, "drive-"));
 process.env.HOST_KEYS_FILE = join(folder, "keys.json");
 const { startRdp } = await import("../src/rdp.ts");
+const { fileStore } = await import("../src/files.ts");
 const { askRdpServer } = await import("../src/rdp-certificate.ts");
 after(() => rmSync(folder, { recursive: true, force: true }));
 
@@ -74,9 +75,10 @@ async function open(port: number, guacdPort: number, username = "demo") {
   let received = "";
   const server = new WebSocketServer({ port: 0, host: "127.0.0.1" });
   server.on("connection", (ws) => void startRdp(ws, {
+    owner: { tenantId: "t1", userId: "me" },
     screen: { width: 800, height: 600 },
     target: { id: "W", type: "rdp", host: "127.0.0.1", port, username, password: PASSWORD, oldAlgorithms: false },
-  }, { address: "127.0.0.1", guacd: { host: "127.0.0.1", port: guacdPort }, drives }, (text) => logs.push(text)));
+  }, { address: "127.0.0.1", guacd: { host: "127.0.0.1", port: guacdPort }, store: fileStore(drives) }, (text) => logs.push(text)));
   await once(server, "listening");
   const ws = new WebSocket(`ws://127.0.0.1:${(server.address() as AddressInfo).port}`);
   ws.on("message", (data: Buffer) => { received += data.toString(); });
@@ -109,13 +111,13 @@ test("guacd gets the password and only the checked certificate, the browser and 
   const [, hostname, username, domain, password, ignore, fingerprint, drive] = guacd.told.get("connect")!;
   assert.deepEqual([hostname, username, domain, password, ignore], ["127.0.0.1", "demo", "CORP", PASSWORD, "false"]);
   assert.match(fingerprint!, /^sha256:([0-9A-F]{2}:){31}[0-9A-F]{2}$/);
-  assert.equal(readdirSync(drives).length, 1);
-  assert.ok(drive!.startsWith(drives));
+  // The drive is the folder of the person, with their two places.
+  assert.equal(drive, join(drives, "t1", "me"));
+  assert.deepEqual(readdirSync(drive!).sort(), ["Persistent", "Temporary"]);
   // The id of guacd stays here.
   assert.ok(!session.received().includes("id-of-guacd"));
   assert.ok(!(session.received() + session.logs.join()).includes(PASSWORD));
   await session.stop();
-  await session.until(() => readdirSync(drives).length === 0);
   await guacd.stop();
   await host.stop();
 });

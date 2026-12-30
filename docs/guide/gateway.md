@@ -24,6 +24,7 @@ sign-in in front of it, because the whole internet can then reach the sign-in pa
 ```bash
 node test/ssh.mjs         # the browser checks of SSH, about two minutes
 node test/rdp.mjs         # the browser checks of RDP, about one minute
+node test/files.mjs       # the browser checks of files over SSH
 node test/hosts.mjs       # add, change and delete a host on the page
 node test/measure.mjs     # time from click, CPU and memory
 npm test                  # the SSH and RDP engines, without Docker
@@ -82,13 +83,24 @@ Two of the test servers are for RDP: `rdp-test` has NLA and keeps its own screen
 
 The server must offer TLS or NLA. The gateway must reach its port 3389.
 
-## Files over RDP
+## Files
 
-A remote desktop has a drive **Jumphost** (in Windows: under This PC). **Upload** on the page puts a file in it. A file
-that you put in its folder `Download` on the server is saved by your browser. The files are in memory only, 512 MB
-for all sessions together, and are removed when the session ends. The clipboard is off.
+Each person has **Temporary files**, removed 24 hours after they arrive, and **Persistent files**, on the jump host.
+The two buttons of a session open them: add by drag and drop, save to the computer, keep or delete. One file is at
+most 2 GB, and each of the two places 5 GB. Nobody else sees them.
 
-The log of the gateway names each file with its size and direction: `docker compose logs gateway | grep " file "`.
+**SSH:** a file dropped on the terminal, from the computer or from the panel, is copied to the host over SCP, into the
+home folder or the **Folder on the host** of the panel. **File on the host** fetches one into Temporary files. The
+host needs SCP; no SFTP is used.
+
+**RDP:** the drive **Jumphost** (in Windows: under This PC) has the folders `Temporary` and `Persistent` of the person
+who is signed in. A file dropped on the desktop goes into `Temporary`. A file that you put in the folder `Download` is
+saved by your browser. What Windows writes to the drive is not stopped at the limit; after it, adding is refused. The
+clipboard is off.
+
+The files are in the volume `files`, not encrypted by the app, and in no backup of the database. The gateway and guacd
+both mount it. The log of the gateway names each file with its size, the person and the host:
+`docker compose logs gateway | grep " file "`.
 
 ## Host keys and certificates
 

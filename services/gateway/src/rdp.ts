@@ -1,8 +1,9 @@
 import { randomUUID } from "node:crypto";
-import { mkdirSync, readdirSync, rmSync } from "node:fs";
+import { rm } from "node:fs/promises";
 import { connect } from "node:net";
 import { join } from "node:path";
 import type { WebSocket } from "ws";
+import type { FileStore } from "./files.ts";
 import { keepAlive } from "./heartbeat.ts";
 import { refuseHostKey, saveHostKey } from "./host-keys.ts";
 import { encode, InstructionReader } from "./protocol.ts";
@@ -30,11 +31,20 @@ const REASONS: Record<string, string> = {
   771: "This account may not sign in to the host.",
 };
 
-export type RdpOptions = { guacd: { host: string; port: number }; drives: string };
+export type RdpOptions = { guacd: { host: string; port: number }; store: FileStore };
 
-/** Files of a session that the gateway did not end, for example after a restart. */
-export function clearDrives(drives: string): void {
-  for (const name of readdirSync(drives)) rmSync(join(drives, name), { recursive: true, force: true });
+/** The open desktops of each person, by the folder that is their drive. */
+const desktops = new Map<string, number>();
+
+/** What a desktop put in `Download` went to a browser. It goes with the last desktop of the person. */
+function leave(drive: string): void {
+  const left = (desktops.get(drive) ?? 1) - 1;
+  if (left) return void desktops.set(drive, left);
+  desktops.delete(drive);
+  // guacd may still be writing for a moment.
+  setTimeout(() => {
+    if (!desktops.has(drive)) rm(join(drive, "Download"), { recursive: true, force: true }).catch(() => {});
+  }, 2000).unref();
 }
 
 /**
@@ -56,6 +66,8 @@ function parameters({ target }: Session, address: string, { security, certificat
     "drive-name": "Jumphost",
     "drive-path": drive,
     "create-drive-path": "true",
+    // Files come in over the file requests, which hold the limits. The host itself may write to the drive.
+    "disable-upload": "true",
     "resize-method": "display-update",
     "enable-font-smoothing": "true",
     // The page plays no sound.
@@ -67,9 +79,9 @@ function parameters({ target }: Session, address: string, { security, certificat
 }
 
 /** One RDP session. Messages are instructions of the Guacamole protocol, both ways. */
-export async function startRdp(ws: WebSocket, session: Session, { address, guacd, drives }: RdpOptions & { address: string }, log: (text: string) => void): Promise<void> {
+export async function startRdp(ws: WebSocket, session: Session, { address, guacd, store }: RdpOptions & { address: string }, log: (text: string) => void): Promise<void> {
   const name = `${session.target.host}:${session.target.port}`;
-  const drive = join(drives, randomUUID());
+  let drive = "";
   let socket: ReturnType<typeof connect> | undefined;
   let closed = false;
   let timer: NodeJS.Timeout | undefined;
@@ -86,8 +98,7 @@ export async function startRdp(ws: WebSocket, session: Session, { address, guacd
     socket?.destroy();
     // The Guacamole client reads its status code from the close reason.
     ws.close(status ? 1011 : 1000, String(status));
-    // guacd may still be writing for a moment.
-    setTimeout(() => rmSync(drive, { recursive: true, force: true }), 2000).unref();
+    if (drive) leave(drive);
   };
   const stopHeartbeat = keepAlive(ws, () => close("the browser stopped answering"));
   ws.on("error", (error) => log(`browser: ${error.message}`));
@@ -99,8 +110,11 @@ export async function startRdp(ws: WebSocket, session: Session, { address, guacd
     const refused = refuseHostKey(name, server.certificate);
     if (refused) return close(refused, refused, UPSTREAM_ERROR);
     log(`tested: ${server.security}; ${saveHostKey(name, server.certificate)}`);
-    // guacd runs as the same user, and makes the files in it.
-    mkdirSync(drive, { mode: 0o700 });
+    // The files of the person are the drive. guacd runs as the same user, and writes in it.
+    const folder = await store.ownerFolder(session.owner);
+    if (closed) return;
+    drive = folder;
+    desktops.set(drive, (desktops.get(drive) ?? 0) + 1);
   } catch (error) {
     const reason = error instanceof RdpError ? error.message : "The host could not be tested.";
     return close((error as Error).message, reason, UPSTREAM_ERROR);
