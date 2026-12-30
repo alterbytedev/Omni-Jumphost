@@ -130,11 +130,11 @@ export async function listMembers(tenantId: string): Promise<TenantMemberRow[]> 
   const members = await prisma.tenantMember.findMany({
     where: { tenantId },
     orderBy: { createdAt: "asc" },
-    select: { role: true, user: { select: { id: true, name: true, email: true, superAdmin: true } } },
+    select: { role: true, user: { select: { id: true, name: true, email: true, superAdmin: true } }, groups: { select: { group: { select: { name: true } } } } },
   });
-  return members.map(({ role: saved, user: { superAdmin, ...user } }) => {
+  return members.map(({ role: saved, user: { superAdmin, ...user }, groups }) => {
     const role = saved as TenantRole;
-    return { ...user, role, rank: getRank({ role, superAdmin }) };
+    return { ...user, role, rank: getRank({ role, superAdmin }), groups: groups.map(({ group }) => group.name).sort((a, b) => a.localeCompare(b)) };
   });
 }
 

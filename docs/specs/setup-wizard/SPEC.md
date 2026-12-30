@@ -3,11 +3,17 @@ title: "Setup Wizard"
 slug: "setup-wizard"
 status: done
 created: "2026-12-28"
-updated: "2026-12-28"
+updated: "2026-12-30"
 owner: ""
 ---
 
 # Setup Wizard
+
+> **Changed on 2026-12-30, asked by the user:** no secret link and no three steps. While there is no super admin,
+> `/setup` shows one form (email, password) to whoever opens the app. It makes the super admin, one team with
+> sign-up closed, signs them in and closes for good. Name and email are set in Site settings. The risk that a
+> stranger is first on a new install is accepted. This replaces FR-1 to FR-12 and AC-1 to AC-8, AC-19 below.
+> Proof: `tests/unit/setup.test.ts`, `setup-actions.test.ts`, `tests/e2e/setup.spec.ts`.
 
 ## Problem / outcome
 

@@ -99,6 +99,8 @@ export interface TenantMemberRow {
   email: string;
   role: TenantRole;
   rank: Rank;
+  /** Names of the groups they are in. */
+  groups: string[];
 }
 
 /** An invitation as the invited person sees it. */

@@ -77,7 +77,7 @@ processor core:
 | The last super admin, sign-up turned off | `tests/unit/rules.test.ts`, `auth-hooks.test.ts` |
 | Who can do what in a tenant, invitations, the last admin | `tests/unit/tenant.test.ts` |
 | One tenant or many: switching, who joins, what is refused | `tests/unit/tenancy.test.ts` |
-| The setup wizard: the link, one use, two admins at once, each step | `tests/unit/setup.test.ts`, `setup-actions.test.ts`, `tests/e2e/setup.spec.ts` |
+| The setup page: the first admin, only once | `tests/unit/setup.test.ts`, `setup-actions.test.ts`, `tests/e2e/setup.spec.ts` |
 | App name, email, file storage and push keys: where a value comes from, encryption, who may change it | `tests/unit/settings.test.ts`, `settings-actions.test.ts`, `secret-box.test.ts` |
 | Single sign-on: tokens that are wrong, old, stolen or for another website, who may come in, signing out there | `tests/unit/sso.test.ts`, `tests/e2e/sso.spec.ts` |
 | Background tasks: pause, go on after a failure, whose they are, news of another system | `tests/unit/background-task.test.ts` |

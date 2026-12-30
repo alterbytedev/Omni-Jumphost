@@ -22,7 +22,7 @@ tenant app, without a second way through the code, and back again without losing
 - A switch **Multi-tenancy** in Site settings, on by default.
 - Off: everyone who makes an account joins the only tenant, nobody can leave, and no tenant is added or deleted.
 - A setting for the role of new people: Viewer (default) or Operator.
-- Other names on screen when it is off: Team and Admin.
+- Other names on screen when it is off: Members (was Team until 2026-12-30) and Admin.
 
 **Non-goals (this iteration)**
 

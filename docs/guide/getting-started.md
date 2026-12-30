@@ -90,15 +90,9 @@ change works at once, on every server.
 
 ### Set up a new app
 
-An app without a super admin opens at `/setup`. Only a secret link gets you further:
-
-```bash
-npm run setup:link
-```
-
-It prints a link that works once, for 24 hours. Open it, and in three short steps you make your account, name the
-app and choose who it is for, and set up email or skip that. You were interrupted? Load the page again, or make a new link: it goes on
-where you were. After the last step the wizard closes for good.
+An app without a super admin opens at `/setup`, where the first visitor makes their account with an email and a
+password and becomes the super admin. **Open a new app at once**: until then, whoever finds it can. The app starts
+for one team with sign-up closed; both, the name and email are in Site settings. The page then closes for good.
 
 To see it on your own computer, use an empty database and `npm run db:deploy` instead of `npm run db:setup`, which makes
 the local admin.
@@ -122,7 +116,6 @@ the local admin.
 | `npm run test:automation` | Tests of the Python service, see [Other systems](./other-systems.md) | <!-- automation:start, automation:end -->
 | `npm run speed` | Measures every page and function, see [Testing](./testing.md#speed) |
 | `npm run compare <file>` | Compares ways to write something, see [Testing](./testing.md) |
-| `npm run setup:link` | Prints the secret link to [set up a new app](#set-up-a-new-app) in the browser |
 | `npm run db:setup` | Creates tables and the local admin |
 | `npm run db:generate`, `npm run db:push`, `npm run db:seed` | The Prisma client, a quick try of a schema change without a migration, and only the admin |
 | `npm run db:deploy` | Applies new migrations, part of `npm run build` |
@@ -145,7 +138,6 @@ On your own server or on Vercel: [Deployment](./deployment.md).
 | `P3005` or "We need to reset" on your computer | The database was made without migrations, by an older `db:setup` or `db:push`. `npx prisma migrate reset` starts again and **deletes your local data** |
 | "Invalid environment variables" | Set the ones it lists in `.env` |
 | Sign-in fails on a deployed site | Are `BETTER_AUTH_SECRET` and `APP_URL` set there? Deploy again after changing them |
-| "This app is not set up yet" | Make a link: `npm run setup:link`, see [Set up a new app](#set-up-a-new-app) |
 | "This was saved with another BETTER_AUTH_SECRET" | The secret was changed. Type the password or key again in Site settings |
 | Admin password is lost | Use "Forgot password" (needs email). Without email: delete that user in the database, set `ADMIN_EMAIL` and `ADMIN_PASSWORD`, and deploy again |
 | "Too many attempts" | Wait 15 minutes, or empty the `RateLimit` table in your local database |

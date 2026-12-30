@@ -3,7 +3,6 @@
 #
 #   sudo ./scripts/install-production.sh                 the first time: asks a few questions
 #   git pull && sudo ./scripts/install-production.sh     after that: a new version, no questions
-#   sudo ./scripts/install-production.sh link            a new link to set up the app in the browser
 #
 # Every version is built in a folder of its own. The site only moves to it when the build
 # worked, and goes back by itself when the new version does not start. Your settings, the
@@ -332,10 +331,6 @@ https() {
     $command"
 }
 
-# --- 6. The link to set up the app ------------------------------------------
-
-make_link() { (cd "$HOME_DIR/current" && as_app env NODE_ENV=production npm run -s setup:link); }
-
 # --- Everything in order ----------------------------------------------------
 
 main() {
@@ -343,11 +338,6 @@ main() {
   has apt-get || stop "this script is for Ubuntu and Debian."
   [ -d /run/systemd/system ] || stop "this system runs without systemd, which keeps the app running."
   [[ "$NAME" =~ ^[a-z][a-z0-9-]{0,30}$ ]] || stop "NAME has to be small letters, numbers and dashes."
-  if [ "${1:-}" = link ]; then
-    [ -L "$HOME_DIR/current" ] || stop "$NAME is not installed yet. Run this without 'link' first."
-    make_link || exit 1
-    return
-  fi
   exec 9> "/run/$NAME-install.lock"
   flock -n 9 || stop "it is running already."
   MANUAL=""
@@ -411,12 +401,8 @@ TEXT
   Still to do: $MANUAL"; fi
   if [ -n "$ADMIN_EMAIL" ]; then
     printf '\n  Sign in with %s\n' "$ADMIN_EMAIL"
-  elif [ -t 1 ]; then
-    # Last, so it is easy to find.
-    make_link || true
   else
-    # What is printed here may stay in a log.
-    printf '\n  Set up the app in the browser. Get the link with: sudo %s link\n' "$again"
+    printf '\n  Open the site now and make the first account: until then, whoever opens it can.\n'
   fi
 }
 

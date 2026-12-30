@@ -154,7 +154,7 @@ model SiteConfig {
   updatedAt             DateTime @updatedAt
 }
 
-/// Setting up a new app in the browser: one row, with the id "site". See setup.service.ts
+/// Closes /setup for good: one row, with the id "site". Only finishedAt is used now. See setup.service.ts
 model Setup {
   id          String    @id
   /// Hash of the key in the link, until a browser opens it

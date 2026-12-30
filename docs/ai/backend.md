@@ -134,7 +134,7 @@ Never edit a migration that ran already, and never `migrate reset` a database wi
 - Limits on attempts are in `RATE_LIMITS` in `src/lib/server/rate-limit.ts` and counted in the database. `checkAuthRateLimit` covers the `/api/auth` paths, for forms and direct calls; the route helpers above include the API limit. Another action that can be abused: `checkRateLimit`.
 - A page that loads something from an outside address (script, font, frame, request) needs that address in the Content-Security-Policy in `next.config.ts`. Add only the one address, never `*`.
 
-- A new app is set up at `/setup`, with `src/lib/server/services/setup.service.ts`. Each action goes through `withSetupKey(step, …)` in `setup-actions.ts`, never through the session: a super admin of a real site has no powers before their second step. The key of the link stays behind the `#`, in the body of one request, and only its hash is saved. `prisma/seed.ts` and the wizard make the first admin with the same `saveAdminAccount`.
+- A new app is set up at `/setup`, with `src/lib/server/services/setup.service.ts`: while there is no super admin, `createAdmin` in `setup-actions.ts` asks for no session and makes one. It is the only such action; after that it refuses. `prisma/seed.ts` and the page make the first admin with the same `saveAdminAccount`.
 - A script that uses a service of the app runs with `tsx --conditions=react-server`, or `server-only` stops it.
 
 ## Second step, passkeys and looking as someone else

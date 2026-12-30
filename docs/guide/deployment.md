@@ -16,7 +16,7 @@ docker logs -f saas-kit
 - **`.env`** is mounted as a file. `--env-file` would keep the quotes around a value as part of it. The app runs as user 1000, who must be able to read the file.
 - **The database** is not in the image: set `DATABASE_URL` to a PostgreSQL you run or buy. Inside a container `localhost` is the container itself. A database on the same server is `host.docker.internal`, with `--add-host=host.docker.internal:host-gateway` in the command.
 - **Set `APP_URL`** before the first start, as in the table of [settings](./getting-started.md#settings).
-- **After the first start**, set up the app in the browser. This prints the link: `docker exec saas-kit npm run -s setup:link`.
+- **After the first start**, open the app at once and make your account: the first visitor becomes the super admin.
 - Every start first updates the database.
 - https: put a web server such as Caddy or Nginx in front of port 3000.
 - Several copies behind a load balancer: [Several servers](./several-servers.md).
@@ -49,12 +49,8 @@ It asks these questions. Enter takes what stands between `[ ]`.
 | Nginx | `y` | It is installed when missing. When it is there already, only this site is added |
 | https | `y` | A free certificate of Let's Encrypt, renewed by itself |
 
-**At the end it prints a secret link.** Open it to make your account, name the app and set up email, see
-[Set up a new app](./getting-started.md#set-up-a-new-app). It works once, for 24 hours. A new one:
-
-```bash
-sudo ./scripts/install-production.sh link
-```
+**When it is done, open the site at once** and make your account, see
+[Set up a new app](./getting-started.md#set-up-a-new-app). Until then, whoever opens it can.
 
 When something cannot be done safely, such as another program on port 80, the script leaves it alone. At
 the end it prints the commands to finish it yourself, ready to copy.
@@ -140,8 +136,8 @@ Another web server, such as Caddy or Apache: send the domain to `http://127.0.0.
 ### More apps, or without questions
 
 `NAME` gives a second app its own folder, database, user and port. Answers you give in front are not asked.
-Use the same `NAME` for every new version. With `ADMIN_EMAIL` and `ADMIN_PASSWORD` the admin is made at once, and there
-is no wizard. The five `SMTP_*` [settings](./getting-started.md#settings) can stand in front too.
+Use the same `NAME` for every new version. With `ADMIN_EMAIL` and `ADMIN_PASSWORD` the admin is made at once, and nobody
+else can take it. The five `SMTP_*` [settings](./getting-started.md#settings) can stand in front too.
 
 ```bash
 sudo NAME=shop DOMAIN=shop.example.com ADMIN_EMAIL=you@example.com ADMIN_PASSWORD='a-strong-one' \
@@ -179,15 +175,8 @@ sudo rm -rf /opt/alterbyte && sudo userdel alterbyte
 4. **Paste everything at once.** Open **Environment Variables** on that page, click in the first **Key** field
    and paste the whole block: Vercel makes a row of every line. **Import .env** does the same with a file.
 5. **Deploy.** The build makes the tables.
-6. **Set it up in the browser.** Vercel has no terminal, so make the link on your computer, with the database and
-   address of the site. Your `.env` stays as it is:
-
-   ```bash
-   DATABASE_URL='postgresql://…' APP_URL=https://app.example.com npm run setup:link
-   ```
-
-   Open the link and follow the three steps. Rather no link? Add `ADMIN_EMAIL` and `ADMIN_PASSWORD` to the block
-   in step 2: then the build makes the super admin, and you set up the rest in Site settings.
+6. **Make your account.** Open the site at once: the first visitor becomes the super admin. Or add `ADMIN_EMAIL` and
+   `ADMIN_PASSWORD` to the block in step 2: then the build makes the super admin.
 
 Later you find them under **Settings > Environment Variables**, where you can paste a block too. Deploy again
 after every change: a running site keeps the old values.

@@ -23,11 +23,11 @@ function getAdminCredentials(): { email: string; password: string } | null {
   return null;
 }
 
-/** For an install without a person. Else the first admin is made in the browser, with `npm run setup:link`. */
+/** For an install without a person. Else the first admin is made in the browser. */
 async function main() {
   const creds = getAdminCredentials();
   if (!creds) {
-    console.log("No ADMIN_EMAIL and ADMIN_PASSWORD, so no admin was made. On a new site: npm run setup:link");
+    console.log("No ADMIN_EMAIL and ADMIN_PASSWORD, so no admin was made. On a new site, open the app and make the first account.");
     return;
   }
 

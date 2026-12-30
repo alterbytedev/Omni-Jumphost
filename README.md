@@ -254,12 +254,8 @@ PostgreSQL database, for example at [Neon](https://neon.tech).
    ```
 
 5. **Deploy.** The build makes the tables. No `APP_URL` needed: it becomes the address Vercel gives.
-6. **Set it up in the browser.** This prints a secret link, from the code on your computer. Open it, make your account
-   and name the app. Then [finish](#after-the-first-deployment).
-
-   ```bash
-   DATABASE_URL='the-address-of-step-1' APP_URL=https://your-app.vercel.app npm run setup:link
-   ```
+6. **Make your account.** Open the address of the site at once: the first visitor becomes the super admin. Then
+   [finish](#after-the-first-deployment).
 
 A new version: `git push`. Details, and **Preview** with a database of its own:
 [On Vercel](./docs/guide/deployment.md#on-vercel).
@@ -284,15 +280,14 @@ and ports 80 and 443 open.
    ```
 
 3. **Answer its questions:** domain, an existing database (empty: PostgreSQL is installed), Nginx `y`, https `y`.
-4. **Open the secret link** that it prints at the end. In three short steps you make your account, name the app and set
-   up email. Then [finish](#after-the-first-deployment).
+4. **Open the site at once** and make your account: the first visitor becomes the super admin. Then
+   [finish](#after-the-first-deployment).
 
 It also sets up the secret, the service that starts after a restart and a backup every night.
 
 | Later | Command |
 | --- | --- |
 | A new version | `git pull && sudo ./scripts/install-production.sh` |
-| Another link to set up the app | `sudo ./scripts/install-production.sh link` |
 | Change a setting | `sudo nano /opt/alterbyte/.env && sudo systemctl restart alterbyte` |
 | Is it running, what it says | `systemctl status alterbyte`, `sudo journalctl -u alterbyte -f` |
 
@@ -327,7 +322,7 @@ File storage is in **Site settings** too. The rest is optional, such as single s
 
 | Area | Included |
 | --- | --- |
-| **Set up in the browser** | A secret link opens a wizard of three steps. The app name, email and file storage change later in Site settings, without a restart. Passwords are encrypted |
+| **Set up in the browser** | The first visitor of a new app makes the admin account. The app name, email and file storage are set in Site settings, without a restart. Passwords are encrypted |
 | **Accounts** | Sign-up, by invitation or open to everyone. Email verification, password reset, settings. [Second step and passkeys](./docs/guide/sign-in-security.md), off until you turn them on |
 | **Single sign-on** | One click from another website of yours: Keycloak, Auth0, Entra, Laravel, WordPress, Next.js or Firebase |
 | **Roles** | Tenant admin, Operator and Viewer. You choose what each one can do |
@@ -414,7 +409,7 @@ The AI never runs these by itself. Say "run it", or run it yourself.
 | `npm run e2e:smoke` | Sign-up, sign-in, access and one invitation, in a real browser | After a change to one of these. GitHub runs it anyway | 1.5 minutes |
 | `npm run test:e2e` | All browser tests | After an update of Next.js or another large package | 8 minutes |
 | `npx playwright test sso` | Single sign-on with another website | After a change to it | 35 seconds |
-| `npx playwright test setup` | The setup wizard on an empty database, on a phone width, with a mail server | After a change to it, or to Email in Site settings | 1.5 minutes |
+| `npx playwright test setup` | The setup page on an empty database, on a phone width | After a change to it | 1 minute |
 | `npm run test:coverage` | Which server code has no test | When you wonder what to test next | 1.5 minutes |
 
 Times are from a small server with one processor core. Browser tests and speed need PostgreSQL on this

@@ -35,4 +35,3 @@ export const TWO_FACTOR_PATH = "/login/two-factor" as const;
 
 /** Sets up a new app, once. The cookie only goes to this page. */
 export const SETUP_PATH = "/setup" as const;
-export const SETUP_COOKIE = "setup" as const;

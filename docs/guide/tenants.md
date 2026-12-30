@@ -27,8 +27,8 @@ In the one tenant they can be a member of themselves, they can do everything.
 ## One tenant or many
 
 The app serves many customers, or one company or community. A super admin switches
-it under **Site settings**, with **Who is this app for?** The [setup wizard](./getting-started.md#set-up-a-new-app) asks
-the same and starts at one company or team. An app that is set up without the wizard starts with many customers.
+it under **Site settings**, with **Who is this app for?** An app whose admin is made in the browser starts at one
+company or team. One with an admin from `ADMIN_EMAIL` starts with many customers.
 
 | | Many customers | One company or team |
 | --- | --- | --- |
@@ -38,7 +38,7 @@ the same and starts at one company or team. An app that is set up without the wi
 | Their role | The one in the invitation | The invitation, else **Role of new people** in Site settings: Viewer or Operator |
 | Tenants page, leaving | There | Gone |
 | Name in emails, notifications and on the Overview | The one of the tenant | The one of the app, from Site settings |
-| Names on screen | Tenant, Tenant admin | Team, Admin |
+| Names on screen | Tenant, Tenant admin | Members, Admin |
 
 > **With one tenant and open sign-up, anyone on the internet can make an account
 > and see the data.** That is right for a community, so open

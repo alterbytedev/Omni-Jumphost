@@ -33,8 +33,5 @@ export function getSetupEnv(): NodeJS.ProcessEnv {
   for (const name of ["HOST", "PORT", "USER", "PASS", "FROM"]) env[`SMTP_${name}`] = "";
   for (const name of ["ACCOUNT_ID", "ACCESS_KEY_ID", "SECRET_ACCESS_KEY", "BUCKET_NAME", "PUBLIC_URL"]) env[`R2_${name}`] = "";
   for (const name of ["PUBLIC_KEY", "PRIVATE_KEY", "SUBJECT"]) env[`VAPID_${name}`] = "";
-  // `setup:link` refuses in a build, and this is none.
-  delete env.CI;
-  delete env.VERCEL;
   return env;
 }

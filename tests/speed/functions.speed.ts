@@ -64,9 +64,6 @@ const ownerOf = (task: number) => ({ tenantId: "t0", userId: `u${(task % 300) + 
 /** A change inside the transaction of someone else. */
 const inTransaction = (run: (tx: unknown) => Promise<unknown>) => prisma.$transaction((tx) => run(tx));
 
-/** Puts the wizard of a new app at a step. */
-const openStep = (step: number) => prisma.setup.updateMany({ data: { step, finishedAt: null, adminId: "u1" } });
-
 // payments:start
 /** A message of Stripe about a payment of "t0" that waits: every twelfth row. */
 const paid = (n: number) => ({ type: "checkout.session.completed", data: { object: { mode: "payment", payment_status: "paid", metadata: { reference: `t0.${12 * (n + 100)}` } } } });
@@ -119,15 +116,10 @@ const CALLS: Record<string, ReturnType<typeof read>> = {
   "role.readRoleLevels": read(() => []),
   "role.saveRoleLevels": change(() => [{}]),
   "setup.isSetUp": read(() => []),
-  "setup.createSetupLink": read(() => []), // Set up already, as every app but a new one.
-  "setup.openSetup": read(() => ["key"]),
-  "setup.getSetupStep": read(() => ["key"]),
   // Once in the life of an app, so looking through everyone is fine.
   "setup.makeFirstAdmin": change(() => [], { scans: ["User"] }),
   "setup.saveAdminAccount": change(() => [], { scans: ["User"] }),
   "setup.giveTenant": change(() => []),
-  "setup.saveSetupApp": change(() => []),
-  "setup.finishSetup": change(() => []),
   "setup.skipSetup": change(() => []),
   "sso.getRefusal": read(() => [{ id: "u1", email: "person1@example.com", emailVerified: true }, false]),
   "sso.getSsoSession": read(() => ["u1"]),
@@ -187,19 +179,10 @@ const PARTS: Record<string, (run: (...args: unknown[]) => Promise<unknown>, n: n
   "tenancy.switchTenancy": (run) => inTransaction((tx) => run(tx, true)),
   // There is an admin already, so it looks for one and refuses.
   "setup.makeFirstAdmin": async (run, n) => {
-    await openStep(1);
     await expect(run({ email: `first${n}@example.com`, password: "speed-test-only" })).rejects.toThrow("There is an admin already");
   },
   "setup.saveAdminAccount": (run, n) => inTransaction((tx) => run(tx, `person${19_700 + n}@example.com`, "hash")),
   "setup.giveTenant": (run, n) => inTransaction((tx) => run(tx, `u${19_800 + n}`, "New")),
-  "setup.saveSetupApp": async (run) => {
-    await openStep(2);
-    await run({ name: "Speed", multiTenant: true, signupEnabled: false });
-  },
-  "setup.finishSetup": async (run) => {
-    await openStep(3);
-    await run();
-  },
   "setup.skipSetup": (run) => inTransaction((tx) => run(tx)),
   "tenant.addMember": (run, n) => inTransaction((tx) => run(tx, "t0", { id: `u${19_600 + n}`, email: `person${19_600 + n}@example.com` }, "viewer")),
   "tenant.leaveBeforeDeletion": (run, n) => inTransaction((tx) => run(tx, `u${n + 201}`)),

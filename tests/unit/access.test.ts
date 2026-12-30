@@ -31,9 +31,9 @@ describe("server actions", () => {
     // i18n:end
   ];
   const files = code.filter(({ path, source }) => /^["']use server["']/m.test(source) && !open.includes(path));
-  const guard = /\b(withActionPermission|withSetupKey|require\w+)\(/;
-  /** Gives the key that `withSetupKey` asks for, in exchange for the secret in the link. */
-  const givesKey = "src/lib/server/setup-actions.ts openSetupLink";
+  const guard = /\b(withActionPermission|require\w+)\(/;
+  /** Makes the first account, so nobody can be signed in. It refuses once there is a super admin. */
+  const firstAccount = "src/lib/server/setup-actions.ts createAdmin";
   const actions = files.flatMap(({ path, source }) => {
     const parts = source
       .split(/^(?=(?:export )?(?:async function|function|const) )/m)
@@ -48,7 +48,7 @@ describe("server actions", () => {
   it("are found", () => expect(actions.length).toBeGreaterThan(5));
 
   it("all check who asks", () => {
-    const unguarded = actions.filter(({ name, isGuarded }) => !isGuarded && name !== givesKey);
+    const unguarded = actions.filter(({ name, isGuarded }) => !isGuarded && name !== firstAccount);
     expect(unguarded.map(({ name }) => name), 'Start with withActionPermission(["invoice:edit"], async (user) => ...)').toEqual([]);
   });
 });

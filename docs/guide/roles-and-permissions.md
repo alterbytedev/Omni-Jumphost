@@ -16,7 +16,7 @@ there is one question: from which role on? The roles are the same in every tenan
 and there are no others. **And everyone manages only the people below them.**
 
 In an app for [one team](./tenants.md#one-tenant-or-many), Tenant admin is called
-**Admin** and the Tenant page is called **Team**. The rest is the same.
+**Admin** and the Tenant page is called **Members**. The rest is the same.
 
 A **super admin** runs the platform and opens Tenants, Users, Roles, Site settings
 Errors and the Security log. It is no role that someone in a tenant can give, and it gives no access
@@ -45,7 +45,7 @@ out who should not have had it.
 
 ## Super admins and users
 
-- The first super admin is made in the [setup wizard](./getting-started.md#set-up-a-new-app), or is the account from `ADMIN_EMAIL`. Make another one on the Users page: open the person and choose **Make super admin**. Give it to as few people as possible.
+- The first super admin is made [in the browser](./getting-started.md#set-up-a-new-app), or is the account from `ADMIN_EMAIL`. Make another one on the Users page: open the person and choose **Make super admin**. Give it to as few people as possible.
 - Nobody can change this for themselves or remove their own account, and at least one super admin always stays.
 - **Add user** makes an account at once. Choose a tenant and a role to put the person in it, or leave the tenant empty, for example for another super admin. They get an email with a link to choose a password, valid for 7 days.
 - **Set as verified** in that form sends no email, so it also works without email set up. The account is verified at once, and you see the link once, to pass on yourself. Whoever opens it first chooses the password, so send it only to that person, and only when you know that the address is theirs. Lost it, or did it expire? Remove the user and add them again, or use **Send reset link**.

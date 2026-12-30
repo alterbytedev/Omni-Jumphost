@@ -58,6 +58,13 @@ export function MemberTable({ members, currentUserId, below }: MemberTableProps)
       cell: (member) => words.roles[member.rank],
     },
     {
+      key: "groups",
+      header: "Groups",
+      className: "text-muted-foreground",
+      sortValue: (member) => member.groups.join(", "),
+      cell: (member) => member.groups.join(", ") || "—",
+    },
+    {
       key: "actions",
       header: "",
       mobile: "end-subtitle",

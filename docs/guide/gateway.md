@@ -17,7 +17,7 @@ From another computer, first open a tunnel: `ssh -L 10002:127.0.0.1:10002 <user>
 
 Open <https://localhost:10002/dashboard/hosts>. The certificate is made by Caddy itself, so the browser
 warns once. Behind a proxy or tunnel with a name of its own? Set `PUBLIC_URL` and `SITE_ADDRESS`, and put a second
-sign-in in front of it, because the whole internet can then reach the sign-in page. Sign in with `ADMIN_EMAIL` and `ADMIN_PASSWORD` of `.env`.
+sign-in in front of it, because the whole internet can then reach the sign-in page. Sign in with `ADMIN_EMAIL` and `ADMIN_PASSWORD` of `.env`; without them, open the page at once after the first start and make the admin account there.
 
 ## Who may open which host
 

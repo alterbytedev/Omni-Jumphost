@@ -47,29 +47,25 @@ git add -A && git commit -m "Remove what we do not need"
 
 | What | Where |
 | --- | --- |
-| Description, and the name until the wizard asks for it | `src/config/site.ts`, `name` in `package.json` |
+| Description, and the name until one is saved in Site settings | `src/config/site.ts`, `name` in `package.json` |
 | Colours and logo | [The design system](../ai/design-system.md) |
 | Menu and permissions | `src/config/nav.ts` |
 
-## 4. Set it up in the browser
+## 4. Make your account
 
-With an empty database, the wizard makes your account, names the app and asks who it is for: one team, or
-many customers. For one team, nothing on the screen is about customers.
+With an empty database, the app opens at a page where you make the first account. It starts for one team.
 
 ```bash
 sudo docker compose up -d --wait db
 npm run db:deploy
-npm run setup:link
 npm run dev
 ```
 
-Open the link that `setup:link` printed. Use `db:deploy` here, not `db:setup` or `./scripts/dev-ready.sh`: those
-make a local admin, and then there is no wizard.
+Use `db:deploy` here, not `db:setup` or `./scripts/dev-ready.sh`: those make a local admin.
 
 ## 5. Put it online
 
-Follow [Deployment](./deployment.md), with secrets of your own: never those of `env.development`. The wizard is
-there too, for the database of your site. Before the first real user:
+Follow [Deployment](./deployment.md), with secrets of your own: never those of `env.development`. Your account is made there the same way. Before the first real user:
 
 - Preview and production each have their own database.
 - Email works, so people can verify their address and reset a password.

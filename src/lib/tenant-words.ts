@@ -16,7 +16,7 @@ export interface TenantWords {
 export function getTenantWords(multiTenant: boolean): TenantWords {
   return {
     multiTenant,
-    page: multiTenant ? "Tenant" : "Team",
+    page: multiTenant ? "Tenant" : "Members",
     roles: {
       "super-admin": "Super admin",
       admin: multiTenant ? "Tenant admin" : "Admin",
