@@ -11,6 +11,8 @@ import { keptHosts, openTerminal } from "./keep.ts";
 import { redeemTicket, type Session } from "./session.ts";
 import { startSsh } from "./ssh.ts";
 import { startTelnet } from "./telnet.ts";
+import { browserRunner } from "./runner.ts";
+import { startBrowser } from "./web.ts";
 
 const setting = (name: string): string => {
   const value = process.env[name];
@@ -25,6 +27,16 @@ const PUBLIC_ORIGINS = new Set(setting("PUBLIC_ORIGINS").split(",").flatMap((url
 
 const guacd = { host: setting("GUACD_HOST"), port: 4822 };
 const store = fileStore(setting("FILES_DIR"));
+// Without it, everything works but the browsers.
+const runner = process.env.RUNNER_URL && process.env.RUNNER_SECRET ? browserRunner(process.env.RUNNER_URL, process.env.RUNNER_SECRET) : undefined;
+/** Private browsers of before a restart belong to nobody. The runner may still be starting. */
+const removeForgotten = (tries = 10): void => {
+  runner?.removePrivate().catch((error: Error) => {
+    if (tries > 1) setTimeout(() => removeForgotten(tries - 1), 3000).unref();
+    else console.log(`private browsers not removed: ${error.message}`);
+  });
+};
+removeForgotten();
 const clean = (): void => { store.clean().catch((error: Error) => console.log(`old files not removed: ${error.message}`)); };
 clean();
 setInterval(clean, 60 * 60 * 1000).unref();
@@ -70,8 +82,12 @@ server.on("upgrade", async (request, socket, head) => {
   // Before the upgrade, so no message of the browser arrives while nothing listens.
   let address = "";
   let barred = "";
+  // A browser has a start page instead of a host, and its own way to keep out of the jump host.
+  const isBrowser = session.target.type.startsWith("browser-");
+  // Both speak the protocol of Guacamole with the page.
+  const isDesktop = isBrowser || session.target.type === "rdp";
   try {
-    address = await resolveHost(session.target.host);
+    if (!isBrowser) address = await resolveHost(session.target.host);
   } catch (error) {
     if (!(error instanceof AddressError)) log(`address not tested: ${(error as Error).message}`);
     barred = error instanceof AddressError ? error.message : "The address of the host could not be tested.";
@@ -84,10 +100,11 @@ server.on("upgrade", async (request, socket, head) => {
   sockets.handleUpgrade(request, socket, head, (ws) => {
     if (barred) {
       log(`closed: ${barred}`);
-      ws.send(opened.target.type === "rdp" ? encode("error", barred, 515) : JSON.stringify({ type: "closed", reason: barred, isError: true }));
-      return ws.close(opened.target.type === "rdp" ? 1011 : 1000, opened.target.type === "rdp" ? "515" : "");
+      ws.send(isDesktop ? encode("error", barred, 515) : JSON.stringify({ type: "closed", reason: barred, isError: true }));
+      return ws.close(isDesktop ? 1011 : 1000, isDesktop ? "515" : "");
     }
-    if (opened.target.type === "rdp") void startRdp(ws, opened, { address, guacd, store }, log);
+    if (isBrowser) void startBrowser(ws, opened, { guacd, runner }, log);
+    else if (opened.target.type === "rdp") void startRdp(ws, opened, { address, guacd, store }, log);
     else openTerminal(ws, opened, log, (screen) => {
       if (opened.target.type === "telnet") startTelnet(screen, opened.target, address, log);
       else startSsh(screen, opened.target, address, log, opened.owner);

@@ -1,8 +1,8 @@
-# guacd for RDP only, built by us: the official 1.6.0 image stands on an Alpine, OpenSSL and FreeRDP without support.
+# guacd for RDP and VNC, built by us: the official 1.6.0 image stands on an Alpine, OpenSSL and FreeRDP without support.
 # Sources are pinned by commit. guacamole-server is the branch staging/1.6.1, which is not released yet.
 FROM alpine:3.23@sha256:469c9ea410b9215eaee7976ba6c0639039b444be8e5d638f7abbada189971eb2 AS build
 RUN apk add --no-cache autoconf automake build-base cairo-dev cjson-dev cjson-static cmake grep icu-dev krb5-dev libjpeg-turbo-dev \
-    libpng-dev libtool libwebp-dev linux-headers openssl-dev pkgconf util-linux-dev zlib-dev
+    libpng-dev libtool libvncserver-dev libwebp-dev linux-headers openssl-dev pkgconf util-linux-dev zlib-dev
 
 # FreeRDP 3.35.1
 ADD https://github.com/FreeRDP/FreeRDP.git#99feb58123c83346e5135378928383dd556ade0b /src/freerdp
@@ -20,7 +20,7 @@ RUN autoreconf -fi \
  && PKG_CONFIG_PATH=/opt/guacamole/lib/pkgconfig LDFLAGS=-L/opt/guacamole/lib \
     ./configure --prefix=/opt/guacamole --disable-guacenc --disable-guaclog --with-freerdp-plugin-dir=/opt/guacamole/lib/freerdp3 CPPFLAGS=-Wno-error=deprecated-declarations \
  && make -j "$(nproc)" && make install \
- && test -e /opt/guacamole/lib/libguac-client-rdp.so \
+ && test -e /opt/guacamole/lib/libguac-client-rdp.so && test -e /opt/guacamole/lib/libguac-client-vnc.so \
  && scanelf --needed --nobanner --format '%n#p' --recursive /opt/guacamole | tr ',' '\n' | sort -u \
     | grep -v -e '^libguac' -e freerdp -e winpr | sed 's/^/so:/' > /opt/guacamole/DEPENDENCIES \
  && rm -rf /opt/guacamole/include /opt/guacamole/lib/cmake /opt/guacamole/lib/pkgconfig
