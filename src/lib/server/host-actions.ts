@@ -7,7 +7,7 @@ import { withActionPermission } from "@/lib/server/action-helpers";
 import * as service from "@/lib/server/services/host.service";
 import { getActiveTenant } from "@/lib/server/tenant";
 import { hasVault } from "@/lib/server/vault";
-import { hostSchema, type HostDetails } from "@/lib/validation/host";
+import { hostSchema, isBrowser, type HostDetails } from "@/lib/validation/host";
 import type { AuthUser } from "./auth";
 
 const MISSING = "This host does not exist any more.";
@@ -23,9 +23,9 @@ export async function addHost(formData: FormData): Promise<ActionResult> {
     const parsed = parseForm(hostSchema, formData);
     if (!parsed.success) return parsed;
     const { password } = parsed.data;
-    if (!password && parsed.data.protocol !== "telnet") return fieldError("password", "Enter the password");
+    if (!password && parsed.data.protocol !== "telnet" && !isBrowser(parsed.data.protocol)) return fieldError("password", "Enter the password");
     if (!hasVault()) return { error: NO_VAULT };
-    await service.createHost(await context(user), { ...parsed.data, password: password ?? "" });
+    await service.createHost(await context(user), { ...parsed.data, password: isBrowser(parsed.data.protocol) ? "" : (password ?? "") });
     refresh();
     return { success: true };
   });

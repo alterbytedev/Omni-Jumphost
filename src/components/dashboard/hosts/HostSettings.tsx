@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { DescriptionList, SidePanel, Spinner } from "@/components/ui";
 import { loadHost } from "@/lib/server/host-actions";
 import type { HostInfo } from "@/lib/types";
-import type { HostDetails } from "@/lib/validation/host";
+import { PROTOCOL_NAMES, type HostDetails, type HostProtocol } from "@/lib/validation/host";
 import { HostFields } from "./HostForms";
 
 /** The form for who may change the host. Anyone else sees what a browser may see. The server decides which. */
@@ -32,7 +32,7 @@ function Settings({ host, onClose }: { host: HostInfo; onClose: () => void }) {
       <DescriptionList
         items={[
           { label: "Folder", value: host.folder || "None" },
-          { label: "Protocol", value: host.type.toUpperCase() },
+          { label: "Protocol", value: PROTOCOL_NAMES[host.type as HostProtocol] },
           ...(host.type === "ssh" ? [{ label: "Old algorithms", value: host.oldAlgorithms ? "Allowed" : "Not allowed" }] : []),
         ]}
       />

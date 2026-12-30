@@ -8,8 +8,16 @@ export type SessionTab = { state: SessionState; attempt: number; isKept?: boolea
 /** What the list of sessions can ask of an open one. */
 export type SessionControls = { end?: () => void; keep?: (on: boolean) => void };
 
+/** A tab is named by the id of its host. A second one of a private browser has `~2` behind it, and so on. */
+export const hostOf = (tab: string): string => tab.split("~")[0] ?? tab;
+/** How people call a tab: the name of its host, with its number when it is not the first. */
+export const tabName = (hosts: readonly { id: string; label: string }[], tab: string): string => {
+  const [id = tab, number] = tab.split("~");
+  return [hosts.find((host) => host.id === id)?.label ?? id, number].filter(Boolean).join(" ");
+};
+
 const EMPTY: ReadonlyMap<string, SessionTab> = new Map();
-/** The open tabs by host, in the order in which they were opened. Shared by the tabs and the tree in the sidebar. */
+/** The open tabs by name, in the order in which they were opened. Shared by the tabs and the tree in the sidebar. */
 let sessions = EMPTY;
 const listeners = new Set<() => void>();
 
@@ -31,6 +39,14 @@ export const useSessions = () => useSyncExternalStore(subscribe, () => sessions,
 export function connectSession(id: string) {
   const tab = sessions.get(id);
   if (!tab || tab.state === "closed") set(id, { state: "connecting", attempt: (tab?.attempt ?? 0) + 1 });
+}
+
+/** One more tab of a host, and its name. */
+export function openAnother(hostId: string): string {
+  let tab = hostId;
+  for (let number = 2; sessions.has(tab); number++) tab = `${hostId}~${number}`;
+  connectSession(tab);
+  return tab;
 }
 
 /** For an address with a host: opens its tab, and leaves one that is there as it is. */
@@ -68,6 +84,14 @@ export function closeAndShowNext(id: string, activeId: string | undefined) {
   const at = ids.indexOf(id);
   closeSession(id);
   if (id === activeId) showInAddress(ids[at + 1] ?? ids[at - 1]);
+}
+
+/** Ends and closes every tab of a host. */
+export function closeHost(hostId: string) {
+  for (const tab of [...sessions.keys()].filter((key) => hostOf(key) === hostId)) {
+    endSession(tab);
+    closeSession(tab);
+  }
 }
 
 export function closeAllSessions() {

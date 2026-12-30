@@ -26,7 +26,7 @@ export function ConsoleWindow({ host }: { host: HostInfo }) {
   return (
     <main className="flex h-dvh flex-col">
       <div data-pane="active" className="flex min-h-0 flex-1 flex-col">
-        {session && <HostSession key={session.attempt} host={host} isActive />}
+        {session && <HostSession key={session.attempt} tab={host.id} host={host} isActive />}
       </div>
     </main>
   );

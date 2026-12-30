@@ -9,7 +9,7 @@ import type { HostProtocol } from "@/lib/validation/host";
 import { HostForms } from "./HostForms";
 import { HostSettings } from "./HostSettings";
 import { PROTOCOL_ICONS } from "./protocol-icons";
-import { connectSession, openWindow, showInAddress, useSessions } from "./session-store";
+import { connectSession, hostOf, openAnother, openWindow, showInAddress, useSessions } from "./session-store";
 
 const HOSTS_PATH = "/dashboard/hosts";
 /** Apart from the ids of hosts, which have no slash. */
@@ -52,12 +52,14 @@ export function HostTree({ hosts, canManage }: { hosts: readonly HostInfo[]; can
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
-  const current = pathname === HOSTS_PATH ? (params.get("host") ?? undefined) : undefined;
+  const wanted = pathname === HOSTS_PATH ? params.get("host") : null;
+  const current = wanted ? hostOf(wanted) : undefined;
   const [query, setQuery] = useState("");
   const word = query.trim().toLowerCase();
   const sessions = useSessions();
   const shown = word ? hosts.filter(({ label, folder }) => `${folder}/${label}`.toLowerCase().includes(word)) : hosts;
-  const { nodes, folderIds } = toTree(shown, (id) => sessions.get(id)?.state === "connected");
+  const live = new Set([...sessions].filter(([, { state }]) => state === "connected").map(([tab]) => hostOf(tab)));
+  const { nodes, folderIds } = toTree(shown, (id) => live.has(id));
   const [settingsOf, setSettingsOf] = useState<HostInfo>();
   const [change, setChange] = useState<HostInfo | "new">();
   const [remove, setRemove] = useState<HostInfo>();
@@ -66,6 +68,12 @@ export function HostTree({ hosts, canManage }: { hosts: readonly HostInfo[]; can
     connectSession(id);
     if (pathname === HOSTS_PATH) showInAddress(id);
     else router.push(`${HOSTS_PATH}?host=${id}`);
+  }
+
+  function another(id: string) {
+    const tab = openAnother(id);
+    if (pathname === HOSTS_PATH) showInAddress(tab);
+    else router.push(`${HOSTS_PATH}?host=${tab}`);
   }
 
   return (
@@ -93,6 +101,7 @@ export function HostTree({ hosts, canManage }: { hosts: readonly HostInfo[]; can
           return host ? (
             <>
               <DropdownMenuItem onClick={() => choose(id)}>Connect</DropdownMenuItem>
+              {host.type === "browser-private" && <DropdownMenuItem onClick={() => another(id)}>Open another</DropdownMenuItem>}
               <DropdownMenuItem onClick={() => openWindow(id)}>Connect in a new window</DropdownMenuItem>
               {canManage ? (
                 <>

@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { ButtonLink } from "@/components/ui/button-link";
 import { Link } from "@/components/ui/link";
 import type { HostInfo } from "@/lib/types";
-import type { HostProtocol } from "@/lib/validation/host";
+import { PROTOCOL_NAMES, type HostProtocol } from "@/lib/validation/host";
 import { HostForms } from "./HostForms";
 import { HostSettings } from "./HostSettings";
 import { PROTOCOL_ICONS } from "./protocol-icons";
@@ -32,7 +32,7 @@ function Name({ host: { id, label, type, oldAlgorithms } }: { host: HostInfo }) 
 const columns: DataTableColumn<HostInfo>[] = [
   { key: "label", header: "Name", mobile: "title", className: "w-full", sortValue: ({ label }) => label, cell: (host) => <Name host={host} /> },
   { key: "folder", header: "Folder", mobile: "subtitle", sortValue: ({ folder }) => folder, cell: ({ folder }) => folder || "—" },
-  { key: "type", header: "Protocol", sortValue: ({ type }) => type, cell: ({ type }) => type.toUpperCase() },
+  { key: "type", header: "Protocol", sortValue: ({ type }) => type, cell: ({ type }) => PROTOCOL_NAMES[type as HostProtocol] },
 ];
 
 /** Every host in one table, to find, connect and manage them. */
@@ -51,7 +51,7 @@ export function HostGrid({ hosts, canManage }: { hosts: HostInfo[]; canManage: b
         searchText={({ label, folder }) => `${label} ${folder}`}
         searchPlaceholder="Search name or folder"
         filters={[
-          { key: "type", label: "Protocol", options: options(hosts.map(({ type }) => type), (type) => type.toUpperCase()), value: ({ type }) => type },
+          { key: "type", label: "Protocol", options: options(hosts.map(({ type }) => type), (type) => PROTOCOL_NAMES[type as HostProtocol]), value: ({ type }) => type },
           { key: "folder", label: "Folder", options: options(hosts.map(({ folder }) => folder)), value: ({ folder }) => folder },
         ]}
         pageSize={50}

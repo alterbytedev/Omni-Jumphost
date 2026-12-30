@@ -4,6 +4,7 @@ import { randomBytes } from "node:crypto";
 import { env } from "@/config/env";
 import type { Target } from "@/config/targets";
 import { readLogin } from "@/lib/server/services/host.service";
+import type { HostProtocol } from "@/lib/validation/host";
 import type { StartSession } from "@/lib/validation/session";
 
 export const TICKET_LIFETIME_MS = 30_000;
@@ -18,7 +19,8 @@ export interface FileOwner {
 export interface GatewaySession {
   owner: FileOwner;
   screen: { width: number; height: number };
-  target: Omit<Target, "label" | "folder">;
+  /** `host` of a browser is its start page. */
+  target: Omit<Target, "label" | "folder" | "type"> & { type: HostProtocol };
 }
 
 interface Ticket {

@@ -7,7 +7,7 @@ import { Pin, X } from "lucide-react";
 import { Button, ConfirmDialog, DropdownMenuContent, DropdownMenuItem } from "@/components/ui";
 import type { HostInfo } from "@/lib/types";
 import { cn } from "@/lib/utils";
-import { closeAndShowNext, endSession, keepSession, showInAddress, useSessions } from "./session-store";
+import { closeAndShowNext, endSession, hostOf, keepSession, showInAddress, tabName, useSessions } from "./session-store";
 import { SESSION_DOTS } from "./SessionTabs";
 
 /** The open sessions, at the top of the sidebar. They live on the Hosts page, so there are none elsewhere. */
@@ -28,8 +28,8 @@ export function OpenSessions({ hosts, collapsed }: { hosts: readonly HostInfo[];
       {!collapsed && <h2 className="px-2 py-1 text-xs font-semibold text-muted-foreground uppercase">Open sessions</h2>}
       <ul className="space-y-px">
         {[...sessions].map(([id, { state, isKept }]) => {
-          const host = hosts.find((one) => one.id === id);
-          const label = host?.label ?? id;
+          const host = hosts.find((one) => one.id === hostOf(id));
+          const label = tabName(hosts, id);
           const isCurrent = id === activeId;
           return (
             <ContextMenu.Root key={id}>
@@ -53,7 +53,7 @@ export function OpenSessions({ hosts, collapsed }: { hosts: readonly HostInfo[];
               )}
             </ContextMenu.Trigger>
             <DropdownMenuContent className="w-52">
-              {host?.type !== "rdp" && (
+              {(host?.type === "ssh" || host?.type === "telnet") && (
                 <DropdownMenuItem disabled={state !== "connected"} onClick={() => keepSession(id, !isKept)}>
                   {isKept ? "Disable always-on" : "Enable always-on"}
                 </DropdownMenuItem>

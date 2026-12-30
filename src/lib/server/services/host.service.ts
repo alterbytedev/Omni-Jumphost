@@ -6,7 +6,7 @@ import { prisma } from "@/lib/server/prisma";
 import { logActivity, type ActivityContext } from "@/lib/server/services/activity.service";
 import { open, seal } from "@/lib/server/vault";
 import type { HostInfo } from "@/lib/types";
-import { DEFAULT_PORTS, type HostDetails, type HostInput, type HostProtocol } from "@/lib/validation/host";
+import { DEFAULT_PORTS, isBrowser, type HostDetails, type HostInput, type HostProtocol } from "@/lib/validation/host";
 
 /** Every query names the tenant, so a guessed id never reaches someone else's host. */
 
@@ -38,15 +38,17 @@ export async function readLogin(tenantId: string, id: string) {
   });
   if (!row) return null;
   const { protocol, address, secret, ...rest } = row;
-  return { ...rest, id, type: protocol as HostProtocol, host: address, password: open(id, secret) };
+  // A browser has no login, so another VAULT_KEY does not matter to it.
+  return { ...rest, id, type: protocol as HostProtocol, host: address, password: isBrowser(protocol) ? "" : open(id, secret) };
 }
 
 function toData({ name, folder, protocol, address, port, username, oldAlgorithms, notes }: HostInput) {
+  const browser = isBrowser(protocol);
   return {
-    name, protocol, address,
-    username: username ?? "",
+    name, protocol, address: address ?? "",
+    username: browser ? "" : (username ?? ""),
     folder: folder ?? "",
-    port: port ?? DEFAULT_PORTS[protocol],
+    port: browser ? 0 : (port ?? DEFAULT_PORTS[protocol]),
     // Only SSH has them.
     oldAlgorithms: protocol === "ssh" && oldAlgorithms,
     notes: notes || null,
@@ -70,9 +72,15 @@ export async function updateHost(ctx: ActivityContext, id: string, input: HostIn
   if (!old) return "missing";
   const data = toData(input);
   const moved = (["protocol", "address", "port", "username"] as const).some((field) => data[field] !== old[field]);
-  // An empty saved password, as telnet may have, gives nothing away.
-  if (moved && !input.password && (await readLogin(tenantId, id))?.password !== "") return "password";
-  const { count } = await prisma.host.updateMany({ where: { id, tenantId }, data: { ...data, ...(input.password && { secret: seal(id, input.password) }) } });
+  // A browser has no login: the saved one goes. From a browser to a host, a login has to be typed.
+  const toBrowser = isBrowser(data.protocol);
+  if (!toBrowser && !input.password) {
+    if (isBrowser(old.protocol) && data.protocol !== "telnet") return "password";
+    // An empty saved password, as telnet may have, gives nothing away.
+    if (moved && (await readLogin(tenantId, id))?.password !== "") return "password";
+  }
+  const password = toBrowser ? "" : input.password || undefined;
+  const { count } = await prisma.host.updateMany({ where: { id, tenantId }, data: { ...data, ...(password !== undefined && { secret: seal(id, password) }) } });
   if (count === 0) return "missing";
   await logActivity(ctx, "host.updated", `changed the host “${data.name}”`);
   return "saved";

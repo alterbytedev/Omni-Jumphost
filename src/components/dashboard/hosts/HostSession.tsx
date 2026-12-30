@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { Button, Callout, ConfirmDialog, Status } from "@/components/ui";
 import { apiFetch } from "@/lib/api";
 import type { HostInfo } from "@/lib/types";
+import { PROTOCOL_NAMES, isBrowser, type HostProtocol } from "@/lib/validation/host";
 import type { StartSession } from "@/lib/validation/session";
 import { cn } from "@/lib/utils";
 import { FileManager } from "./FileManager";
@@ -13,7 +14,7 @@ import { addFiles, dropped, sendToHost } from "./files-api";
 import { HostSettings } from "./HostSettings";
 import { openDesktop } from "./open-desktop";
 import { openSession, type OpenSession } from "./open-session";
-import { connectSession, keepSession, openWindow, setSessionControls, setSessionKept, setSessionState, useSessions } from "./session-store";
+import { connectSession, keepSession, openWindow, setSessionControls, setSessionKept, setSessionState, tabName, useSessions } from "./session-store";
 
 type State =
   | { name: "connecting" }
@@ -40,17 +41,19 @@ function Fact({ label, children, className }: { label: string; children: ReactNo
  * One session with one host, in its tab or window. It connects by itself, and ends when that is closed.
  * With `onMoved` it can move to a window of its own.
  */
-export function HostSession({ host, isActive, onMoved }: { host: HostInfo; isActive: boolean; onMoved?: () => void }) {
+export function HostSession({ tab, host, isActive, onMoved }: { tab: string; host: HostInfo; isActive: boolean; onMoved?: () => void }) {
   const screen = useRef<HTMLDivElement>(null);
   const session = useRef<OpenSession>(null);
-  const isDesktop = host.type === "rdp";
-  // Telnet has no way to copy files.
-  const hasFiles = host.type !== "telnet";
+  const browser = isBrowser(host.type);
+  /** Shown as a picture, not as a terminal. */
+  const isDesktop = host.type === "rdp" || browser;
+  // Telnet has no way to copy files, and a browser none yet.
+  const hasFiles = host.type !== "telnet" && !browser;
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isAsking, setIsAsking] = useState(false);
   const [state, setState] = useState<State>({ name: "connecting" });
   const [isShowingFiles, setIsShowingFiles] = useState(false);
-  const isKept = Boolean(useSessions().get(host.id)?.isKept);
+  const isKept = Boolean(useSessions().get(tab)?.isKept);
   const [hostPath, setHostPath] = useState("");
   const sessionId = state.name === "connected" ? state.id : undefined;
   useEffect(() => {
@@ -76,14 +79,14 @@ export function HostSession({ host, isActive, onMoved }: { host: HostInfo; isAct
           onClosed: (reason) => show({ name: "closed", reason }),
           onKept: (on, reason) => {
             if (hasLeft) return;
-            setSessionKept(host.id, on);
+            setSessionKept(tab, on);
             if (reason) toast.error(reason);
           },
         });
         if (hasLeft) opened.dispose();
         else {
           session.current = opened;
-          setSessionControls(host.id, opened);
+          setSessionControls(tab, opened);
         }
       } catch (error) {
         show({ name: "closed", reason: error instanceof Error ? error.message : "The session could not start" });
@@ -93,12 +96,12 @@ export function HostSession({ host, isActive, onMoved }: { host: HostInfo; isAct
 
     return () => {
       hasLeft = true;
-      setSessionControls(host.id, undefined);
+      setSessionControls(tab, undefined);
       opened?.dispose();
     };
-  }, [host.id, isDesktop]);
+  }, [tab, host.id, isDesktop]);
 
-  useEffect(() => setSessionState(host.id, state.name), [host.id, state.name]);
+  useEffect(() => setSessionState(tab, state.name), [tab, state.name]);
   // The keys go to the session that people look at.
   useEffect(() => { if (isActive && state.name === "connected") session.current?.focus(); }, [isActive, state.name]);
 
@@ -120,7 +123,7 @@ export function HostSession({ host, isActive, onMoved }: { host: HostInfo; isAct
    */
   async function dropOnScreen(event: DragEvent) {
     event.preventDefault();
-    if (!hasFiles) return void toast.error("Telnet cannot copy files.");
+    if (!hasFiles) return void toast.error(browser ? "A browser cannot copy files yet." : "Telnet cannot copy files.");
     if (state.name !== "connected") return void toast.error("Connect first, then drop the file.");
     const names = await addFiles("temporary", "", await dropped(event.dataTransfer));
     if (!names.length) return;
@@ -133,11 +136,13 @@ export function HostSession({ host, isActive, onMoved }: { host: HostInfo; isAct
   return (
     <>
       <div className="flex shrink-0 flex-wrap items-center gap-x-3 border-b border-border py-px pr-1 pl-2">
-        <h2 className="truncate text-sm font-semibold">{host.label}</h2>
+        <h2 className="truncate text-sm font-semibold">{tabName([host], tab)}</h2>
         <div role="status">
           <dl className="flex flex-wrap items-center gap-x-3 text-xs text-muted-foreground">
             <Fact label="Status"><Status tone={tone}>{text}</Status></Fact>
-            <Fact label="Protocol">{host.type.toUpperCase()}</Fact>
+            <Fact label="Protocol">{PROTOCOL_NAMES[host.type as HostProtocol]}</Fact>
+            {host.type === "browser-private" && <Fact label="Privacy">All is removed when you close it</Fact>}
+            {host.type === "browser-public" && <Fact label="Shared"><span className="font-semibold text-warning">Everyone who may connect sees this screen and uses its logins</span></Fact>}
             {host.type === "telnet" && <Fact label="Less safe"><span className="font-semibold text-warning">Not encrypted</span></Fact>}
             {host.folder && <Fact label="Folder" className="max-lg:hidden">{host.folder}</Fact>}
             {state.name === "connected" && <Fact label="Time to connect" className="max-sm:hidden">{state.milliseconds} ms</Fact>}
@@ -153,7 +158,7 @@ export function HostSession({ host, isActive, onMoved }: { host: HostInfo; isAct
             </Button>
           )}
           {!isDesktop && state.name === "connected" && (
-            <Button variant={isKept ? "secondary" : "ghost"} size="sm" aria-pressed={isKept} title="Keeps running when you close the browser" onClick={() => keepSession(host.id, !isKept)}>
+            <Button variant={isKept ? "secondary" : "ghost"} size="sm" aria-pressed={isKept} title="Keeps running when you close the browser" onClick={() => keepSession(tab, !isKept)}>
               {isKept ? <PinOff /> : <Pin />}<span className="max-sm:sr-only">{isKept ? "Disable always-on" : "Always-on"}</span>
             </Button>
           )}
@@ -162,7 +167,7 @@ export function HostSession({ host, isActive, onMoved }: { host: HostInfo; isAct
             <Button variant="ghost" size="sm" onClick={() => (state.name === "connected" ? setIsAsking(true) : move())}><SquareArrowOutUpRight /><span className="max-sm:sr-only">New window</span></Button>
           )}
           {state.name === "closed" ? (
-            <Button size="sm" onClick={() => connectSession(host.id)}><Plug />Connect again</Button>
+            <Button size="sm" onClick={() => connectSession(tab)}><Plug />Connect again</Button>
           ) : (
             <Button variant="destructive" size="sm" disabled={state.name === "connecting"} onClick={() => session.current?.close()}><Unplug /><span className="max-sm:sr-only">Disconnect</span></Button>
           )}
@@ -171,7 +176,7 @@ export function HostSession({ host, isActive, onMoved }: { host: HostInfo; isAct
             open={isAsking}
             onOpenChange={setIsAsking}
             title="Move to a new window?"
-            description={`It signs in again. ${isDesktop ? "A Windows server usually keeps your desktop." : "What runs in this terminal stops."}`}
+            description={host.type === "browser-public" ? "The window shows the same browser." : host.type === "browser-private" ? "A new browser opens, and this one is removed with all in it." : `It signs in again. ${isDesktop ? "A Windows server usually keeps your desktop." : "What runs in this terminal stops."}`}
             confirmLabel="Move"
             onConfirm={move}
           />

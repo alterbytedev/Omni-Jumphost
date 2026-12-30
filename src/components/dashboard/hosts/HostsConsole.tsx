@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 import { HostSession } from "./HostSession";
 import { SessionTabs } from "./SessionTabs";
 import { listKept } from "./files-api";
-import { closeAllSessions, closeAndShowNext, endSession, showInAddress, showSession, useSessions } from "./session-store";
+import { closeAllSessions, closeAndShowNext, endSession, hostOf, showInAddress, showSession, useSessions } from "./session-store";
 
 /**
  * The Hosts page: the list of hosts, and a tab for each open session. A session that is not on show keeps running
@@ -16,7 +16,8 @@ import { closeAllSessions, closeAndShowNext, endSession, showInAddress, showSess
  */
 export function HostsConsole({ hosts, overview }: { hosts: readonly HostInfo[]; overview: ReactNode }) {
   const wanted = useSearchParams().get("host");
-  const activeId = hosts.find(({ id }) => id === wanted)?.id;
+  // A tab of a host that is there. Only a private browser has more than one.
+  const activeId = wanted && hosts.some(({ id, type }) => id === wanted || (type === "browser-private" && id === hostOf(wanted))) ? wanted : undefined;
   const sessions = useSessions();
   const hasLive = [...sessions.values()].some(({ state, isKept }) => state === "connected" && !isKept);
 
@@ -52,11 +53,11 @@ export function HostsConsole({ hosts, overview }: { hosts: readonly HostInfo[]; 
       <div className="relative min-h-80 flex-1">
         {!activeId && <div className="absolute inset-0 overflow-y-auto p-3 md:p-4">{overview}</div>}
         {[...sessions].map(([id, { attempt }]) => {
-          const host = hosts.find((one) => one.id === id);
+          const host = hosts.find((one) => one.id === hostOf(id));
           const isActive = id === activeId;
           return host ? (
             <div key={id} data-pane={isActive ? "active" : "hidden"} className={cn("absolute inset-0 flex flex-col", !isActive && "invisible")}>
-              <HostSession key={attempt} host={host} isActive={isActive} onMoved={() => move(id)} />
+              <HostSession key={attempt} tab={id} host={host} isActive={isActive} onMoved={() => move(id)} />
             </div>
           ) : null;
         })}

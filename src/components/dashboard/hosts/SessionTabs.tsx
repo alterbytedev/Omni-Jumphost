@@ -5,7 +5,7 @@ import { LayoutList, X } from "lucide-react";
 import { Button, ConfirmDialog } from "@/components/ui";
 import type { HostInfo } from "@/lib/types";
 import { cn } from "@/lib/utils";
-import type { SessionState, SessionTab } from "./session-store";
+import { tabName, type SessionState, type SessionTab } from "./session-store";
 
 export const SESSION_DOTS: Record<SessionState, { className: string; text: string }> = {
   connecting: { className: "animate-pulse bg-muted-foreground", text: "connecting" },
@@ -41,7 +41,7 @@ export function SessionTabs({ hosts, sessions, activeId, onShow, onClose }: Sess
           </Button>
         </li>
         {[...sessions].map(([id, { state }]) => {
-          const label = hosts.find((host) => host.id === id)?.label ?? id;
+          const label = tabName(hosts, id);
           const isCurrent = id === activeId;
           return (
             <li key={id} ref={isCurrent ? reveal : undefined} className={cn(tabClass, "pr-1", isCurrent && currentClass)}>

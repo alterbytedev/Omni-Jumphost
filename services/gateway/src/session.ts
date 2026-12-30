@@ -7,7 +7,7 @@ export type Grant = Session | { owner: Owner };
 export type Session = {
   owner: Owner;
   screen: { width: number; height: number };
-  target: { id: string; type: "ssh" | "telnet" | "rdp"; host: string; port: number; username: string; password: string; oldAlgorithms: boolean };
+  target: { id: string; type: "ssh" | "telnet" | "rdp" | "browser-public" | "browser-private"; host: string; port: number; username: string; password: string; oldAlgorithms: boolean };
 };
 
 /** Signed as in src/lib/server/signature.ts of the app. */

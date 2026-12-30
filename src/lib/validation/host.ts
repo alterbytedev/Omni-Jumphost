@@ -1,8 +1,14 @@
 import { z } from "zod";
 
-export const HOST_PROTOCOLS = ["ssh", "telnet", "rdp"] as const;
+export const HOST_PROTOCOLS = ["ssh", "telnet", "rdp", "browser-public", "browser-private"] as const;
 export type HostProtocol = (typeof HOST_PROTOCOLS)[number];
-export const DEFAULT_PORTS: Record<HostProtocol, number> = { ssh: 22, telnet: 23, rdp: 3389 };
+/** A browser on the jump host has no port: 0. */
+export const DEFAULT_PORTS: Record<HostProtocol, number> = { ssh: 22, telnet: 23, rdp: 3389, "browser-public": 0, "browser-private": 0 };
+export const PROTOCOL_NAMES: Record<HostProtocol, string> = {
+  ssh: "SSH", telnet: "TELNET", rdp: "RDP", "browser-public": "Public browser", "browser-private": "Private browser",
+};
+/** A Chromium on the jump host. Its `address` is the page it starts with, and may be empty. */
+export const isBrowser = (protocol: string): boolean => protocol === "browser-public" || protocol === "browser-private";
 
 /** The form checks with it in the browser, the action again on the server. */
 export const hostSchema = z.object({
@@ -14,8 +20,8 @@ export const hostSchema = z.object({
     .transform((text) => text.split("/").map((part) => part.trim()).filter(Boolean).join("/"))
     .optional(),
   protocol: z.enum(HOST_PROTOCOLS, "Choose one"),
-  address: z.string().trim().min(1, "Enter an IP address or a name").max(253, "Use at most 253 characters")
-    .regex(/^[A-Za-z0-9._:-]+$/, "Only the IP address or name, without spaces, slashes or a port before it"),
+  /** Where the host is, or the start page of a browser. */
+  address: z.string().trim().max(253, "Use at most 253 characters").optional(),
   port: z.number("Enter a number").int("Use a whole number").min(1, "Use 1 to 65535").max(65535, "Use 1 to 65535").optional(),
   /** Telnet devices may ask for a password only, or for nothing. */
   username: z.string().trim().max(120, "Use at most 120 characters").optional(),
@@ -23,7 +29,16 @@ export const hostSchema = z.object({
   password: z.string().max(256, "Use at most 256 characters").optional(),
   oldAlgorithms: z.boolean(),
   notes: z.string().trim().max(2000, "Use at most 2000 characters").optional(),
-}).refine(({ protocol, username }) => protocol === "telnet" || Boolean(username), { path: ["username"], message: "Enter the username" });
+}).superRefine(({ protocol, address = "", username }, context) => {
+  const refuse = (path: string, message: string) => context.addIssue({ code: "custom", path: [path], message });
+  if (isBrowser(protocol)) {
+    if (address && !/^https?:\/\/\S+$/.test(address)) refuse("address", "Start with http:// or https://");
+    return;
+  }
+  if (!address) refuse("address", "Enter an IP address or a name");
+  else if (!/^[A-Za-z0-9._:-]+$/.test(address)) refuse("address", "Only the IP address or name, without spaces, slashes or a port before it");
+  if (protocol !== "telnet" && !username) refuse("username", "Enter the username");
+});
 export type HostInput = z.infer<typeof hostSchema>;
 
 /** A host as its form shows it. Without the password: a browser never gets that again. */
