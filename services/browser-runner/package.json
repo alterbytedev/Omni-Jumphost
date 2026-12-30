@@ -1,0 +1,12 @@
+{
+  "name": "jumphost-browser-runner",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": "26.x"
+  },
+  "scripts": {
+    "check": "tsc",
+    "test": "node --test 'test/*.test.ts'"
+  }
+}

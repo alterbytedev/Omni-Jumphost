@@ -67,7 +67,13 @@ message of the handshake.
 
 ### 3. Does Chromium keep its sandbox in a container without root or extra capabilities?
 
-Open. Step 5.
+- **Answer:** yes, without root, capabilities or `--no-sandbox`, but not with Docker's own seccomp profile. The
+  browser container gets that profile plus four calls that the sandbox needs: `clone`, `unshare`, `setns` and `chroot`
+  (`services/browser-runner/seccomp.json`).
+- **Evidence:** `sh services/browser-runner/test/browser-net.sh`: no `--no-sandbox`, and a renderer in a user namespace
+  of its own.
+- **Tested on:** container, Debian 13 with Chromium of Debian
+- **What it means for the PRD:** SEC-6 should name the seccomp profile.
 
 ### 4. Is a web GUI over VNC smooth enough for daily work?
 
