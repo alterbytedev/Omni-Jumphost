@@ -3,7 +3,7 @@
 The work of [SPEC.md](./SPEC.md), in pieces that one session can finish. Do one with the skill `next-task`.
 How to split: [features.md](../../ai/features.md#2-tasks). Ask before any test or check; commit a finished task, never push.
 
-## [ ] 1. A Chromium that goes anywhere but into the jump host (strong model)
+## [x] 1. A Chromium that goes anywhere but into the jump host (strong model)
 
 - **Proves:** AC-6, SEC-6
 - **Do:** An image with Chromium and TigerVNC (`Xvnc` on 5900, password from `VNC_PASSWORD`, size from `SCREEN`, start page
@@ -20,7 +20,7 @@ How to split: [features.md](../../ai/features.md#2-tasks). Ask before any test o
 - **Not in this task:** the runner, the app
 - **Check:** `sh services/browser-runner/test/browser-net.sh` (two different addresses answer, the jump host does not)
 
-## [ ] 2. The runner starts, lists and removes browsers (strong model)
+## [x] 2. The runner starts, lists and removes browsers (strong model)
 
 - **Proves:** AC-2, AC-8, FR-7
 - **Do:** A Node service on port 3000 that talks to `/var/run/docker.sock` over HTTP, without packages. Requests are signed
@@ -114,3 +114,7 @@ How to split: [features.md](../../ai/features.md#2-tasks). Ask before any test o
 ## Notes for the next task
 
 - guacd is built with RDP only today, see task 4.
+- The runner is `src/api.ts`, `src/browsers.ts`, `src/docker.ts`. It signs `<x-time>.<METHOD> <path>\n<body>` with the key
+  of `RUNNER_SECRET` (`whsec_…`), in the headers `x-time` and `x-signature`. It needs `VNC_NETWORK`, `BROWSE_NETWORK`,
+  `BROWSER_IMAGE`, `GATE_IMAGE`. The gate is the image of the runner with `node gate.mjs`.
+- Unit tests of the runner and the gate are not written: Rama asked for the important checks only.
