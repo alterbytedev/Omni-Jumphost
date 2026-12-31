@@ -11,6 +11,19 @@ computer. People sign in, and see only the hosts that were granted to them.
 On a new **Debian 13** server with `sudo`, about 10 minutes with the first build:
 
 ```bash
+sudo apt-get update && sudo apt-get install -y git openssl
+git clone -b m0 https://github.com/alterbytedev/prisma-jumphost.git
+cd prisma-jumphost
+sudo ./scripts/install-jumphost.sh
+```
+
+It asks how people reach the jump host, by the IP address of the server or on a domain behind a load balancer, and on
+which TCP port (default 10002). It makes the secrets, installs Docker when it is missing and starts everything. Run it
+again after `git pull` for a new version, or to change the address. A path such as `example.com/jump` is not supported.
+
+By hand instead:
+
+```bash
 sudo apt-get update && sudo apt-get install -y git docker.io docker-compose docker-buildx openssl
 git clone -b m0 https://github.com/alterbytedev/prisma-jumphost.git
 cd prisma-jumphost/services/gateway

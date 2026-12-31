@@ -6,6 +6,7 @@ services:
     image: caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
     environment:
       SITE_ADDRESS: ${SITE_ADDRESS:-https://localhost:${PORT:-10002}}
+      DEFAULT_SNI: ${DEFAULT_SNI:-localhost}
     # The only published port of the whole project.
     ports: ["${BIND_ADDRESS:-127.0.0.1}:${PORT:-10002}:${PORT:-10002}"]
     volumes:
@@ -114,8 +115,8 @@ services:
   rdp-test:
     build: ./rdp-test
     environment:
-      RDP_USERNAME: ${TARGET_TEST_USERNAME}
-      RDP_PASSWORD: ${TARGET_TEST_PASSWORD}
+      RDP_USERNAME: ${TARGET_TEST_USERNAME:-}
+      RDP_PASSWORD: ${TARGET_TEST_PASSWORD:-}
     networks: [test-hosts]
     cap_drop: [ALL]
     cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETUID, SETGID]
@@ -126,7 +127,7 @@ services:
   xrdp-test:
     build: ./xrdp-test
     environment:
-      RDP_PASSWORD: ${TARGET_TEST_PASSWORD}
+      RDP_PASSWORD: ${TARGET_TEST_PASSWORD:-}
     networks: [test-hosts]
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
@@ -137,8 +138,8 @@ services:
       context: ./ssh-test
       args: { OPENSSH_VERSION: "1:10.0p1-7+deb13u4" }
     environment:
-      SSH_USERNAME: ${TARGET_TEST_USERNAME}
-      SSH_PASSWORD: ${TARGET_TEST_PASSWORD}
+      SSH_USERNAME: ${TARGET_TEST_USERNAME:-}
+      SSH_PASSWORD: ${TARGET_TEST_PASSWORD:-}
     networks: [test-hosts]
     cap_drop: [ALL]
     cap_add: &sshd [CHOWN, DAC_OVERRIDE, FOWNER, SETUID, SETGID, SYS_CHROOT, AUDIT_WRITE]
@@ -151,8 +152,8 @@ services:
       context: ./ssh-old
       args: { OPENSSH_VERSION: "1:9.2p1-2+deb12u10" }
     environment:
-      SSH_USERNAME: ${TARGET_TEST_USERNAME}
-      SSH_PASSWORD: ${TARGET_TEST_PASSWORD}
+      SSH_USERNAME: ${TARGET_TEST_USERNAME:-}
+      SSH_PASSWORD: ${TARGET_TEST_PASSWORD:-}
     networks: [test-hosts]
     cap_drop: [ALL]
     cap_add: *sshd

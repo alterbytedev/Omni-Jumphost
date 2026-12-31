@@ -2,6 +2,8 @@
 	admin off
 	skip_install_trust
 	auto_https disable_redirects
+	# Who opens an IP address sends no name, and Caddy in Docker does not see that address: it is told which one.
+	default_sni {$DEFAULT_SNI:localhost}
 	# Only a proxy on this computer can reach the port, so its X-Forwarded headers are true.
 	servers {
 		trusted_proxies static private_ranges

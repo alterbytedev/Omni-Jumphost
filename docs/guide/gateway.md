@@ -5,6 +5,19 @@ settings of one host and signs in to that host. SSH it does itself, and passes t
 asks **guacd**, a service of Apache Guacamole that we build ourselves in `services/gateway/guacd`, and passes the picture.
 M0 is throwaway code that answers questions. The answers are in [the results of M0](./m0-results.md).
 
+## Install with the script
+
+`sudo ./scripts/install-jumphost.sh` asks how people reach the jump host, writes `services/gateway/.env` and starts
+it. Run it again for a new version or another address: the secrets stay.
+
+| Choice | Address | What it sets |
+| --- | --- | --- |
+| 1. By IP address | `https://10.0.0.5:10002` | Listens on all addresses, with a certificate of its own |
+| 2. Behind a load balancer | `https://jump.example.com` | Plain HTTP on the port; the load balancer has the certificate |
+
+The default port is TCP 10002; any free port can be typed. A jump host has **one** address: sign-in and sessions work
+there only. A path such as `example.com/jump` is not supported.
+
 ## Start
 
 ```bash
