@@ -36,7 +36,7 @@ export default async function RecordingPage({ params }: { params: Promise<{ id: 
     <Page
       title={`${actor} on ${hostName}`}
       backHref="/dashboard/tenant/activity"
-      description={`From ${formatDateTime(startedAt)}${endedAt ? ` to ${formatDateTime(endedAt)}` : ", no end written down"} (UTC). Notes: ${notes ?? "none"}`}
+      description={`From ${formatDateTime(startedAt)}${endedAt ? ` to ${formatDateTime(endedAt)}` : ", no end written down"}. Notes: ${notes ?? "none"}`}
       width="full"
       actions={!screen && events.length > 0 && <a className={buttonVariants({ variant: "outline", size: "sm" })} href={`/api/activity/recordings/${id}/text`} download><Download />Download .txt</a>}
     >
