@@ -10,15 +10,14 @@ import { getActiveTenant } from "@/lib/server/tenant";
 import { buttonVariants } from "@/lib/button-variants";
 import { formatDateTime } from "@/lib/utils";
 
-export const metadata: Metadata = { title: "Activity" };
+export const metadata: Metadata = { title: "Audit log" };
 
-/** A page below `/dashboard/tenant` passes the same address, and asks for its own permission too. */
 export default async function ActivityPage({
   searchParams,
 }: {
   searchParams: Promise<{ before?: string; after?: string }>;
 }) {
-  const user = await requirePageAccess("/dashboard/tenant");
+  const user = await requirePageAccess("/dashboard/tenant/activity");
   await requireVerifiedAllPermissions("tenant:activity");
   const tenant = await getActiveTenant(user);
 
@@ -30,8 +29,7 @@ export default async function ActivityPage({
 
   return (
     <Page
-      title="Activity"
-      backHref="/dashboard/tenant"
+      title="Audit log"
       description={`Who connected where and who changed what in ${tenant.name}. Entries are kept for ${retention} days.`}
       actions={items.length > 0 && <a className={buttonVariants({ variant: "outline", size: "sm" })} href="/api/activity/export" download><Download />Export CSV</a>}
     >

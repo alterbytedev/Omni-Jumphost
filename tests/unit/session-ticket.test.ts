@@ -17,6 +17,8 @@ vi.mock("@/lib/server/services/host.service", () => ({
   findVisibleHost: async (tenantId: string, { seesAll }: { seesAll: boolean }, id: string) => (seesAll && tenantId === "mine" && id === target.id ? { id } : null),
 }));
 
+vi.mock("@/lib/server/services/recording-settings.service", () => ({ isRecorded: async (type: string) => type === "ssh" }));
+
 import { readTargets } from "@/config/targets";
 import { POST as redeem } from "@/app/api/sessions/redeem/route";
 import { issueFilesTicket, issueTicket, redeemTicket, TICKET_LIFETIME_MS, wrongAddress } from "@/lib/server/services/session-ticket.service";
@@ -38,7 +40,7 @@ describe("a session ticket", () => {
 
   it("works once", async () => {
     const ticket = (await ticketOf())!;
-    expect(redeemTicket(ticket)).toMatchObject({ owner: { tenantId: "mine", userId: "me" }, target: { password: "very-secret" } });
+    expect(redeemTicket(ticket)).toMatchObject({ owner: { tenantId: "mine", userId: "me" }, record: true, target: { password: "very-secret" } });
     expect(redeemTicket(ticket)).toBeNull();
   });
 

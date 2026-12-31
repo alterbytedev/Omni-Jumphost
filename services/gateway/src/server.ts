@@ -100,12 +100,14 @@ server.on("upgrade", async (request, socket, head) => {
   const opened = session;
   const { owner: { tenantId, userId }, target: { id: hostId, type }, notes } = opened;
   const who = { tenantId, userId, hostId, notes };
-  const recordingId = type === "ssh" || type === "telnet" ? randomUUID() : undefined;
-  const recording = recordingId
+  const recordingId = opened.record ? randomUUID() : undefined;
+  // A terminal is recorded here, a screen by guacd.
+  const screenId = isDesktop ? recordingId : undefined;
+  const recording = recordingId && !isDesktop
     ? createRecorder((part) => sendEvent(APP_URL, SECRET, { ...who, recordingId, ...part }, "record"), log)
     : undefined;
   const audit = createAudit((event, reason, seconds) => {
-    sendEvent(APP_URL, SECRET, { ...who, event, seconds, ...(event !== "resumed" && { recordingId }), ...(reason && { reason: reason.slice(0, 200) }) })
+    sendEvent(APP_URL, SECRET, { ...who, event, seconds, ...(event !== "resumed" && { recordingId, ...(screenId && { screen: true }) }), ...(reason && { reason: reason.slice(0, 200) }) })
       .catch((error: Error) => log(`not in the activity log: ${error.message}`));
   }, recording);
   log(`start: target ${opened.target.id}, user ${opened.owner.userId}`);
@@ -116,8 +118,8 @@ server.on("upgrade", async (request, socket, head) => {
       ws.send(isDesktop ? encode("error", barred, 515) : JSON.stringify({ type: "closed", reason: barred, isError: true }));
       return ws.close(isDesktop ? 1011 : 1000, isDesktop ? "515" : "");
     }
-    if (isBrowser) void startBrowser(ws, opened, { guacd, runner, audit }, log);
-    else if (opened.target.type === "rdp") void startRdp(ws, opened, { address, guacd, store, audit }, log);
+    if (isBrowser) void startBrowser(ws, opened, { guacd, runner, audit, screenId }, log);
+    else if (opened.target.type === "rdp") void startRdp(ws, opened, { address, guacd, store, audit, screenId }, log);
     else openTerminal(ws, opened, log, audit, (screen) => {
       if (opened.target.type === "telnet") startTelnet(screen, opened.target, address, log);
       else startSsh(screen, opened.target, address, log, opened.owner);

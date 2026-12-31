@@ -7,7 +7,7 @@ const { db } = vi.hoisted(() => ({
     peopleGroup: { findFirst: vi.fn(), findMany: vi.fn() },
     tenantMember: { findFirst: vi.fn(), findMany: vi.fn() },
     activityLog: { create: vi.fn(), deleteMany: vi.fn() },
-    sessionRecording: { deleteMany: vi.fn() },
+    sessionRecording: { findMany: vi.fn(async () => []), deleteMany: vi.fn() },
     tenant: { findUnique: vi.fn() },
     $transaction: vi.fn(),
   },

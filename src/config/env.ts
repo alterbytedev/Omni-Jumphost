@@ -63,6 +63,8 @@ const envSchema = z.object({
   // automation:end
   /** Shared with services/gateway: signs the request that trades a ticket for the settings of a session. */
   GATEWAY_SECRET: z.preprocess((v) => (v === "" ? undefined : v), z.string().regex(/^whsec_[A-Za-z0-9+/]{32,}={0,2}$/, "Make one: echo \"whsec_$(openssl rand -base64 32)\"").optional()),
+  /** Where guacd writes the screen recordings, shared with it. Without it they cannot be watched. */
+  RECORDINGS_DIR: emptyToUndefined,
   /** More addresses of this site at which sessions may start, besides APP_URL. Separated by commas. */
   MORE_URLS: emptyToUndefined,
   /** The service that runs the browsers, services/browser-runner, and the secret that signs requests to it. */
@@ -148,6 +150,7 @@ function loadEnv() {
     AUTOMATION_SECRET: process.env.AUTOMATION_SECRET,
     // automation:end
     GATEWAY_SECRET: process.env.GATEWAY_SECRET,
+    RECORDINGS_DIR: process.env.RECORDINGS_DIR,
     MORE_URLS: process.env.MORE_URLS,
     RUNNER_URL: process.env.RUNNER_URL,
     RUNNER_SECRET: process.env.RUNNER_SECRET,

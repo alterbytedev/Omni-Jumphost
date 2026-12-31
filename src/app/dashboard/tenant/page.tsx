@@ -40,11 +40,6 @@ export default async function TenantPage() {
       description={`Your role here: ${words.roles[tenant.rank]}`}
       actions={
         <>
-          {permissions.includes("tenant:activity") && (
-            <ButtonLink variant="outline" href="/dashboard/tenant/activity">
-              Activity
-            </ButtonLink>
-          )}
           {permissions.includes("hosts:grant") && (
             <ButtonLink variant="outline" href="/dashboard/tenant/groups">
               Groups

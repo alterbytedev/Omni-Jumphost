@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import type { Socket } from "node:net";
 import type { WebSocket } from "ws";
 import type { Audit } from "./audit.ts";
-import { relay, UPSTREAM_ERROR } from "./guac.ts";
+import { recordingValues, relay, UPSTREAM_ERROR } from "./guac.ts";
 import { keepAlive } from "./heartbeat.ts";
 import { encode } from "./protocol.ts";
 import { RunnerError, type Runner, type Screen } from "./runner.ts";
@@ -12,7 +12,7 @@ import type { Session } from "./session.ts";
 /** While a browser starts, the page hears from us, or it gives up. */
 const WAITING_MS = 3000;
 
-export async function startBrowser(ws: WebSocket, session: Session, { guacd, runner, audit }: { guacd: { host: string; port: number }; runner: Runner | undefined; audit?: Audit }, log: (text: string) => void): Promise<void> {
+export async function startBrowser(ws: WebSocket, session: Session, { guacd, runner, audit, screenId }: { guacd: { host: string; port: number }; runner: Runner | undefined; audit?: Audit; screenId?: string }, log: (text: string) => void): Promise<void> {
   const { owner: { tenantId, userId }, screen, target } = session;
   const mode = target.type === "browser-public" ? "public" : "private";
   let browser: Screen | undefined;
@@ -67,6 +67,7 @@ export async function startBrowser(ws: WebSocket, session: Session, { guacd, run
       "color-depth": "24", "clipboard-encoding": "UTF-8",
       // Its screen has the size of who started it. Another page shows it smaller.
       "disable-display-resize": "true",
+      ...recordingValues(screenId),
     },
     reasons: {}, id: randomUUID(),
     opened: (toGuacd) => { socket = toGuacd; },

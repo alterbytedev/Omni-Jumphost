@@ -10,6 +10,7 @@ import { requirePageAccess } from "@/lib/server/auth";
 import { markRunning } from "@/lib/server/browser-runner";
 import { getPermissions } from "@/lib/server/permissions";
 import { seesAllHosts } from "@/lib/server/services/grant.service";
+import { markRecorded } from "@/lib/server/services/recording-settings.service";
 import { listFolders } from "@/lib/server/services/host-folder.service";
 import { listHosts } from "@/lib/server/services/host.service";
 import { listSshKeys } from "@/lib/server/services/ssh-key.service";
@@ -22,7 +23,8 @@ export default async function HostsPage() {
   const [tenant, permissions] = await Promise.all([getActiveTenant(user), getPermissions(user)]);
   const canManage = permissions.includes("hosts:manage");
   const canGrant = permissions.includes("hosts:grant");
-  const hosts = await markRunning(await listHosts(tenant.id, { userId: user.id, seesAll: seesAllHosts(permissions) }), { tenantId: tenant.id, userId: user.id, canManage });
+  const visible = await listHosts(tenant.id, { userId: user.id, seesAll: seesAllHosts(permissions) });
+  const hosts = await markRecorded(await markRunning(visible, { tenantId: tenant.id, userId: user.id, canManage }));
 
   // Empty folders are for who fills them.
   const [folders, sshKeys] = canManage ? await Promise.all([listFolders(tenant.id), listSshKeys(tenant.id)]) : [[], []];

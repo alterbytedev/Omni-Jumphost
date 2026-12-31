@@ -4,6 +4,7 @@ import {
   ShieldCheck,
   Building,
   Building2,
+  History,
   KeyRound,
   LayoutDashboard,
   Server,
@@ -57,6 +58,14 @@ const sections = [
           "hosts:grant": { label: "Make groups and give people access to hosts", from: "admin" },
         },
       },
+      {
+        href: "/dashboard/tenant/activity",
+        label: "Audit log",
+        icon: History,
+        permission: "tenant:activity",
+        from: "admin",
+        note: "Who connected where, the recorded sessions, and who changed what.",
+      },
     ],
   },
   {
@@ -83,7 +92,6 @@ const sections = [
         from: "viewer",
         actions: {
           "tenant:manage": { label: "Manage people with a lower role, change the name", from: "admin" },
-          "tenant:activity": { label: "See who changed what", from: "admin" },
         },
       },
       {

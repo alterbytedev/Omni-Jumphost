@@ -25,6 +25,8 @@ const sessionOf = {
 export const sessionEventSchema = z.object({
   ...sessionOf,
   recordingId: z.uuid().optional(),
+  /** The recording is of a screen, not of a terminal. */
+  screen: z.boolean().optional(),
   event: z.enum(["connected", "resumed", "failed", "ended"]),
   reason: z.string().max(200).optional(),
   seconds: z.number().int().min(0).optional(),

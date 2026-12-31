@@ -3,6 +3,7 @@ import "server-only";
 import { Prisma } from "@/generated/prisma";
 import { prisma } from "@/lib/server/prisma";
 import { reportError } from "@/lib/server/report-error";
+import { removeScreenRecordings } from "@/lib/server/services/screen-recordings";
 import { daysFromNow } from "@/lib/utils";
 import type { ActiveTenant } from "@/lib/types";
 
@@ -25,6 +26,9 @@ export async function readLogRetention(tenantId: string): Promise<number> {
 async function deleteOldLogs(tenantId: string): Promise<void> {
   const cutoff = daysFromNow(-(await readLogRetention(tenantId)));
   await prisma.activityLog.deleteMany({ where: { tenantId, createdAt: { lt: cutoff } } });
+  // All: the file of every screen recording whose time is over has to go with its row.
+  const screens = await prisma.sessionRecording.findMany({ where: { tenantId, startedAt: { lt: cutoff }, screen: true }, select: { id: true } });
+  await removeScreenRecordings(screens.map(({ id }) => id));
   await prisma.sessionRecording.deleteMany({ where: { tenantId, startedAt: { lt: cutoff } } });
 }
 

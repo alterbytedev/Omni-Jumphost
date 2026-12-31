@@ -4,6 +4,7 @@ import { randomBytes } from "node:crypto";
 import { env } from "@/config/env";
 import type { Target } from "@/config/targets";
 import { findVisibleHost, readLogin } from "@/lib/server/services/host.service";
+import { isRecorded } from "@/lib/server/services/recording-settings.service";
 import type { HostProtocol } from "@/lib/validation/host";
 import type { StartSession } from "@/lib/validation/session";
 
@@ -21,6 +22,8 @@ export interface GatewaySession {
   screen: { width: number; height: number };
   /** What the person typed before they connected. The gateway sends it back with what happens. */
   notes: string;
+  /** Decided here, from the site settings. */
+  record: boolean;
   /** `host` of a browser is its start page. */
   target: Omit<Target, "label" | "folder" | "type"> & { type: HostProtocol; privateKey: string; passphrase: string };
 }
@@ -65,8 +68,9 @@ export async function issueTicket({ tenantId, userId }: FileOwner, { target: id,
   if (!found) return { error: "This host does not exist" };
   const { type, host, port, username, password, privateKey, passphrase, oldAlgorithms } = found;
   if (password === null || privateKey === null) return { error: "The saved login cannot be read, because VAULT_KEY changed. Edit the host and type it again." };
+  const record = await isRecorded(type);
   return {
-    ticket: issue({ owner: { tenantId, userId }, screen: { width, height }, notes, target: { id, type, host, port, username, password, privateKey, passphrase, oldAlgorithms } }),
+    ticket: issue({ owner: { tenantId, userId }, screen: { width, height }, notes, record, target: { id, type, host, port, username, password, privateKey, passphrase, oldAlgorithms } }),
   };
 }
 

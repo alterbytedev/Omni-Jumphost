@@ -29,7 +29,10 @@ services:
       GATEWAY_SECRET: ${GATEWAY_SECRET}
       RUNNER_URL: http://runner:3000
       RUNNER_SECRET: ${RUNNER_SECRET:?make one, see .env.example}
+      RECORDINGS_DIR: /recordings
     networks: [web, data, runner]
+    # The app plays and deletes the screen recordings that guacd writes.
+    volumes: ["recordings:/recordings"]
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
     init: true
@@ -73,7 +76,7 @@ services:
     build: ./guacd
     image: ${COMPOSE_PROJECT_NAME}-guacd
     networks: [rdp, targets, test-hosts, vnc]
-    volumes: ["files:/files"]
+    volumes: ["files:/files", "recordings:/recordings"]
     read_only: true
     tmpfs: ["/tmp", "/home/guacd:uid=1000,gid=1000,mode=0700"]
     cap_drop: [ALL]
@@ -181,3 +184,5 @@ volumes:
   gateway-data: {}
   # The temporary and persistent files of people, on disk. The only volume with their content.
   files: {}
+  # Screen recordings of desktops and browsers. Not encrypted.
+  recordings: {}

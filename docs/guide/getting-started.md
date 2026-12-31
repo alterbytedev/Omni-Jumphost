@@ -76,6 +76,7 @@ The app checks them when it starts and names any that are missing.
 | `VAULT_KEY` | For hosts | Encrypts their passwords: `openssl rand -base64 32`. Without it none can be saved. Lost or changed, and every password is typed again |
 | `MORE_URLS` | For a second address | More addresses at which sessions may start, besides `APP_URL`, separated by commas |
 | `GATEWAY_SECRET`, `JUMP_TARGETS` | For remote sessions | The secret that the app and the gateway share, and the hosts on the page: [Gateway](./gateway.md) |
+| `RECORDINGS_DIR` | For screen recordings | The folder where `guacd` writes them, shared with the app. `services/gateway/compose.yaml` sets it |
 | `RUNNER_URL`, `RUNNER_SECRET` | For browsers | The service that starts the browsers on the jump host, and the secret that signs requests to it: [Gateway](./gateway.md) |
 
 ### In the dashboard or in the environment

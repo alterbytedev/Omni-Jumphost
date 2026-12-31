@@ -543,7 +543,7 @@ model Payment {
 
 // payments:end
 
-/// What a terminal session showed and what was typed in it.
+/// The recording of a session: what a terminal showed and what was typed, or the screen of a desktop or browser.
 model SessionRecording {
   /// Made by the gateway.
   id        String   @id
@@ -556,6 +556,8 @@ model SessionRecording {
   endedAt   DateTime?
   /// It was too long, and its end is not here.
   truncated Boolean  @default(false)
+  /// Of a desktop or browser: a file of guacd in RECORDINGS_DIR, named after the id, and no parts.
+  screen    Boolean  @default(false)
   tenant    Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   parts     RecordingPart[]
 

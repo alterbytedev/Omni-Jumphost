@@ -3,6 +3,7 @@ import "server-only";
 import { prisma } from "@/lib/server/prisma";
 import { logActivity, type ActivityContext } from "@/lib/server/services/activity.service";
 import { findHostName } from "@/lib/server/services/host.service";
+import { removeScreenRecordings } from "@/lib/server/services/screen-recordings";
 import { hasVault, open, seal } from "@/lib/server/vault";
 import type { RecordedEvent, RecordingPartInput, SessionEvent } from "@/lib/validation/session";
 
@@ -21,10 +22,21 @@ export async function logRefusal(ctx: ActivityContext, hostId: string, reason: s
 const duration = (seconds: number): string => (seconds < 60 ? `${seconds} s` : `${Math.round(seconds / 60)} min`);
 
 /** What the gateway saw. Only the gateway may say it: the route checks its signature. */
-export async function logSessionEvent({ tenantId, userId, hostId, event, reason, seconds, notes, recordingId }: SessionEvent): Promise<void> {
+export async function logSessionEvent({ tenantId, userId, hostId, event, reason, seconds, notes, recordingId: id, screen }: SessionEvent): Promise<void> {
   const user = await prisma.user.findUnique({ where: { id: userId }, select: { id: true, email: true } });
   if (!user) return;
-  const host = await hostCalled(tenantId, hostId);
+  const hostName = await findHostName(tenantId, hostId);
+  const host = hostName === undefined ? "an unknown host" : `“${hostName}”`;
+  let recordingId = id;
+  // A screen has no parts that make its row: the start of the session does.
+  if (screen && id && event === "connected" && hostName !== undefined) {
+    await prisma.sessionRecording.upsert({ where: { id }, create: { id, tenantId, actor: user.email, hostName, notes: notes || null, screen: true }, update: {} });
+  }
+  // A session that never started has nothing to watch.
+  if (screen && id && event === "failed") {
+    await removeScreenRecordings([id]);
+    recordingId = undefined;
+  }
   const summary = {
     connected: `connected to ${host}`,
     resumed: `came back to the always-on session of ${host}`,
@@ -52,11 +64,16 @@ export async function saveRecordingPart({ tenantId, userId, hostId, notes, recor
   if (truncated) await prisma.sessionRecording.updateMany({ where: { id, tenantId }, data: { truncated } });
 }
 
+/** Whether this screen recording is one of the tenant: ask before its file is read. */
+export async function hasScreenRecording(tenantId: string, id: string): Promise<boolean> {
+  return Boolean(await prisma.sessionRecording.findFirst({ where: { id, tenantId, screen: true }, select: { id: true } }));
+}
+
 /** For who may read the activity log, of the own tenant. Null when it is not there, also after its time. */
 export async function readRecording(tenantId: string, id: string) {
   const row = await prisma.sessionRecording.findFirst({
     where: { id, tenantId },
-    select: { actor: true, hostName: true, notes: true, startedAt: true, endedAt: true, truncated: true, parts: { select: { data: true }, orderBy: { seq: "asc" } } },
+    select: { actor: true, hostName: true, notes: true, startedAt: true, endedAt: true, truncated: true, screen: true, parts: { select: { data: true }, orderBy: { seq: "asc" } } },
   });
   if (!row) return null;
   const { parts, ...rest } = row;

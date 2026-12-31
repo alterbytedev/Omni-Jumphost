@@ -73,7 +73,7 @@ Dikerjakan berurutan. Spec dulu, karena ada tabel baru.
 
 ## 5. Recording dan rilis 1.0 (M4, M5)
 
-- [~] 5.1 Rekam sesi dan replay (FR-13 sampai FR-17): SSH dan Telnet direkam (input dan output), dilihat dari Activity, lama simpan diatur admin ([session-audit](../session-audit/SPEC.md)); belum dicoba di browser. RDP, browser dan replay per waktu belum
+- [~] 5.1 Rekam sesi dan replay (FR-13 sampai FR-17): SSH dan Telnet direkam ([session-audit](../session-audit/SPEC.md)), layar RDP dan browser juga kalau dinyalakan super admin ([screen-recording](../screen-recording/SPEC.md)), semua di Audit log. Rekaman layar belum dicoba dengan server asli
 - [ ] 5.2 Installer satu script, update, backup, halaman health
 - [ ] 5.3 Dokumentasi, `SECURITY.md`, versi dipin dan image ditandatangani (SEC-11)
 

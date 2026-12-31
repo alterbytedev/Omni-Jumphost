@@ -3,11 +3,13 @@ import { ConnectionSettings } from "@/components/dashboard/platform/ConnectionSe
 // payments:start
 import { PaymentSetting } from "@/components/dashboard/platform/PaymentSetting";
 // payments:end
+import { RecordingSettings } from "@/components/dashboard/platform/RecordingSettings";
 import { SiteSettings } from "@/components/dashboard/platform/SiteSettings";
 import { TenancySetting } from "@/components/dashboard/platform/TenancySetting";
 import { Page } from "@/components/layout/Page";
 import { requirePageAccess } from "@/lib/server/auth";
 import { countPeopleWithoutTenant } from "@/lib/server/services/tenancy.service";
+import { readRecordingSettings } from "@/lib/server/services/recording-settings.service";
 import { getSettingsStatus } from "@/lib/server/settings";
 import { getSiteConfig } from "@/lib/server/site-config";
 // payments:start
@@ -19,7 +21,7 @@ export const metadata: Metadata = { title: "Site settings" };
 
 export default async function SiteSettingsPage() {
   await requirePageAccess("/dashboard/platform/site");
-  const [siteConfig, waiting, settings] = await Promise.all([getSiteConfig(), countPeopleWithoutTenant(), getSettingsStatus()]);
+  const [siteConfig, waiting, settings, recording] = await Promise.all([getSiteConfig(), countPeopleWithoutTenant(), getSettingsStatus(), readRecordingSettings()]);
 
   return (
     <Page
@@ -28,6 +30,7 @@ export default async function SiteSettingsPage() {
     >
       <TenancySetting multiTenant={siteConfig.multiTenant} signupEnabled={siteConfig.signupEnabled} waiting={waiting} />
       <SiteSettings siteConfig={siteConfig} />
+      <RecordingSettings settings={recording} />
       <ConnectionSettings settings={settings} />
       {/* payments:start */}
       <PaymentSetting

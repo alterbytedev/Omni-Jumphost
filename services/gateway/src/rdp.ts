@@ -8,7 +8,7 @@ import { hostSessions } from "./host-files.ts";
 import { keepAlive } from "./heartbeat.ts";
 import type { Audit } from "./audit.ts";
 import { refuseHostKey, saveHostKey } from "./host-keys.ts";
-import { relay, UPSTREAM_ERROR } from "./guac.ts";
+import { relay, UPSTREAM_ERROR, recordingValues } from "./guac.ts";
 import { encode } from "./protocol.ts";
 import { askRdpServer, RdpError, type RdpServer } from "./rdp-certificate.ts";
 import type { Session } from "./session.ts";
@@ -28,7 +28,7 @@ const REASONS: Record<string, string> = {
   771: "This account may not sign in to the host.",
 };
 
-export type RdpOptions = { guacd: { host: string; port: number }; store: FileStore; audit?: Audit };
+export type RdpOptions = { guacd: { host: string; port: number }; store: FileStore; audit?: Audit; screenId?: string };
 
 /** The open desktops of each person, by the folder that is their drive. */
 const desktops = new Map<string, number>();
@@ -75,7 +75,7 @@ function parameters({ target }: Session, address: string, { security, certificat
 }
 
 /** One RDP session. Messages are instructions of the Guacamole protocol, both ways. */
-export async function startRdp(ws: WebSocket, session: Session, { address, guacd, store, audit }: RdpOptions & { address: string }, log: (text: string) => void): Promise<void> {
+export async function startRdp(ws: WebSocket, session: Session, { address, guacd, store, audit, screenId }: RdpOptions & { address: string }, log: (text: string) => void): Promise<void> {
   const name = `${session.target.host}:${session.target.port}`;
   let drive = "";
   /** Of this session: the browser gets it, and names it to copy files of the host. */
@@ -120,7 +120,7 @@ export async function startRdp(ws: WebSocket, session: Session, { address, guacd
   if (closed) return;
   relay(ws, {
     guacd, protocol: "rdp", screen: session.screen, transfers, log, close, isClosed: () => closed,
-    values: parameters(session, address, server, drive), reasons: REASONS, name: "RDP",
+    values: { ...parameters(session, address, server, drive), ...recordingValues(screenId) }, reasons: REASONS, name: "RDP",
     opened: (toGuacd) => { socket = toGuacd; },
     ready: () => {
       audit?.connected();

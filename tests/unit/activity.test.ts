@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const { db, reportError } = vi.hoisted(() => ({
   db: {
     activityLog: { create: vi.fn(), deleteMany: vi.fn(), findMany: vi.fn(), count: vi.fn() },
-    sessionRecording: { deleteMany: vi.fn() },
+    sessionRecording: { findMany: vi.fn(), deleteMany: vi.fn() },
     tenant: { findUnique: vi.fn(), update: vi.fn() },
     $queryRaw: vi.fn(),
   },
@@ -20,6 +20,7 @@ const company = { tenant: { id: "c" }, user };
 beforeEach(() => {
   vi.resetAllMocks();
   db.activityLog.findMany.mockResolvedValue([]);
+  db.sessionRecording.findMany.mockResolvedValue([]);
   db.activityLog.count.mockResolvedValue(0);
   db.tenant.findUnique.mockResolvedValue({ logRetentionDays: 30 });
 });
@@ -36,6 +37,8 @@ describe("logActivity", () => {
     await logActivity(company, "a.b", "x");
     const { where } = db.activityLog.deleteMany.mock.calls[0][0];
     expect(where.tenantId).toBe("c");
+    // The files of the screen recordings go with their rows.
+    expect(db.sessionRecording.findMany.mock.calls[0][0].where).toMatchObject({ tenantId: "c", screen: true });
     const age = Date.now() - where.createdAt.lt.getTime();
     expect(Math.abs(age - 30 * 86_400_000)).toBeLessThan(5_000);
   });

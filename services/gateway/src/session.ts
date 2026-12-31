@@ -9,6 +9,8 @@ export type Session = {
   screen: { width: number; height: number };
   /** What the person typed before they connected. */
   notes?: string;
+  /** The app says whether this session is recorded. */
+  record?: boolean;
   target: { id: string; type: "ssh" | "telnet" | "rdp" | "browser-public" | "browser-private"; host: string; port: number; username: string; password: string; privateKey?: string; passphrase?: string; oldAlgorithms: boolean };
 };
 

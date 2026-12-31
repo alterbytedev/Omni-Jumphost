@@ -34,6 +34,12 @@ export type Relay = {
   transfers?: ReturnType<typeof watchTransfers>;
 };
 
+/**
+ * guacd writes what the screen shows to this folder, in a file of the given name: the app plays it. Keys are not
+ * written, so no password ends up in it.
+ */
+export const recordingValues = (id: string | undefined): Record<string, string> => (id ? { "recording-path": "/recordings", "recording-name": id } : {});
+
 export function relay(ws: WebSocket, { guacd, protocol, name, values, screen, reasons, id, log, close, isClosed, opened, ready: whenReady, transfers }: Relay): void {
   const toGuacd = connect(guacd).setNoDelay(true).setEncoding("utf8");
   opened(toGuacd);

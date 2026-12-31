@@ -88,12 +88,15 @@ Before each connection the page asks for notes: a ticket number, or what you are
 
 ![Notes before connecting](images/notes-before-connect.png)
 
-**Activity** shows who connected where, when, why and for how long, and who changed what. It exports to CSV.
+**Audit log**, in the menu, shows who connected where, when, why and for how long, and who changed what. It exports to CSV.
 
 ![The activity log](images/activity.png)
 
 **View session** shows the screen of an SSH or Telnet session and what was typed, line by line. What was typed at a
 question for a password is left out. How long this is kept is a setting.
+
+RDP and browser sessions can be recorded too, as a film of the screen that plays on the same page. A super admin turns
+each kind of recording on or off; RDP and browsers are off at first, and people are told when a session is recorded.
 
 ![The recording of a session](images/recording.png)
 

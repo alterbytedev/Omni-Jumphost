@@ -36,11 +36,12 @@ const STATUS = {
 let lastNotes = "";
 
 /** Asked before every connect, in the middle of the empty screen. It goes into the activity log with the session. */
-function ConnectForm({ name, onConnect }: { name: string; onConnect: (notes: string) => void }) {
+function ConnectForm({ name, isRecorded, onConnect }: { name: string; isRecorded?: boolean; onConnect: (notes: string) => void }) {
   return (
     <div className="absolute inset-0 z-10 flex overflow-y-auto bg-background p-4">
       <section aria-label={`Connect to ${name}`} className="m-auto w-full space-y-3 rounded-lg border border-border bg-card p-4 shadow-sm sm:w-96">
         <h3 className="text-center text-sm font-semibold wrap-anywhere">Connect to {name}</h3>
+        {isRecorded && <Callout variant="warning">This session is recorded.</Callout>}
         <Form
           schema={notesSchema}
           action={async (form) => {
@@ -240,6 +241,7 @@ export function HostSession({ tab, host, isActive, onMoved }: { tab: string; hos
         {state.name === "asking" && (
           <ConnectForm
             name={tabName([host], tab)}
+            isRecorded={host.isRecorded}
             onConnect={(text) => {
               lastNotes = text;
               setNotes(text);

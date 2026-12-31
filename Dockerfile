@@ -21,6 +21,8 @@ RUN DATABASE_URL=postgresql://build:build@localhost:5432/build \
 FROM base AS run
 ENV NODE_ENV=production PORT=3000
 COPY --from=build --chown=node:node /app /app
+# For the screen recordings of the jump host: a volume takes over the owner of this folder.
+RUN mkdir /recordings && chown node:node /recordings
 USER node
 EXPOSE 3000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=60s \

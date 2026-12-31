@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import type { z } from "zod";
 import { fieldError, parseForm } from "@/lib/forms";
+import { recordingSettingSchema } from "@/lib/validation/recording";
 import { appNameSchema, emailChangeSchema, storageChangeSchema } from "@/lib/validation/settings";
 import { passwordConfirmSchema } from "@/lib/validation/user";
 import { withActionPermission, type ActionResult } from "./action-helpers";
@@ -12,6 +13,7 @@ import { auth } from "./better-auth";
 import type { AuthUser } from "./auth";
 import { sendTestEmail } from "./email";
 import { checkRateLimit } from "./rate-limit";
+import { saveRecordingSetting } from "./services/recording-settings.service";
 import { logSecurity } from "./services/security-log.service";
 import * as settings from "./settings";
 
@@ -57,6 +59,16 @@ export async function saveAppName(formData: FormData): Promise<ActionResult> {
     // It is on every page.
     revalidatePath("/", "layout");
     return { success: true };
+  });
+}
+
+export async function setRecording(change: unknown): Promise<ActionResult> {
+  return withActionPermission(["platform:site"], async (actor) => {
+    const parsed = recordingSettingSchema.safeParse(change);
+    if (!parsed.success) return { error: "This setting does not exist" };
+    const { kind, isOn } = parsed.data;
+    await saveRecordingSetting(kind, isOn);
+    return saved(actor, `Recording of ${kind} sessions ${isOn ? "on" : "off"}`);
   });
 }
 

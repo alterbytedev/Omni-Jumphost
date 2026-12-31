@@ -89,7 +89,7 @@ invitation by email instead**.
 
 ## Activity
 
-Tenant admins see **Activity** on the Tenant page: who
+Tenant admins see **Audit log** in the menu: who
 changed what and when, newest first (times are UTC), with **Newer** and **Older** to move through it. It stays fast with hundreds of thousands of entries. It covers members and
 invitations, the tenant and its name, and a super admin who looked at the site as one of its people. Entries
 are kept for 90 days and removed when the tenant writes a new one. Deleting

@@ -72,9 +72,9 @@ it("RoleGuide says what each role adds, from the same settings", () => {
     <RoleGuide words={getTenantWords(true)} levels={getRoleLevels([{ permission: "tenant:activity", role: "operator" }])} current="viewer" />
   );
   const [, , operator, admin] = html.split("<li class=\"rounded");
-  expect(operator).toContain("See who changed what");
+  expect(operator).toContain("Open Audit log");
   expect(admin).toContain(INVITE);
-  expect(admin).not.toContain("See who changed what");
+  expect(admin).not.toContain("Open Audit log");
   expect(html).toContain("Your role");
 });
 

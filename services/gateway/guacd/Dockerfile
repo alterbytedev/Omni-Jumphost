@@ -30,7 +30,7 @@ COPY --from=build /opt/guacamole /opt/guacamole
 RUN apk add --no-cache ca-certificates netcat-openbsd \
  && xargs apk add --no-cache < /opt/guacamole/DEPENDENCIES \
  && adduser -D -u 1000 guacd \
- && mkdir /files && chown guacd:guacd /files
+ && mkdir /files /recordings && chown guacd:guacd /files /recordings
 ENV LC_ALL=C.UTF-8 LD_LIBRARY_PATH=/opt/guacamole/lib
 USER guacd
 CMD ["/opt/guacamole/sbin/guacd", "-f", "-b", "0.0.0.0", "-L", "info"]

@@ -31,7 +31,7 @@ Many servers only take a key, not a password.
 
 - Notes that are required, a check of ticket numbers, a link to a ticket system.
 - File transfers in the log (task 4.3), a log that cannot be changed.
-- Recording of RDP and browsers, replay with timing, search in recordings, download.
+- Recording of RDP and browsers ([screen-recording](../screen-recording/SPEC.md) does that), replay with timing, search in recordings, download.
 - PuTTY key files, keys of a person instead of a host.
 - A second step for who may connect: decided against (task 2.2).
 
