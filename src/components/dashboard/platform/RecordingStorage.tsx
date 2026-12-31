@@ -166,7 +166,7 @@ function StorageForm({ storage, onClose }: { storage: StorageView | null; onClos
               <li key={step}>{step}</li>
             ))}
           </ol>
-          <pre className="overflow-x-auto rounded-md border bg-muted p-2 font-mono text-xs">{HELP[kind].example}</pre>
+          <pre className="rounded-md border bg-muted p-2 font-mono text-xs whitespace-pre-wrap wrap-anywhere">{HELP[kind].example}</pre>
           <p>
             <strong>A folder on this server, or of another computer mounted on it:</strong> choose SFTP, enter the network address of this server
             (not localhost) and the folder. A share that is mounted there, such as <code>/mnt/nas</code>, works the same way.
