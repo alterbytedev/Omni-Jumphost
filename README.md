@@ -3,7 +3,7 @@
 A jump host in the browser: SSH, Telnet, RDP, file transfer and browsers on the jump host, without a client on your
 computer. People sign in, and see only the hosts that were granted to them.
 
-[Install](#install) · [Behind Nginx](#behind-an-nginx-load-balancer) · [Ports](#ports-for-the-firewall) ·
+[Screenshots](features/README.md) · [Install](#install) · [Behind Nginx](#behind-an-nginx-load-balancer) · [Ports](#ports-for-the-firewall) ·
 [Develop](#development) · [Tests](#tests) · [Documentation](#documentation)
 
 ## Install

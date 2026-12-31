@@ -12,3 +12,4 @@ env.development
 src/generated
 **/.venv
 **/__pycache__
+features

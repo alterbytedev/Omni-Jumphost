@@ -12,6 +12,7 @@ One fact lives in one place. Link to it; do not repeat it.
 | The steps of one kind of work, for an agent | `.agents/skills/<name>/SKILL.md` | `AGENTS.md` and `README.md`, by hand |
 | Explanations and how-to for people | `docs/guide/*.md` | `docs/README.md` |
 | What one feature must do, and the tasks to build it | `SPEC.md` and `TASKS.md` in `docs/specs/<slug>` | nothing |
+| What the jump host does, in pictures from a demo install | `features/README.md`, pictures in `features/images` (each under 300 KB) | `README.md` |
 
 ## Add or change a rule
 
@@ -50,7 +51,7 @@ made untrue, and add what is new. One fact in one place.
 
 | You changed | Update |
 | --- | --- |
-| What a screen or feature does, a setting, a command | The guide in `docs/guide`; the feature list in `README.md` when people can see it |
+| What a screen or feature does, a setting, a command | The guide in `docs/guide`; the feature list in `README.md` when people can see it; the text and picture in `features/` when it shows them |
 | A rule, a helper, a component, a pattern | The matching file in `docs/ai`. Replace the old rule, do not add a second one. Code examples there too |
 | The order of work, or what has to be asked first | The skill in `.agents/skills`, then `npm run docs:sync` |
 | A feature with a spec | `status`, the criteria and the technical approach of its `SPEC.md` |

@@ -30,6 +30,7 @@ const ROOT: Record<string, string> = {
   "Dockerfile": "Image for a server, see deployment.md",
   "vercel.json": "Timed jobs on Vercel, which reads them only here",
   docs: "Documents",
+  features: "What the jump host does, in pictures, for people",
   "eslint.config.mjs": "Code style",
   "next.config.ts": "Next.js",
   "package-lock.json": "Exact versions of packages",
