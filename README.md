@@ -1,4 +1,4 @@
-# Prisma Jumphost
+# Omni Jumphost
 
 A jump host in the browser: SSH, Telnet, RDP, file transfer and browsers on the jump host, without a client on your
 computer. People sign in, and see only the hosts that were granted to them.

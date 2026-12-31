@@ -1,4 +1,4 @@
-# Features
+# Omni Jumphost features
 
 A jump host in the browser. People open servers, switches, desktops and websites from one place, and never see the
 passwords. The pictures come from a demo install with stand-in test servers, except the RDP one. In those of the install script,

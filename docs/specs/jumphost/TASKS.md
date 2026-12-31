@@ -1,4 +1,4 @@
-# Plan: Browser Jump Host
+# Plan: Omni Jumphost
 
 Daftar kerja sampai versi 1.0 dan sesudahnya, dari PRD. Diperbarui setiap kali satu item selesai.
 `[x]` selesai dan sudah dicek · `[~]` sebagian · `[ ]` belum.

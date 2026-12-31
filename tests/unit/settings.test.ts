@@ -82,7 +82,7 @@ it("asks for a secret again after another BETTER_AUTH_SECRET, and works once it 
 
 describe("app name", () => {
   it("is the one of the code until one is saved", async () => {
-    expect(await settings.getAppName()).toBe("Alterbyte");
+    expect(await settings.getAppName()).toBe("Omni Jumphost");
     await settings.saveSettings({ APP_NAME: "Acme" });
     expect(await settings.getAppName()).toBe("Acme");
   });

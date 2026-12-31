@@ -1,6 +1,6 @@
 /** The name and description of the app, for every page. */
 export const siteConfig = {
-  name: "Alterbyte",
+  name: "Omni Jumphost",
   description:
-    "People and roles, sign-in, background work and notifications, ready for your product on day one.",
+    "A jump host in the browser: SSH, Telnet, RDP, file transfer and browsers on the jump host.",
 } as const;
