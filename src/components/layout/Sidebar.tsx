@@ -27,16 +27,18 @@ export function Sidebar({ userPermissions, hosts, folders, header }: SidebarProp
     >
       {header}
       <div className="flex min-h-0 flex-1 flex-col max-md:hidden">
-        <SidebarNav userPermissions={userPermissions} hosts={hosts} folders={folders} collapsed={collapsed} withSessions />
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          className="m-1 self-end group-data-collapsed/side:self-center"
-          onClick={() => setCollapsed(!collapsed)}
-          aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-        >
-          {collapsed ? <PanelLeftOpen /> : <PanelLeftClose />}
-        </Button>
+        <SidebarNav
+          userPermissions={userPermissions}
+          hosts={hosts}
+          folders={folders}
+          collapsed={collapsed}
+          withSessions
+          footer={
+            <Button variant="ghost" size="icon-sm" onClick={() => setCollapsed(!collapsed)} aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}>
+              {collapsed ? <PanelLeftOpen /> : <PanelLeftClose />}
+            </Button>
+          }
+        />
       </div>
     </aside>
   );

@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { Settings } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { HostTree } from "@/components/dashboard/hosts/HostTree";
@@ -22,6 +23,8 @@ interface SidebarNavProps {
   collapsed?: boolean;
   /** Lists the open sessions. On a phone the tabs above the session do that. */
   withSessions?: boolean;
+  /** Stands beside Settings, in the last row. Under it when collapsed. */
+  footer?: ReactNode;
 }
 
 const rowClass =
@@ -34,6 +37,7 @@ export function SidebarNav({
   folders,
   collapsed = false,
   withSessions = false,
+  footer,
 }: SidebarNavProps) {
   const words = useTenantWords();
   const pathname = usePathname();
@@ -93,9 +97,10 @@ export function SidebarNav({
           <HostTree hosts={hosts} folders={folders} canManage={userPermissions.includes("hosts:manage")} canGrant={userPermissions.includes("hosts:grant")} />
         )}
       </div>
-      {settingsLink && (
-        <div className="shrink-0 border-t border-border p-2">
-          <ul>{renderItem(settingsLink, settings.some(({ href }) => href === currentHref))}</ul>
+      {(settingsLink || footer) && (
+        <div className={cn("flex shrink-0 items-center gap-1 border-t border-border p-2", collapsed && "flex-col")}>
+          <ul className={cn("min-w-0", !collapsed && "flex-1")}>{settingsLink && renderItem(settingsLink, settings.some(({ href }) => href === currentHref))}</ul>
+          {footer}
         </div>
       )}
     </nav>

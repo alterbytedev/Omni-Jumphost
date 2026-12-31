@@ -4,6 +4,7 @@ import { useState } from "react";
 import { CircleHelp, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button, CodeBlock, ConfirmDialog, CopyButton, FileDrop, Form, FormField, InlineCode, Input, Modal, ModalActions, NativeSelect, NativeSelectOption, PasswordInput, SegmentedControl, SubmitButton, Textarea } from "@/components/ui";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { addSshKey, deleteSshKey } from "@/lib/server/host-actions";
 import type { SshKeyInfo } from "@/lib/types";
 import { sshKeySchema } from "@/lib/validation/host";
@@ -118,34 +119,45 @@ export function NewKeyDialog({ open, onClose, onSaved }: { open: boolean; onClos
 }
 
 /** All saved keys: copy a public key, make one, delete one that no host uses. */
-export function SshKeysDialog({ keys, open, onClose }: { keys: SshKeyInfo[]; open: boolean; onClose: () => void }) {
+export function SshKeyList({ keys }: { keys: SshKeyInfo[] }) {
   const [isAdding, setIsAdding] = useState(false);
   const [remove, setRemove] = useState<SshKeyInfo>();
   return (
-    <>
-      <Modal open={open} onOpenChange={(next) => { if (!next) onClose(); }} title="SSH keys">
-        {keys.length === 0 ? (
-          <p className="text-muted-foreground">No keys yet. Make one, or bring your own.</p>
-        ) : (
-          <ul className="divide-y divide-border rounded-md border border-border">
+    <div className="space-y-2">
+      <div className="flex flex-wrap items-center gap-2">
+        <p className="min-w-0 flex-1 basis-64 text-muted-foreground">A saved key signs in to every host that chooses it. The private key never leaves the server.</p>
+        <Button onClick={() => setIsAdding(true)}><Plus />New key</Button>
+      </div>
+      {keys.length === 0 ? (
+        <p className="rounded-md border border-dashed border-border p-6 text-center text-muted-foreground">No keys yet. Make one, or bring your own.</p>
+      ) : (
+        <Table stacked>
+          <TableHeader>
+            <TableRow>
+              <TableHead className="w-full">Name</TableHead>
+              <TableHead>Type</TableHead>
+              <TableHead>Used by</TableHead>
+              <TableHead><span className="sr-only">Actions</span></TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {keys.map((key) => (
-              <li key={key.id} className="flex flex-wrap items-center gap-2 px-3 py-2">
-                <div className="min-w-0 flex-1">
-                  <p className="font-medium wrap-anywhere">{key.name}</p>
-                  <p className="text-xs text-muted-foreground">{key.publicKey.split(" ")[0]} · {key.hosts === 1 ? "1 host" : `${key.hosts} hosts`}</p>
-                </div>
-                <CopyButton variant="outline" size="xs" text={key.publicKey}>Copy public key</CopyButton>
-                <PublicKeyHelp publicKey={key.publicKey} />
-                <Button variant="ghost" size="icon-xs" className="text-destructive" aria-label={`Delete the key ${key.name}`} title={key.hosts ? "A host uses it" : "Delete"} disabled={key.hosts > 0} onClick={() => setRemove(key)}><Trash2 /></Button>
-              </li>
+              <TableRow key={key.id}>
+                <TableCell label="Name" className="font-medium wrap-anywhere">{key.name}</TableCell>
+                <TableCell label="Type" className="whitespace-nowrap text-muted-foreground">{key.publicKey.split(" ")[0]}</TableCell>
+                <TableCell label="Used by" className="whitespace-nowrap text-muted-foreground">{key.hosts === 1 ? "1 host" : `${key.hosts} hosts`}</TableCell>
+                <TableCell label="Actions">
+                  <div className="flex items-center justify-end gap-1">
+                    <CopyButton variant="outline" size="xs" text={key.publicKey}>Copy public key</CopyButton>
+                    <PublicKeyHelp publicKey={key.publicKey} />
+                    <Button variant="ghost" size="icon-xs" className="text-destructive" aria-label={`Delete the key ${key.name}`} title={key.hosts ? "A host uses it" : "Delete"} disabled={key.hosts > 0} onClick={() => setRemove(key)}><Trash2 /></Button>
+                  </div>
+                </TableCell>
+              </TableRow>
             ))}
-          </ul>
-        )}
-        <ModalActions>
-          <Button variant="outline" onClick={onClose}>Close</Button>
-          <Button onClick={() => setIsAdding(true)}><Plus />New key</Button>
-        </ModalActions>
-      </Modal>
+          </TableBody>
+        </Table>
+      )}
       <NewKeyDialog open={isAdding} onClose={() => setIsAdding(false)} />
       <ConfirmDialog
         open={remove !== undefined}
@@ -161,6 +173,6 @@ export function SshKeysDialog({ keys, open, onClose }: { keys: SshKeyInfo[]; ope
           return result;
         }}
       />
-    </>
+    </div>
   );
 }

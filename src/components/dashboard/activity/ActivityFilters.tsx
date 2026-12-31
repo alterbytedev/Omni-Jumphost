@@ -10,7 +10,6 @@ const TYPES: { value: ActivityType; label: string }[] = [
   { value: "all", label: "All" },
   { value: "changes", label: "Changes" },
   { value: "sessions", label: "Sessions" },
-  { value: "recorded", label: "Recordings" },
 ];
 
 const RANGES: { value: ActivityRange; label: string }[] = [

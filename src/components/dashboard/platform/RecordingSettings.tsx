@@ -23,7 +23,7 @@ export function RecordingSettings({ settings }: { settings: Settings }) {
     });
 
   return (
-    <SettingsSection title="Session recording" description="Which sessions are recorded, for the audit log. A change counts from the next connect.">
+    <SettingsSection title="Session recording" description="Which sessions are recorded. A change counts from the next connect.">
       {ROWS.map(({ kind, title, description }) => (
         <SettingsRow key={kind} title={title} description={description}>
           <Switch aria-label={`Record ${title}`} checked={settings[kind]} disabled={isSaving} onCheckedChange={(isOn) => change(kind, title, isOn)} />

@@ -2,9 +2,10 @@ import "server-only";
 
 import { prisma } from "@/lib/server/prisma";
 import { logActivity, type ActivityContext } from "@/lib/server/services/activity.service";
-import { findHostName } from "@/lib/server/services/host.service";
+import { findHostName, findHostProtocol } from "@/lib/server/services/host.service";
 import { removeScreenRecordings } from "@/lib/server/services/screen-recordings";
 import { hasVault, open, seal } from "@/lib/server/vault";
+import { since, type RecordingParams } from "@/lib/validation/activity";
 import type { RecordedEvent, RecordingPartInput, SessionEvent } from "@/lib/validation/session";
 
 /** Sessions with hosts in the activity log: who connected where, why, and who was refused. */
@@ -30,7 +31,7 @@ export async function logSessionEvent({ tenantId, userId, hostId, event, reason,
   let recordingId = id;
   // A screen has no parts that make its row: the start of the session does.
   if (screen && id && event === "connected" && hostName !== undefined) {
-    await prisma.sessionRecording.upsert({ where: { id }, create: { id, tenantId, actor: user.email, hostName, notes: notes || null, screen: true }, update: {} });
+    await prisma.sessionRecording.upsert({ where: { id }, create: { id, tenantId, actor: user.email, hostName, protocol: await findHostProtocol(tenantId, hostId), notes: notes || null, screen: true }, update: {} });
   }
   // A session that never started has nothing to watch.
   if (event === "failed") {
@@ -56,7 +57,7 @@ export async function saveRecordingPart({ tenantId, userId, hostId, notes, recor
     const user = await prisma.user.findUnique({ where: { id: userId }, select: { email: true } });
     const hostName = await findHostName(tenantId, hostId);
     if (!user || hostName === undefined) return;
-    found = await prisma.sessionRecording.upsert({ where: { id }, create: { id, tenantId, actor: user.email, hostName, notes: notes || null }, update: {}, select: { tenantId: true } });
+    found = await prisma.sessionRecording.upsert({ where: { id }, create: { id, tenantId, actor: user.email, hostName, protocol: await findHostProtocol(tenantId, hostId), notes: notes || null }, update: {}, select: { tenantId: true } });
   }
   if (found.tenantId !== tenantId) return;
   const data = seal(id, JSON.stringify(events));
@@ -80,4 +81,40 @@ export async function readRecording(tenantId: string, id: string) {
   const opened = parts.map((part) => open(id, part.data));
   // Another VAULT_KEY: it cannot be read any more.
   return { ...rest, events: opened.flatMap((text) => (text === null ? [] : (JSON.parse(text) as RecordedEvent[]))), isUnreadable: opened.includes(null) };
+}
+
+export const RECORDINGS_PAGE_SIZE = 25;
+
+/**
+ * The recordings of a tenant, newest first. A page starts at the recording that the cursor names, so every page
+ * costs the same. A cursor that finds nothing gives the first page.
+ */
+export async function listRecordings(tenantId: string, { kind, range, q }: RecordingParams, { before, after }: { before?: string; after?: string } = {}) {
+  const from = since(range);
+  const contains = { contains: q, mode: "insensitive" as const };
+  const where = {
+    tenantId,
+    ...(kind !== "all" && { protocol: kind === "browser" ? { startsWith: "browser-" } : kind }),
+    ...(from && { startedAt: { gte: from } }),
+    ...(q && { OR: [{ actor: contains }, { hostName: contains }, { notes: contains }] }),
+  };
+  const cursor = before ?? after;
+  const toNewer = Boolean(!before && after);
+  // One more than a page tells whether there is another page, without counting.
+  const rows = await prisma.sessionRecording.findMany({
+    where,
+    select: { id: true, actor: true, hostName: true, protocol: true, notes: true, startedAt: true, endedAt: true, screen: true },
+    orderBy: [{ startedAt: "desc" }, { id: "desc" }],
+    take: (toNewer ? -1 : 1) * (RECORDINGS_PAGE_SIZE + 1),
+    ...(cursor && { cursor: { id: cursor }, skip: 1 }),
+  });
+  if (rows.length === 0 && cursor) return listRecordings(tenantId, { kind, range, q });
+  const more = rows.length > RECORDINGS_PAGE_SIZE;
+  // Towards the newer ones, the extra row is the first.
+  const items = toNewer ? rows.slice(-RECORDINGS_PAGE_SIZE) : rows.slice(0, RECORDINGS_PAGE_SIZE);
+  return {
+    items,
+    olderCursor: items.length > 0 && (toNewer || more) ? items.at(-1)!.id : undefined,
+    newerCursor: items.length > 0 && (toNewer ? more : Boolean(before)) ? items[0]!.id : undefined,
+  };
 }

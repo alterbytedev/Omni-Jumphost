@@ -21,7 +21,7 @@ with the saved login, which never reaches the browser.
 
 ```mermaid
 flowchart LR
-    U([Your browser]) -->|HTTPS| A[App<br/>sign-in, access, audit log]
+    U([Your browser]) -->|HTTPS| A[App<br/>sign-in, access, activity log]
     U <-->|the session| G[Gateway]
     A -.->|one-time ticket with the login| G
     G --> H[SSH and Telnet hosts]
@@ -105,7 +105,7 @@ Before each connection the page asks for notes: a ticket number, or what you are
 
 ![Notes before connecting](images/notes-before-connect.png)
 
-**Audit log**, in the menu, shows who connected where, when, why and for how long, and who changed what. It exports to CSV.
+**Recordings & logs** in the menu, tab **Activity log**, shows who connected where, when, why and for how long, and who changed what. It exports to CSV.
 
 ![The audit log](images/activity.png)
 
@@ -130,7 +130,7 @@ folder on the server itself, or a share mounted there, goes over SFTP.
 ```mermaid
 flowchart LR
     S[Session ends] --> C{Copy to the<br/>storage}
-    C -->|fails| W[Reason in the audit log,<br/>tried again later] --> C
+    C -->|fails| W[Reason in the list of recordings,<br/>tried again later] --> C
     C -->|arrived whole| K[Marked as copied]
     K --> D[Local screen file deleted,<br/>only if you chose that]
 ```

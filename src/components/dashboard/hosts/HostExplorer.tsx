@@ -1,30 +1,27 @@
 "use client";
 
 import { useState } from "react";
-import { useSearchParams } from "next/navigation";
 import { toast } from "sonner";
-import { ChevronRight, Folder, FolderPlus, KeyRound, Pencil, Plug, Plus, Search, SlidersHorizontal, Trash2, Users, Upload } from "lucide-react";
-import { Button, ConfirmDialog, Form, FormField, Input, Modal, ModalActions, Status, SubmitButton } from "@/components/ui";
+import { ChevronDown, ChevronRight, ChevronsDownUp, ChevronsUpDown, Download, Folder, FolderOpen, FolderPlus, Pencil, Plug, Plus, Search, SlidersHorizontal, Trash2, Users, Upload } from "lucide-react";
+import { Button, Callout, ConfirmDialog, Form, FormField, Input, Modal, ModalActions, PasswordInput, Status, SubmitButton } from "@/components/ui";
 import { ButtonLink } from "@/components/ui/button-link";
 import { Link } from "@/components/ui/link";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { allFolders, folderName, inFolder, parentFolder } from "@/lib/host-folders";
+import { buttonVariants } from "@/lib/button-variants";
+import { allFolders, folderName, folderRows, inFolder } from "@/lib/host-folders";
 import { addFolder, deleteFolder, renameFolder } from "@/lib/server/host-actions";
-import type { HostInfo, SshKeyInfo } from "@/lib/types";
+import type { HostInfo } from "@/lib/types";
 import type { GrantTarget } from "@/lib/validation/grant";
 import { PROTOCOL_NAMES, folderSchema, type HostProtocol } from "@/lib/validation/host";
+import { passwordConfirmSchema } from "@/lib/validation/user";
 import { AccessPanel } from "../access/AccessPanel";
 import { HostForms } from "./HostForms";
 import { ImportCsvDialog } from "./ImportCsv";
 import { HostSettings } from "./HostSettings";
 import { PROTOCOL_ICONS } from "./protocol-icons";
 import { connectSession, useSessions } from "./session-store";
-import { SshKeysDialog } from "./SshKeys";
 
 const address = (id: string) => `/dashboard/hosts?host=${id}`;
-
-/** The folder on show is in the address, so Back goes up again. Without the server: all is here already. */
-const openFolder = (path: string) => window.history.pushState(null, "", path ? `/dashboard/hosts?folder=${encodeURIComponent(path)}` : "/dashboard/hosts");
 
 /** Makes a folder in `parent`, or gives `path` another name. */
 function FolderDialog({ change, onClose }: { change?: { parent: string } | { path: string }; onClose: () => void }) {
@@ -37,8 +34,6 @@ function FolderDialog({ change, onClose }: { change?: { parent: string } | { pat
           action={"parent" in change ? addFolder.bind(null, change.parent) : renameFolder.bind(null, change.path)}
           onSuccess={() => {
             toast.success(isNew ? "Folder made" : "Folder renamed");
-            // The one on show has another path now.
-            if ("path" in change && new URLSearchParams(window.location.search).has("folder")) openFolder("");
             onClose();
           }}
           className="space-y-4"
@@ -56,57 +51,111 @@ function FolderDialog({ change, onClose }: { change?: { parent: string } | { pat
   );
 }
 
-/** The hosts like files: folders first, then the hosts of the folder on show. A search looks through all of them. */
-export function HostExplorer({ hosts, folders, sshKeys, canManage, canGrant }: { hosts: HostInfo[]; folders: string[]; sshKeys: SshKeyInfo[]; canManage: boolean; canGrant: boolean }) {
+/** A folder goes with all in it. With hosts in it, the password of the person says that they mean it. */
+function DeleteFolderDialog({ path, hosts, folders, onClose }: { path?: string; hosts: number; folders: number; onClose: () => void }) {
+  const inside = [hosts === 1 ? "1 host" : `${hosts} hosts`, ...(folders ? [folders === 1 ? "1 folder" : `${folders} folders`] : [])].join(" and ");
+  if (path !== undefined && hosts === 0) {
+    return (
+      <ConfirmDialog
+        open
+        onOpenChange={(open) => { if (!open) onClose(); }}
+        title="Delete folder"
+        description={`Delete the folder ${path}${folders ? " and the empty folders in it" : ""}? Access given on it goes too.`}
+        confirmLabel="Delete"
+        variant="destructive"
+        onConfirm={async () => {
+          const result = await deleteFolder(path, new FormData());
+          if (!result?.error) toast.success("Folder deleted");
+          return result;
+        }}
+      />
+    );
+  }
+  return (
+    <Modal open={path !== undefined} onOpenChange={(open) => { if (!open) onClose(); }} title="Delete folder and all in it" size="sm">
+      {path !== undefined && (
+        <Form
+          schema={passwordConfirmSchema}
+          action={deleteFolder.bind(null, path)}
+          onSuccess={() => {
+            toast.success("Folder deleted");
+            onClose();
+          }}
+          className="space-y-4"
+        >
+          <Callout variant="warning">The folder <strong>{path}</strong> holds {inside}. All of it is deleted, with the saved passwords and the access given on it. This cannot be undone.</Callout>
+          <FormField name="password" label="Your password">
+            <PasswordInput autoFocus autoComplete="current-password" />
+          </FormField>
+          <ModalActions>
+            <Button variant="outline" onClick={onClose}>Cancel</Button>
+            <SubmitButton variant="destructive">Delete all</SubmitButton>
+          </ModalActions>
+        </Form>
+      )}
+    </Modal>
+  );
+}
+
+/** Space left of a row: one step for each folder that it is in. */
+const indent = (depth: number) => ({ paddingLeft: `${depth * 1.25}rem` });
+
+/** All hosts as one tree of folders. A search shows what matches, with the folders that it is in. */
+export function HostExplorer({ hosts, folders, canManage, canGrant }: { hosts: HostInfo[]; folders: string[]; canManage: boolean; canGrant: boolean }) {
   const [query, setQuery] = useState("");
+  const [closed, setClosed] = useState<ReadonlySet<string>>(new Set());
   const [access, setAccess] = useState<{ target: GrantTarget; name: string }>();
   const [folderChange, setFolderChange] = useState<{ parent: string } | { path: string }>();
-  const [emptied, setEmptied] = useState<string>();
+  const [doomed, setDoomed] = useState<string>();
   const [settingsOf, setSettingsOf] = useState<HostInfo>();
   const [change, setChange] = useState<HostInfo | "new">();
+  const [addIn, setAddIn] = useState("");
   const [remove, setRemove] = useState<HostInfo>();
-  const [isKeysOpen, setIsKeysOpen] = useState(false);
   const [isImporting, setIsImporting] = useState(false);
   const sessions = useSessions();
 
   const all = allFolders([...folders, ...hosts.map(({ folder }) => folder)]);
-  const wanted = useSearchParams().get("folder") ?? "";
-  const current = all.includes(wanted) ? wanted : "";
   const word = query.trim().toLowerCase();
-  const shownFolders = all.filter((path) => (word ? folderName(path).toLowerCase().includes(word) : parentFolder(path) === current));
-  const shownHosts = hosts.filter((host) => (word ? host.label.toLowerCase().includes(word) : host.folder === current));
-  const steps = current ? current.split("/").map((name, at, names) => ({ name, path: names.slice(0, at + 1).join("/") })) : [];
+  const rows = folderRows(all, hosts, word ? new Set<string>() : closed, word);
+  const hostsIn = (path: string) => hosts.filter(({ folder }) => inFolder(folder, path)).length;
+
+  const toggle = (path: string) =>
+    setClosed((was) => {
+      const next = new Set(was);
+      if (!next.delete(path)) next.add(path);
+      return next;
+    });
+
+  function addHostIn(folder: string) {
+    setAddIn(folder);
+    setChange("new");
+  }
 
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap items-center gap-2">
-        <nav aria-label="Folder" className="min-w-0 flex-1 basis-48">
-          <ol className="flex flex-wrap items-center gap-1">
-            <li><Button variant="ghost" size="xs" aria-current={current ? undefined : "page"} onClick={() => openFolder("")}>All Hosts</Button></li>
-            {steps.map(({ name, path }) => (
-              <li key={path} className="flex items-center gap-1">
-                <ChevronRight className="size-3.5 text-muted-foreground" aria-hidden="true" />
-                <Button variant="ghost" size="xs" aria-current={path === current ? "page" : undefined} onClick={() => openFolder(path)}>{name}</Button>
-              </li>
-            ))}
-          </ol>
-        </nav>
-        <div className="relative basis-56">
+        <div className="relative min-w-0 flex-1 basis-56">
           <Search className="pointer-events-none absolute top-1/2 left-2 size-3.5 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-          <Input type="search" aria-label="Search all folders" placeholder="Search all folders" value={query} onChange={(event) => setQuery(event.target.value)} className="pl-7" />
+          <Input type="search" aria-label="Search hosts and folders" placeholder="Search hosts and folders" value={query} onChange={(event) => setQuery(event.target.value)} className="pl-7" />
         </div>
+        {all.length > 0 && (
+          <>
+            <Button variant="ghost" onClick={() => setClosed(new Set())}><ChevronsUpDown />Expand all</Button>
+            <Button variant="ghost" onClick={() => setClosed(new Set(all))}><ChevronsDownUp />Collapse all</Button>
+          </>
+        )}
         {canManage && (
           <>
-            <Button variant="outline" onClick={() => setIsKeysOpen(true)}><KeyRound />SSH keys</Button>
             <Button variant="outline" onClick={() => setIsImporting(true)}><Upload />Import CSV</Button>
-            <Button variant="outline" onClick={() => setFolderChange({ parent: current })}><FolderPlus />New folder</Button>
-            <Button onClick={() => setChange("new")}><Plus />Add host</Button>
+            {hosts.length > 0 && <a className={buttonVariants({ variant: "outline" })} href="/api/hosts/export" download><Download />Export CSV</a>}
+            <Button variant="outline" onClick={() => setFolderChange({ parent: "" })}><FolderPlus />New folder</Button>
+            <Button onClick={() => addHostIn("")}><Plus />Add host</Button>
           </>
         )}
       </div>
 
-      {shownFolders.length + shownHosts.length === 0 ? (
-        <p className="rounded-md border border-dashed border-border p-6 text-center text-muted-foreground">{word ? "Nothing matches your search." : current ? "This folder is empty." : "No hosts yet. Add the first one."}</p>
+      {rows.length === 0 ? (
+        <p className="rounded-md border border-dashed border-border p-6 text-center text-muted-foreground">{word ? "Nothing matches your search." : "No hosts yet. Add the first one."}</p>
       ) : (
         <Table stacked>
           <TableHeader>
@@ -117,37 +166,40 @@ export function HostExplorer({ hosts, folders, sshKeys, canManage, canGrant }: {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {shownFolders.map((path) => {
-              const count = hosts.filter(({ folder }) => inFolder(folder, path)).length;
-              const isEmpty = count === 0 && !all.some((other) => other.startsWith(`${path}/`));
-              return (
-                <TableRow key={`folder ${path}`}>
-                  <TableCell label="Name">
-                    <button type="button" onClick={() => { setQuery(""); openFolder(path); }} className="flex items-center gap-2 text-left font-medium hover:underline">
-                      <Folder className="size-4 shrink-0 text-primary" aria-hidden="true" />
-                      {word ? path.replaceAll("/", " / ") : folderName(path)}
-                    </button>
-                  </TableCell>
-                  <TableCell label="Type" className="whitespace-nowrap text-muted-foreground">{count === 1 ? "1 host" : `${count} hosts`}</TableCell>
-                  <TableCell label="Actions">
-                    <div className="flex justify-end gap-1">
-                      {canGrant && <Button variant="ghost" size="icon-xs" aria-label={`Access to the folder ${path}`} title="Access" onClick={() => setAccess({ target: { folder: path }, name: path })}><Users /></Button>}
-                      {canManage && <Button variant="ghost" size="icon-xs" aria-label={`Rename the folder ${path}`} title="Rename" onClick={() => setFolderChange({ path })}><Pencil /></Button>}
-                      {canManage && <Button variant="ghost" size="icon-xs" className="text-destructive" aria-label={`Delete the folder ${path}`} title={isEmpty ? "Delete" : "Empty it before you delete it"} disabled={!isEmpty} onClick={() => setEmptied(path)}><Trash2 /></Button>}
-                    </div>
-                  </TableCell>
-                </TableRow>
-              );
-            })}
-            {shownHosts.map((host) => {
+            {rows.map(({ depth, folder: path, host }) => {
+              if (path !== undefined) {
+                const count = hostsIn(path);
+                const isOpen = Boolean(word) || !closed.has(path);
+                return (
+                  <TableRow key={`folder ${path}`} className="bg-muted/40">
+                    <TableCell label="Name">
+                      <button type="button" aria-expanded={isOpen} onClick={() => toggle(path)} style={indent(depth)} className="flex items-center gap-1.5 text-left font-semibold hover:underline">
+                        {isOpen ? <ChevronDown className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" /> : <ChevronRight className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />}
+                        {isOpen ? <FolderOpen className="size-4 shrink-0 text-primary" aria-hidden="true" /> : <Folder className="size-4 shrink-0 text-primary" aria-hidden="true" />}
+                        {folderName(path)}
+                      </button>
+                    </TableCell>
+                    <TableCell label="Type" className="whitespace-nowrap text-muted-foreground">{count === 1 ? "1 host" : `${count} hosts`}</TableCell>
+                    <TableCell label="Actions">
+                      <div className="flex justify-end gap-1">
+                        {canManage && <Button variant="ghost" size="icon-xs" aria-label={`Add a host in ${path}`} title="Add host here" onClick={() => addHostIn(path)}><Plus /></Button>}
+                        {canManage && <Button variant="ghost" size="icon-xs" aria-label={`New folder in ${path}`} title="New folder inside" onClick={() => setFolderChange({ parent: path })}><FolderPlus /></Button>}
+                        {canGrant && <Button variant="ghost" size="icon-xs" aria-label={`Access to the folder ${path}`} title="Access" onClick={() => setAccess({ target: { folder: path }, name: path })}><Users /></Button>}
+                        {canManage && <Button variant="ghost" size="icon-xs" aria-label={`Rename the folder ${path}`} title="Rename" onClick={() => setFolderChange({ path })}><Pencil /></Button>}
+                        {canManage && <Button variant="ghost" size="icon-xs" className="text-destructive" aria-label={`Delete the folder ${path}`} title="Delete with all in it" onClick={() => setDoomed(path)}><Trash2 /></Button>}
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                );
+              }
               const Icon = PROTOCOL_ICONS[host.type as HostProtocol];
               return (
                 <TableRow key={host.id}>
                   <TableCell label="Name">
-                    <span className="flex flex-wrap items-center gap-2">
+                    {/* Past the arrow of the folders, so the icons stand in one line. */}
+                    <span className="flex flex-wrap items-center gap-2" style={indent(depth + 1)}>
                       <Icon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
                       <Link href={address(host.id)} onClick={() => connectSession(host.id)} className="truncate font-medium text-primary hover:underline">{host.label}</Link>
-                      {word && host.folder && <span className="text-xs text-muted-foreground">{host.folder.replaceAll("/", " / ")}</span>}
                       {sessions.get(host.id)?.state === "connected" && <Status tone="success">Connected</Status>}
                       {host.running && <Status tone="success">Public browser on</Status>}
                       {host.oldAlgorithms && <Status tone="warning">Old algorithms</Status>}
@@ -176,25 +228,16 @@ export function HostExplorer({ hosts, folders, sshKeys, canManage, canGrant }: {
       )}
 
       <FolderDialog change={folderChange} onClose={() => setFolderChange(undefined)} />
-      <ConfirmDialog
-        open={emptied !== undefined}
-        onOpenChange={(open) => { if (!open) setEmptied(undefined); }}
-        title="Delete folder"
-        description={`Delete the empty folder ${emptied ?? ""}? Access given on it goes too.`}
-        confirmLabel="Delete"
-        variant="destructive"
-        onConfirm={async () => {
-          if (!emptied) return;
-          const result = await deleteFolder(emptied);
-          if (!result?.error) toast.success("Folder deleted");
-          return result;
-        }}
+      <DeleteFolderDialog
+        path={doomed}
+        hosts={doomed ? hostsIn(doomed) : 0}
+        folders={doomed ? all.filter((path) => path !== doomed && inFolder(path, doomed)).length : 0}
+        onClose={() => setDoomed(undefined)}
       />
-      {canManage && <SshKeysDialog keys={sshKeys} open={isKeysOpen} onClose={() => setIsKeysOpen(false)} />}
       {canManage && <ImportCsvDialog open={isImporting} onClose={() => setIsImporting(false)} />}
       <AccessPanel target={access?.target} name={access?.name ?? ""} onClose={() => setAccess(undefined)} />
       <HostSettings host={settingsOf} onClose={() => setSettingsOf(undefined)} />
-      <HostForms change={change} remove={remove} folder={current} onClose={() => { setChange(undefined); setRemove(undefined); }} />
+      <HostForms change={change} remove={remove} folder={addIn} onClose={() => { setChange(undefined); setRemove(undefined); }} />
     </div>
   );
 }

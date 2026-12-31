@@ -29,7 +29,7 @@ import { RoleChoices } from "./RoleChoices";
 /** How long the activity log and the recordings are kept. */
 export function LogSettings({ days }: { days: number }) {
   return (
-    <SettingsSection title="Keep logs" description="The audit log and the recorded sessions. Older ones are deleted.">
+    <SettingsSection title="Keep logs" description="The activity log and the recorded sessions. Older ones are deleted.">
       <SettingsBody>
         <Form schema={logRetentionSchema} action={saveLogRetention} onSuccess={() => toast.success("Saved")} className="flex flex-wrap items-end gap-3">
           <FormField name="days" label="Keep for (days)" hint="1 to 3650. A shorter time deletes at once" className="min-w-0 flex-1 basis-56">

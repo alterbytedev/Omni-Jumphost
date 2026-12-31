@@ -80,7 +80,7 @@ export function RunningSessions({ sessions, canEnd }: { sessions: RunningSession
             }}
             className="space-y-4"
           >
-            <FormField name="reason" label="Reason" hint="Optional. It goes into the audit log">
+            <FormField name="reason" label="Reason" hint="Optional. It goes into the activity log">
               <Input maxLength={200} />
             </FormField>
             <ModalActions>

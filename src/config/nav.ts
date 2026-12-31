@@ -60,7 +60,7 @@ const sections = [
       },
       {
         href: "/dashboard/tenant/activity",
-        label: "Audit log",
+        label: "Recordings & logs",
         icon: History,
         permission: "tenant:activity",
         from: "admin",

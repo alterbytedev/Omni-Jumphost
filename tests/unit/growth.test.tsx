@@ -14,7 +14,7 @@ import { cleanPastedHtml, hasWords, readPastedText } from "@/components/ui/edito
 import { parseCsv, toCsv } from "@/lib/csv";
 import { addDays } from "@/lib/dates";
 import { parseForm } from "@/lib/forms";
-import { allFolders } from "@/lib/host-folders";
+import { allFolders, folderRows } from "@/lib/host-folders";
 import { lastOutput, plainText } from "@/lib/transcript";
 import { typedLines } from "@/lib/typed-lines";
 import { moveItem } from "@/lib/reorder";
@@ -56,6 +56,7 @@ const nothing = () => {};
 /** By the name of the function, and after a comma what is special. Also texts that someone could send on purpose. */
 const FUNCTIONS: Record<string, (size: number) => () => unknown> = {
   allFolders: using((n) => many(n, (i) => `site${i % 50}/rack${i}`), allFolders),
+  folderRows: using((n) => many(n, (i) => ({ folder: `site${i % 50}/rack${i}`, label: `host ${i}` })), (hosts) => folderRows(allFolders(hosts.map(({ folder }) => folder)), hosts, new Set())),
   typedLines: using((n) => many(n, (i): [number, string, string] => [i, "i", "ls -l\r"]), typedLines),
   lastOutput: using((n) => many(n, (i): [number, "o", string] => [i, "o", "ok\r\n"]), (events) => lastOutput(events)),
   plainText: using((n) => many(n, (i): [number, "o", string] => [i, "o", "\u001b[32mok\u001b[0m\r\n"]), plainText),

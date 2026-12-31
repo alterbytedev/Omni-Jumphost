@@ -1,91 +1,92 @@
 import type { Metadata } from "next";
-import { Link } from "@/components/ui/link";
-import { ActivityFilters } from "@/components/dashboard/activity/ActivityFilters";
+import { Download, Film, Play, SquareTerminal } from "lucide-react";
+import { ActivityTabs } from "@/components/dashboard/activity/ActivityTabs";
+import { RecordingFilters } from "@/components/dashboard/activity/RecordingFilters";
 import { RunningSessions } from "@/components/dashboard/activity/RunningSessions";
 import { Page } from "@/components/layout/Page";
-import { ButtonLink, EmptyState } from "@/components/ui";
+import { ButtonLink, EmptyState, Status } from "@/components/ui";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Download, History } from "lucide-react";
-import { requirePageAccess, requireVerifiedAllPermissions } from "@/lib/server/auth";
-import { listActivity, readLogRetention } from "@/lib/server/services/activity.service";
-import { listRunning } from "@/lib/server/services/live-session.service";
-import { getPermissions } from "@/lib/server/permissions";
-import { readCopyErrors } from "@/lib/server/services/recording-copy.service";
-import { getActiveTenant } from "@/lib/server/tenant";
 import { buttonVariants } from "@/lib/button-variants";
+import { requirePageAccess, requireVerifiedAllPermissions } from "@/lib/server/auth";
+import { getPermissions } from "@/lib/server/permissions";
+import { readLogRetention } from "@/lib/server/services/activity.service";
+import { listRunning } from "@/lib/server/services/live-session.service";
+import { readCopyErrors } from "@/lib/server/services/recording-copy.service";
+import { listRecordings } from "@/lib/server/services/session-log.service";
+import { getActiveTenant } from "@/lib/server/tenant";
 import { formatDateTime } from "@/lib/utils";
-import { activityParamsSchema, toActivityFilter, toActivityQuery } from "@/lib/validation/activity";
+import { recordingParamsSchema, toRecordingQuery } from "@/lib/validation/activity";
 
-export const metadata: Metadata = { title: "Audit log" };
+export const metadata: Metadata = { title: "Recordings & logs" };
 
-export default async function ActivityPage({
-  searchParams,
-}: {
-  searchParams: Promise<Record<string, string | undefined>>;
-}) {
+const KINDS: Record<string, string> = { ssh: "SSH", telnet: "Telnet", rdp: "RDP", "browser-private": "Private browser", "browser-public": "Public browser" };
+
+const lasted = (from: Date, to: Date): string => {
+  const seconds = Math.max(0, Math.round((to.getTime() - from.getTime()) / 1000));
+  return seconds < 60 ? `${seconds} s` : `${Math.round(seconds / 60)} min`;
+};
+
+export default async function RecordingsPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const user = await requirePageAccess("/dashboard/tenant/activity");
   await requireVerifiedAllPermissions("tenant:activity");
   const tenant = await getActiveTenant(user);
 
   const search = await searchParams;
-  const { before, after } = search;
-  const params = activityParamsSchema.parse(search);
-  const query = toActivityQuery(params);
-  const isFiltered = Object.keys(query).length > 0;
+  const params = recordingParamsSchema.parse(search);
+  const query = toRecordingQuery(params);
   const pageLink = (cursor: Record<string, string>) => `?${new URLSearchParams({ ...query, ...cursor })}`;
   const [{ items, olderCursor, newerCursor }, retention, running, permissions] = await Promise.all([
-    listActivity(tenant.id, { before, after }, toActivityFilter(params)),
+    listRecordings(tenant.id, params, { before: search.before, after: search.after }),
     readLogRetention(tenant.id),
     listRunning(tenant.id),
     getPermissions(user),
   ]);
-
-  const copyErrors = await readCopyErrors(tenant.id, items.flatMap((entry) => entry.recordingId ?? []));
+  const copyErrors = await readCopyErrors(tenant.id, items.map(({ id }) => id));
 
   return (
-    <Page
-      title="Audit log"
-      description={`Who connected where and who changed what in ${tenant.name}. Entries are kept for ${retention} days.`}
-      actions={items.length > 0 && <a className={buttonVariants({ variant: "outline", size: "sm" })} href={`/api/activity/export?${new URLSearchParams(query)}`} download><Download />Export CSV</a>}
-    >
+    <Page width="full" title="Recordings & logs" description={`The recorded sessions of ${tenant.name}. They are kept for ${retention} days.`}>
+      <ActivityTabs current="/dashboard/tenant/activity" />
       <RunningSessions sessions={running} canEnd={permissions.includes("sessions:end")} />
-      <ActivityFilters key={JSON.stringify(params)} params={params} />
+      <RecordingFilters key={JSON.stringify(params)} params={params} />
       {items.length === 0 ? (
-        isFiltered ? (
-          <EmptyState icon={History} title="Nothing matches" description={params.type === "recorded" ? "No recorded session in this period. What is recorded is set under Settings, Logs." : "Choose another period or show everything."} />
-        ) : (
-          <EmptyState icon={History} title="Nothing yet" description="Connections and changes show up here." />
-        )
+        <EmptyState icon={Film} title={Object.keys(query).length ? "Nothing matches" : "No recordings yet"} description="What is recorded is set under Settings, Logs." />
       ) : (
         <Table stacked>
           <TableHeader>
             <TableRow>
-              <TableHead>When (UTC)</TableHead>
+              <TableHead>Started (UTC)</TableHead>
+              <TableHead>Type</TableHead>
+              <TableHead>Host</TableHead>
               <TableHead>Who</TableHead>
-              <TableHead>What</TableHead>
-              <TableHead>Notes</TableHead>
+              <TableHead>Lasted</TableHead>
+              <TableHead className="w-full">Notes</TableHead>
+              <TableHead><span className="sr-only">Actions</span></TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
-            {items.map((entry) => (
-              <TableRow key={entry.id}>
-                <TableCell label="When" className="whitespace-nowrap text-muted-foreground">
-                  {formatDateTime(entry.createdAt)}
+            {items.map(({ id, startedAt, endedAt, protocol, screen, hostName, actor, notes }) => (
+              <TableRow key={id}>
+                <TableCell label="Started" className="whitespace-nowrap text-muted-foreground tabular-nums">{formatDateTime(startedAt)}</TableCell>
+                <TableCell label="Type" className="whitespace-nowrap">
+                  <span className="flex items-center gap-1.5">
+                    {screen ? <Film className="size-4 text-primary" aria-hidden="true" /> : <SquareTerminal className="size-4 text-muted-foreground" aria-hidden="true" />}
+                    {KINDS[protocol] ?? (screen ? "Screen" : "Terminal")}
+                  </span>
                 </TableCell>
-                <TableCell label="Who" className="font-medium wrap-anywhere">
-                  {entry.actor}
-                </TableCell>
-                <TableCell label="What" className="wrap-anywhere">
-                  {entry.summary}
-                  {entry.recordingId && (
-                    <Link href={`/dashboard/tenant/activity/${entry.recordingId}`} className="ml-2 font-medium text-primary hover:underline">View session</Link>
-                  )}
-                  {entry.recordingId && copyErrors.has(entry.recordingId) && (
-                    <span className="block text-warning">Not copied to the remote storage yet: {copyErrors.get(entry.recordingId)}</span>
-                  )}
-                </TableCell>
+                <TableCell label="Host" className="font-medium wrap-anywhere">{hostName}</TableCell>
+                <TableCell label="Who" className="wrap-anywhere">{actor}</TableCell>
+                <TableCell label="Lasted" className="whitespace-nowrap text-muted-foreground tabular-nums">{endedAt ? lasted(startedAt, endedAt) : <Status tone="neutral">No end</Status>}</TableCell>
                 <TableCell label="Notes" className="wrap-anywhere text-muted-foreground">
-                  {entry.notes}
+                  {notes}
+                  {copyErrors.has(id) && <span className="block text-warning">Not copied to the remote storage yet: {copyErrors.get(id)}</span>}
+                </TableCell>
+                <TableCell label="Actions">
+                  <div className="flex justify-end gap-1">
+                    <ButtonLink variant="outline" size="xs" href={`/dashboard/tenant/activity/${id}`} aria-label={`${screen ? "Play" : "View"} the session of ${actor} on ${hostName}`}><Play />{screen ? "Play" : "View"}</ButtonLink>
+                    {!screen && (
+                      <a className={buttonVariants({ variant: "ghost", size: "xs" })} href={`/api/activity/recordings/${id}/text`} download aria-label={`Download the session of ${actor} on ${hostName} as text`}><Download />.txt</a>
+                    )}
+                  </div>
                 </TableCell>
               </TableRow>
             ))}
@@ -94,16 +95,8 @@ export default async function ActivityPage({
       )}
       {(olderCursor || newerCursor) && (
         <div className="flex justify-end gap-2">
-          {newerCursor && (
-            <ButtonLink variant="outline" size="sm" href={pageLink({ after: newerCursor })}>
-              Newer
-            </ButtonLink>
-          )}
-          {olderCursor && (
-            <ButtonLink variant="outline" size="sm" href={pageLink({ before: olderCursor })}>
-              Older
-            </ButtonLink>
-          )}
+          {newerCursor && <ButtonLink variant="outline" size="sm" href={pageLink({ after: newerCursor })}>Newer</ButtonLink>}
+          {olderCursor && <ButtonLink variant="outline" size="sm" href={pageLink({ before: olderCursor })}>Older</ButtonLink>}
         </div>
       )}
     </Page>

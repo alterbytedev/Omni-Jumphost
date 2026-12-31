@@ -126,8 +126,8 @@ describe("listActivity", () => {
   it("filters by kind and period, on the first page and past a cursor", async () => {
     const from = new Date("2026-12-01T00:00:00Z");
     db.activityLog.findMany.mockResolvedValue(entries(2));
-    await listActivity("c", {}, { type: "recorded", from });
-    expect(first().where).toEqual({ tenantId: "c", createdAt: { gte: from, lt: undefined }, action: "session.connected", recordingId: { not: null } });
+    await listActivity("c", {}, { type: "sessions", from });
+    expect(first().where).toEqual({ tenantId: "c", createdAt: { gte: from, lt: undefined }, action: { startsWith: "session." } });
 
     db.$queryRaw.mockResolvedValue(entries(2, 30));
     await listActivity("c", { before: cursor(29) }, { type: "changes", from });

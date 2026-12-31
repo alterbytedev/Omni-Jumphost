@@ -102,7 +102,6 @@ function nextTo(tenantId: string, edge: { createdAt: Date; id: string }, directi
     ...(filter.to ? [Prisma.sql`"createdAt" < ${filter.to.toISOString()}::timestamp(3)`] : []),
     ...(filter.type === "sessions" ? [Prisma.sql`action LIKE 'session.%'`] : []),
     ...(filter.type === "changes" ? [Prisma.sql`action NOT LIKE 'session.%'`] : []),
-    ...(filter.type === "recorded" ? [Prisma.sql`action = 'session.connected' AND "recordingId" IS NOT NULL`] : []),
   ];
   const order = direction === "older" ? Prisma.sql`"createdAt" DESC, id DESC` : Prisma.sql`"createdAt" ASC, id ASC`;
   return Prisma.sql`SELECT id, actor, summary, notes, "recordingId", "createdAt" FROM "ActivityLog"
@@ -117,8 +116,6 @@ function matching(tenantId: string, { type, from, to }: ActivityFilter): Prisma.
     ...((from || to) && { createdAt: { gte: from, lt: to } }),
     ...(type === "sessions" && session),
     ...(type === "changes" && { NOT: session }),
-    // One line for each recording: the one of its start.
-    ...(type === "recorded" && { action: "session.connected", recordingId: { not: null } }),
   };
 }
 

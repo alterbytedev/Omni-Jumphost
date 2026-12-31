@@ -30,7 +30,7 @@ vi.mock("@/config/env", async (load) => {
 });
 vi.mock("@/lib/server/prisma", () => ({ prisma: db }));
 vi.mock("@/lib/server/services/activity.service", () => ({ logActivity }));
-vi.mock("@/lib/server/services/host.service", () => ({ findHostName: async () => "Windows" }));
+vi.mock("@/lib/server/services/host.service", () => ({ findHostName: async () => "Windows", findHostProtocol: async () => "rdp" }));
 // The real one is tested with the routes: here only that the route asks for the permission.
 vi.mock("@/lib/server/api-helpers", async (load) => ({
   ...(await load<typeof import("@/lib/server/api-helpers")>()),

@@ -5,6 +5,7 @@ import { env } from "@/config/env";
 import { fieldError, parseForm, type ActionResult } from "@/lib/forms";
 import { withActionPermission } from "@/lib/server/action-helpers";
 import { listPublicBrowsers, removePublicBrowser } from "@/lib/server/browser-runner";
+import { confirmOwnPassword } from "@/lib/server/confirm-password";
 import { getPermissions } from "@/lib/server/permissions";
 import { reportError } from "@/lib/server/report-error";
 import { logActivity } from "@/lib/server/services/activity.service";
@@ -18,6 +19,7 @@ import { getActiveTenant } from "@/lib/server/tenant";
 import { hasVault } from "@/lib/server/vault";
 import { canAskLogin, folderSchema, hostSchema, isBrowser, sshKeySchema, type HostDetails } from "@/lib/validation/host";
 import { importHostsSchema } from "@/lib/validation/host-import";
+import { passwordConfirmSchema } from "@/lib/validation/user";
 import type { KnownHostKey, SshKeyInfo } from "@/lib/types";
 import type { AuthUser } from "./auth";
 
@@ -165,9 +167,19 @@ export async function renameFolder(path: string, formData: FormData): Promise<Ac
   });
 }
 
-export async function deleteFolder(path: string): Promise<ActionResult> {
+/** A folder with hosts in it takes the password of who deletes it. An empty one only the confirmation. */
+export async function deleteFolder(path: string, formData: FormData): Promise<ActionResult> {
   return withActionPermission(["hosts:manage"], async (user) => {
-    if (!(await folderService.deleteFolder(await context(user), path))) return { error: "Move or delete what is in this folder first." };
+    const ctx = await context(user);
+    if (await folderService.countHostsIn(ctx.tenant.id, path)) {
+      const parsed = parseForm(passwordConfirmSchema, formData);
+      if (!parsed.success) return parsed;
+      const refused = await confirmOwnPassword(parsed.data.password);
+      if (refused) return refused;
+    }
+    const hosts = await folderService.deleteFolder(ctx, path);
+    if (!hosts) return { error: FOLDER_PROBLEMS.missing };
+    await Promise.all(hosts.map((id) => dropBrowser(ctx.tenant.id, id)));
     refresh();
     return { success: true };
   });

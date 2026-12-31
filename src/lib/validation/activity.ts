@@ -1,8 +1,8 @@
 import { z } from "zod";
 
-/** The filter of the audit log, as it stands in the address of the page. What makes no sense is left out. */
+/** The filter of the activity log, as it stands in the address of the page. What makes no sense is left out. */
 
-export const ACTIVITY_TYPES = ["all", "changes", "sessions", "recorded"] as const;
+export const ACTIVITY_TYPES = ["all", "changes", "sessions"] as const;
 export type ActivityType = (typeof ACTIVITY_TYPES)[number];
 
 export const ACTIVITY_RANGES = ["all", "24h", "7d", "30d", "custom"] as const;
@@ -44,4 +44,24 @@ export function toActivityQuery({ type, range, from, to }: ActivityParams): Reco
     ...(range === "custom" && from && { from }),
     ...(range === "custom" && to && { to }),
   };
+}
+
+export const RECORDING_KINDS = ["all", "ssh", "telnet", "rdp", "browser"] as const;
+export type RecordingKind = (typeof RECORDING_KINDS)[number];
+
+export const recordingParamsSchema = z.object({
+  kind: z.enum(RECORDING_KINDS).catch("all"),
+  range: z.enum(["all", "24h", "7d", "30d"]).catch("all"),
+  q: z.string().trim().max(100).catch(""),
+});
+export type RecordingParams = z.infer<typeof recordingParamsSchema>;
+
+/** From when a period counts, or undefined for all time. */
+export function since(range: ActivityRange, now = new Date()): Date | undefined {
+  const hours = HOURS[range];
+  return hours ? new Date(now.getTime() - hours * 3_600_000) : undefined;
+}
+
+export function toRecordingQuery({ kind, range, q }: RecordingParams): Record<string, string> {
+  return { ...(kind !== "all" && { kind }), ...(range !== "all" && { range }), ...(q && { q }) };
 }

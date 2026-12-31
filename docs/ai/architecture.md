@@ -39,7 +39,7 @@ who signs up is in it, and no text says "tenant": `src/lib/tenant-words.ts` has 
 | `src/lib/typed-lines.ts` | `typedLines`: the lines typed in a recorded terminal session |
 | `src/lib/transcript.ts` | `lastOutput`: the end of a recorded terminal that a browser shows (`SHOWN_LINES`); `plainText`: all of it for a .txt file |
 | `src/lib/server/ssh-key.ts` | SSH keys in the formats of OpenSSH: `newKeyPair`, `publicKeyOf` |
-| `src/lib/host-folders.ts` | Paths of host folders: `allFolders`, `parentFolder`, `inFolder` |
+| `src/lib/host-folders.ts` | Paths of host folders: `allFolders`, `parentFolder`, `inFolder`, `folderRows` |
 | `src/lib/reorder.ts` | `moveItem`, for a list or board after a card moved |
 | `src/lib/i18n/` | The texts in two languages | <!-- i18n:start, i18n:end -->
 | `src/lib/rbac/` | Everything about roles and permissions: what exists, the roles, and which role has what. Import from `@/lib/rbac` |

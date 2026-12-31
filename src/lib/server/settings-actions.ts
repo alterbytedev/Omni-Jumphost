@@ -1,16 +1,14 @@
 "use server";
 
-import { APIError } from "better-auth";
 import { revalidatePath } from "next/cache";
-import { headers } from "next/headers";
 import type { z } from "zod";
 import { fieldError, parseForm } from "@/lib/forms";
 import { recordingSettingSchema, storageSchema } from "@/lib/validation/recording";
 import { appNameSchema, emailChangeSchema, storageChangeSchema } from "@/lib/validation/settings";
 import { passwordConfirmSchema } from "@/lib/validation/user";
 import { withActionPermission, type ActionResult } from "./action-helpers";
-import { auth } from "./better-auth";
 import type { AuthUser } from "./auth";
+import { confirmOwnPassword } from "./confirm-password";
 import { sendTestEmail } from "./email";
 import { checkRateLimit } from "./rate-limit";
 import { saveRecordingSetting } from "./services/recording-settings.service";
@@ -20,16 +18,6 @@ import { logSecurity } from "./services/security-log.service";
 import * as settings from "./settings";
 
 const SITE = "/dashboard/platform/site";
-
-/** Whether the person at the keyboard is the one who signed in. Counts towards the limit "own-password". */
-async function confirmOwnPassword(password: string): Promise<ActionResult> {
-  try {
-    await auth.api.verifyPassword({ body: { password }, headers: await headers() });
-  } catch (error) {
-    if (!(error instanceof APIError) || error.statusCode >= 500) throw error;
-    return fieldError("password", error.statusCode === 429 ? error.message : "This is not your password");
-  }
-}
 
 async function saved(actor: AuthUser, detail: string): Promise<ActionResult> {
   // Names only, never a value.

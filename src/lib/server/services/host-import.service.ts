@@ -1,7 +1,7 @@
 import "server-only";
 
 import { randomUUID } from "node:crypto";
-import { parseCsv } from "@/lib/csv";
+import { parseCsv, toCsvFile } from "@/lib/csv";
 import { prisma } from "@/lib/server/prisma";
 import { logActivity, type ActivityContext } from "@/lib/server/services/activity.service";
 import { toData } from "@/lib/server/services/host.service";
@@ -9,7 +9,7 @@ import { seal } from "@/lib/server/vault";
 import { canAskLogin, hostSchema, type HostInput } from "@/lib/validation/host";
 import { IMPORT_COLUMNS, MOST_IMPORTED } from "@/lib/validation/host-import";
 
-/** Hosts from a CSV file: all of them, or none when a line is wrong. */
+/** Hosts from a CSV file: all of them, or none when a line is wrong. And the hosts as such a file. */
 
 type Line = HostInput & { password: string };
 
@@ -66,4 +66,16 @@ export async function importCsv(ctx: ActivityContext, text: string): Promise<{ a
     await logActivity(ctx, "host.imported", `imported ${data.length} hosts from a CSV file`);
   }
   return { added: data.length, skipped: hosts.length - data.length };
+}
+
+/** The columns of the import, with no password in any line: a saved one never leaves the server. */
+export async function exportCsv(ctx: ActivityContext): Promise<string> {
+  // All: the file holds every host.
+  const hosts = await prisma.host.findMany({
+    where: { tenantId: ctx.tenant.id },
+    select: { name: true, protocol: true, address: true, port: true, username: true, folder: true, notes: true },
+    orderBy: [{ folder: "asc" }, { name: "asc" }],
+  });
+  await logActivity(ctx, "host.exported", `exported ${hosts.length} hosts to a CSV file`);
+  return toCsvFile([[...IMPORT_COLUMNS], ...hosts.map((host) => IMPORT_COLUMNS.map((column) => (column === "password" ? "" : host[column])))]);
 }

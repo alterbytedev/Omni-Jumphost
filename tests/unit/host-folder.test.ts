@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const { db, logActivity } = vi.hoisted(() => ({
   db: {
     hostFolder: { findMany: vi.fn(), createMany: vi.fn(), deleteMany: vi.fn() },
-    host: { findMany: vi.fn(), findFirst: vi.fn(), updateMany: vi.fn() },
+    host: { findMany: vi.fn(), updateMany: vi.fn(), deleteMany: vi.fn() },
     hostGrant: { updateMany: vi.fn(), deleteMany: vi.fn() },
     $transaction: vi.fn(),
   },
@@ -12,7 +12,7 @@ const { db, logActivity } = vi.hoisted(() => ({
 vi.mock("@/lib/server/prisma", () => ({ prisma: db }));
 vi.mock("@/lib/server/services/activity.service", () => ({ logActivity }));
 
-import { allFolders, folderName, parentFolder } from "@/lib/host-folders";
+import { allFolders, folderName, folderRows, parentFolder } from "@/lib/host-folders";
 import { createFolder, deleteFolder, listFolders, renameFolder } from "@/lib/server/services/host-folder.service";
 
 const ctx = { tenant: { id: "mine" }, user: { id: "me", email: "me@example.com" } };
@@ -27,6 +27,14 @@ describe("folders", () => {
   it("are paths", () => {
     expect(allFolders(["b/c", "a", ""])).toEqual(["a", "b", "b/c"]);
     expect([folderName("a/b"), parentFolder("a/b"), parentFolder("a")]).toEqual(["b", "a", ""]);
+  });
+
+  it("make a tree: in each folder its folders first, then its hosts", () => {
+    const hosts = [{ folder: "", label: "Loose" }, { folder: "a/b", label: "Deep" }, { folder: "a", label: "Core" }];
+    const shown = (closed: string[], word = "") => folderRows(allFolders(hosts.map(({ folder }) => folder)), hosts, new Set(closed), word).map(({ depth, folder, host }) => `${depth} ${folder ?? host.label}`);
+    expect(shown([])).toEqual(["0 a", "1 a/b", "2 Deep", "1 Core", "0 Loose"]);
+    expect(shown(["a/b"])).toEqual(["0 a", "1 a/b", "1 Core", "0 Loose"]);
+    expect(shown([], "deep")).toEqual(["0 a", "1 a/b", "2 Deep"]);
   });
 
   it("are the made ones and the ones of hosts, of one tenant", async () => {
@@ -48,12 +56,15 @@ describe("folders", () => {
     expect(db.hostGrant.updateMany).toHaveBeenCalledWith({ where: { tenantId: "mine", folder: "Jakarta" }, data: { folder: "Bandung" } });
   });
 
-  it("are deleted only when nothing is in them, with their grants", async () => {
-    expect(await deleteFolder(ctx, "Jakarta")).toBe(false);
-    db.host.findFirst.mockResolvedValue({ id: "h1" });
-    expect(await deleteFolder(ctx, "Lab")).toBe(false);
-    db.host.findFirst.mockResolvedValue(null);
-    expect(await deleteFolder(ctx, "Lab")).toBe(true);
-    expect(db.hostGrant.deleteMany).toHaveBeenCalledWith({ where: { tenantId: "mine", folder: "Lab" } });
+  it("are deleted with all in them: folders, hosts and grants", async () => {
+    expect(await deleteFolder(ctx, "Nowhere")).toBeNull();
+    expect(db.host.deleteMany).not.toHaveBeenCalled();
+    db.host.findMany.mockResolvedValueOnce([{ folder: "Jakarta/Switches" }]).mockResolvedValueOnce([{ id: "h1" }]);
+    expect(await deleteFolder(ctx, "Jakarta")).toEqual(["h1"]);
+    const inside = { OR: [{ folder: "Jakarta" }, { folder: { startsWith: "Jakarta/" } }] };
+    expect(db.host.findMany).toHaveBeenLastCalledWith({ where: { tenantId: "mine", ...inside }, select: { id: true } });
+    expect(db.host.deleteMany).toHaveBeenCalledWith({ where: { tenantId: "mine", id: { in: ["h1"] } } });
+    expect(db.hostFolder.deleteMany).toHaveBeenCalledWith({ where: { tenantId: "mine", path: { in: ["Jakarta", "Jakarta/Switches"] } } });
+    expect(db.hostGrant.deleteMany).toHaveBeenCalledWith({ where: { tenantId: "mine", ...inside } });
   });
 });

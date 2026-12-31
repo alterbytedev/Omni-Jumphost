@@ -516,6 +516,8 @@ model SessionRecording {
   /// Email, so it stays when the person goes.
   actor     String
   hostName  String
+  /// Of the host at that time: "ssh", "telnet", "rdp" or a browser. "" when not known
+  protocol  String   @default("")
   notes     String?
   startedAt DateTime @default(now())
   endedAt   DateTime?

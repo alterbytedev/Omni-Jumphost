@@ -53,15 +53,27 @@ export async function renameFolder(ctx: ActivityContext, path: string, name: str
   return "saved";
 }
 
-/** False when something is in it. Its grants go with it, else a new folder of this name would get them. */
-export async function deleteFolder(ctx: ActivityContext, path: string): Promise<boolean> {
+/** How many hosts are in this folder, and in the folders in it. */
+export async function countHostsIn(tenantId: string, path: string): Promise<number> {
+  return prisma.host.count({ where: { tenantId, OR: [{ folder: path }, { folder: { startsWith: `${path}/` } }] } });
+}
+
+/**
+ * The folder with all in it: folders, hosts and the access given on them. Access goes too, else a new folder of
+ * this name would get it. The ids of the deleted hosts, or null when the folder is not there.
+ */
+export async function deleteFolder(ctx: ActivityContext, path: string): Promise<string[] | null> {
   const tenantId = ctx.tenant.id;
-  if ((await listFolders(tenantId)).some((folder) => folder.startsWith(`${path}/`))) return false;
-  if (await prisma.host.findFirst({ where: { tenantId, folder: path }, select: { id: true } })) return false;
+  const folders = await listFolders(tenantId);
+  if (!folders.includes(path)) return null;
+  const inside = { OR: [{ folder: path }, { folder: { startsWith: `${path}/` } }] };
+  // All: what one folder holds.
+  const hosts = await prisma.host.findMany({ where: { tenantId, ...inside }, select: { id: true } });
   await prisma.$transaction([
-    prisma.hostFolder.deleteMany({ where: { tenantId, path } }),
-    prisma.hostGrant.deleteMany({ where: { tenantId, folder: path } }),
+    prisma.host.deleteMany({ where: { tenantId, id: { in: hosts.map(({ id }) => id) } } }),
+    prisma.hostFolder.deleteMany({ where: { tenantId, path: { in: folders.filter((folder) => inFolder(folder, path)) } } }),
+    prisma.hostGrant.deleteMany({ where: { tenantId, ...inside } }),
   ]);
-  await logActivity(ctx, "folder.deleted", `deleted the folder “${path}”`);
-  return true;
+  await logActivity(ctx, "folder.deleted", `deleted the folder “${path}”${hosts.length ? ` with ${hosts.length === 1 ? "1 host" : `${hosts.length} hosts`} in it` : ""}`);
+  return hosts.map(({ id }) => id);
 }

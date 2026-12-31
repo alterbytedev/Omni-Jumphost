@@ -118,7 +118,7 @@ opens**; answers come back on the same connection, so a stateful firewall needs 
 | **Files** | File Explorer over SCP, SFTP and SMB, and a drive in Windows |
 | **Access** | Grants per person or group, for a host or a folder, with a last day |
 | **Accounts** | Set up in the browser. A new person gets a one-time link to choose a password, without email. [Second step and passkeys](./docs/guide/sign-in-security.md) |
-| **Records** | SSH and Telnet sessions are recorded, input and output, and the screens of RDP and browsers when a super admin turns that on, kept as long as the admin sets. Audit log: who connected to which host, with the notes typed before connecting, who was refused and who changed what, with CSV export. Also a security log and an error log |
+| **Records** | SSH and Telnet sessions are recorded, input and output, and the screens of RDP and browsers when a super admin turns that on, kept as long as the admin sets. Recordings & logs: who connected to which host, with the notes typed before connecting, who was refused and who changed what, with CSV export. Also a security log and an error log |
 | **Screen** | Light and dark, for desktop and phone |
 
 Passwords of people are hashed with Argon2id, passwords and SSH private keys of hosts are encrypted with `VAULT_KEY`. The key of an SSH

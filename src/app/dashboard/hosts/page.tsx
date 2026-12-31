@@ -3,8 +3,9 @@ import { Server } from "lucide-react";
 import { ImportHostsButton } from "@/components/dashboard/hosts/HostForms";
 import { HostExplorer } from "@/components/dashboard/hosts/HostExplorer";
 import { HostsConsole } from "@/components/dashboard/hosts/HostsConsole";
+import { SshKeyList } from "@/components/dashboard/hosts/SshKeys";
 import { Page } from "@/components/layout/Page";
-import { ButtonLink, EmptyState } from "@/components/ui";
+import { ButtonLink, EmptyState, Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui";
 import { env } from "@/config/env";
 import { requirePageAccess } from "@/lib/server/auth";
 import { markRunning } from "@/lib/server/browser-runner";
@@ -29,6 +30,13 @@ export default async function HostsPage() {
   // Empty folders are for who fills them.
   const [folders, sshKeys] = canManage ? await Promise.all([listFolders(tenant.id), listSshKeys(tenant.id)]) : [[], []];
 
+  const tree = (
+    <>
+      {hosts.length === 0 && env.targets.length > 0 && canManage && <div><ImportHostsButton count={env.targets.length} /></div>}
+      <HostExplorer hosts={hosts} folders={folders} canManage={canManage} canGrant={canGrant} />
+    </>
+  );
+
   return (
     <HostsConsole
       hosts={hosts}
@@ -38,11 +46,17 @@ export default async function HostsPage() {
         }>
           {hosts.length === 0 && folders.length === 0 && !canManage ? (
             <EmptyState icon={Server} title="No hosts" description="An admin of your tenant can give you access to hosts." />
+          ) : canManage ? (
+            <Tabs defaultValue="hosts">
+              <TabsList variant="line">
+                <TabsTrigger value="hosts">Hosts</TabsTrigger>
+                <TabsTrigger value="keys">SSH keys ({sshKeys.length})</TabsTrigger>
+              </TabsList>
+              <TabsContent value="hosts" className="space-y-2">{tree}</TabsContent>
+              <TabsContent value="keys"><SshKeyList keys={sshKeys} /></TabsContent>
+            </Tabs>
           ) : (
-            <>
-              {hosts.length === 0 && env.targets.length > 0 && canManage && <div><ImportHostsButton count={env.targets.length} /></div>}
-              <HostExplorer hosts={hosts} folders={folders} sshKeys={sshKeys} canManage={canManage} canGrant={canGrant} />
-            </>
+            tree
           )}
         </Page>
       }

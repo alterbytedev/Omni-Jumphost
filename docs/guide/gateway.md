@@ -122,19 +122,21 @@ Sessions start only when the page is open at `PUBLIC_URL`. A second name that le
 An admin of the tenant adds them with **Add** above the tree, or **Add host** on All Hosts, and changes or deletes
 them with a right-click on the host or in the list. A connection uses a change at once.
 
-- **Folders:** All Hosts shows them like files. **New folder** makes one in the folder on show, the pencil renames it,
-  and only an empty one can be deleted. The form of a host chooses from them.
+- **Folders:** All Hosts shows them as one tree that opens and closes. Each folder has buttons to add a host or a folder
+  in it, to give access, to rename and to delete. Deleting a folder deletes all in it, hosts too, with a warning; with
+  hosts in it, the person also enters their password. Deleting one host asks only to confirm.
 - **Notes:** before every connect the page asks for them, such as a ticket number. They go into the activity log.
-- **Recordings:** **Audit log** in the menu has **View session** beside a recorded session. A super admin chooses in
+- **Recordings:** **Recordings & logs** in the menu lists the recorded sessions, filtered by kind (SSH, Telnet, RDP,
+  browser), period, person, host or notes, with **View** or **Play**. Its tab **Activity log** has every line. A super admin chooses in
   **Settings → Logs** what is recorded: SSH and Telnet (on at first), RDP and browsers (off). Who connects is
   told. Keys typed in a desktop or browser are not recorded. The screens are films in the volume `recordings`: **not
   encrypted**, without a limit of size, in no backup of the database, and deleted when the time of the log is over.
   A recorded terminal shows its last 2000 lines, so a long session still opens at once. **Download .txt** has all of it
-  as plain text (a full-screen program such as an editor comes out mixed up); who downloads is in the audit log.
+  as plain text (a full-screen program such as an editor comes out mixed up); who downloads is in the activity log.
 - **Remote storage:** under **Settings → Logs** a super admin can have each finished recording copied to an
   S3-compatible bucket, or an SFTP, SMB or WebDAV server, with a short how-to behind **?**. Screens go as `.guac`,
   terminals as [asciinema](https://docs.asciinema.org/manual/asciicast/v2/) `.cast` files, **not encrypted** there.
-  The gateway sends them, once a minute; what fails is tried again, and the audit log says why. Only recordings made
+  The gateway sends them, once a minute; what fails is tried again, and the list of recordings says why. Only recordings made
   after the storage was set are copied, and a session without a written end only after two days. The local screen
   file is kept unless the switch to delete it is on. The time of the log also removes the copies. An S3 or WebDAV
   file is sent in one piece, so the limit of the provider for one upload counts. For a folder on the server of the
@@ -142,7 +144,9 @@ them with a right-click on the host or in the list. A connection uses a change a
 - **Import CSV** (`hosts:manage`): a file or pasted lines. The first line names the columns `name, protocol, address,
   port, username, password, folder, notes`. A line without a password becomes a host that asks for it. One wrong line
   and nothing is imported. A name that is in the folder already is left out. At most 500 hosts at once.
-- **SSH keys:** one list for all hosts, under **SSH keys** on All Hosts. **New key** makes one (Ed25519, or RSA for old
+  **Export CSV** saves all hosts in the same columns, with the password column empty: passwords and SSH keys never
+  leave the server this way, so an imported copy asks for the password at each connect.
+- **SSH keys:** one list for all hosts, on the tab **SSH keys** of All Hosts. **New key** makes one (Ed25519, or RSA for old
   devices) or takes yours, uploaded or pasted. Choose it in the form of a host and put its public key on the server, in
   `~/.ssh/authorized_keys`. A private key is never shown again. A key that a host uses cannot be deleted.
 - **The password** is saved encrypted with `VAULT_KEY`, and is never shown again. Another protocol, address, port or
@@ -170,9 +174,9 @@ The server must offer TLS or NLA. The gateway must reach its port 3389.
 
 ## Running sessions and limits
 
-Below it the log is filtered by kind (all, changes, sessions, recorded sessions) and period (24 hours, 7 days, 30 days, or a from and to in UTC); the CSV export takes the same filter.
+Below it the log is filtered by kind (all, changes, sessions) and period (24 hours, 7 days, 30 days, or a from and to in UTC); the CSV export takes the same filter.
 
-**Audit log → Running now** lists the sessions that are open, also always-on ones that nobody looks at. **End** closes
+**Recordings & logs → Running now** lists the sessions that are open, also always-on ones that nobody looks at. **End** closes
 one at once; the person reads that an administrator ended it, and the log has who did it and the reason.
 
 A session also ends by itself:
@@ -239,7 +243,7 @@ It reads the step from the reason of the gateway: a new or changed message has t
 The first connection saves the SSH key of the host, or the certificate of an RDP server. Compare it with the device itself the first time. When the key changes later, the
 gateway refuses the host before it sends the password. Is the new key right, for example after a new
 installation? Open **Edit** on the host (`hosts:manage`): **Host key** shows the trusted fingerprint and the refused one,
-and **Trust the new key** saves it, with a line in the audit log. The command line still works:
+and **Trust the new key** saves it, with a line in the activity log. The command line still works:
 
 ```bash
 docker compose exec gateway node src/host-keys.ts                        # shows the saved keys

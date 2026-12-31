@@ -36,6 +36,11 @@ export async function findHostName(tenantId: string, id: string): Promise<string
   return (await prisma.host.findFirst({ where: { id, tenantId }, select: { name: true } }))?.name;
 }
 
+/** To keep with a recording, so its kind is known when the host is gone. */
+export async function findHostProtocol(tenantId: string, id: string): Promise<string> {
+  return (await prisma.host.findFirst({ where: { id, tenantId }, select: { protocol: true } }))?.protocol ?? "";
+}
+
 /** For the form, of who may manage hosts. Null when it is not there. */
 export async function readHost(tenantId: string, id: string): Promise<HostDetails | null> {
   const row = await prisma.host.findFirst({
