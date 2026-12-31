@@ -1,12 +1,43 @@
 "use client";
 
 import { useState } from "react";
-import { Plus, Trash2 } from "lucide-react";
+import { CircleHelp, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
-import { Button, ConfirmDialog, CopyButton, FileDrop, Form, FormField, Input, Modal, ModalActions, NativeSelect, NativeSelectOption, PasswordInput, SegmentedControl, SubmitButton, Textarea } from "@/components/ui";
+import { Button, CodeBlock, ConfirmDialog, CopyButton, FileDrop, Form, FormField, InlineCode, Input, Modal, ModalActions, NativeSelect, NativeSelectOption, PasswordInput, SegmentedControl, SubmitButton, Textarea } from "@/components/ui";
 import { addSshKey, deleteSshKey } from "@/lib/server/host-actions";
 import type { SshKeyInfo } from "@/lib/types";
 import { sshKeySchema } from "@/lib/validation/host";
+
+/** Adds the key once, and sets the rights that sshd wants. The public key has plain characters only, see ssh-key.ts. */
+const installScript = (publicKey: string) => `mkdir -p ~/.ssh && chmod 700 ~/.ssh
+touch ~/.ssh/authorized_keys && chmod 600 ~/.ssh/authorized_keys
+KEY='${publicKey}'
+grep -qxF "$KEY" ~/.ssh/authorized_keys || printf '\\n%s\\n' "$KEY" >> ~/.ssh/authorized_keys`;
+
+/** A question mark beside "Copy public key": where the key goes, with a script that puts it there. */
+export function PublicKeyHelp({ publicKey }: { publicKey: string }) {
+  const [isOpen, setIsOpen] = useState(false);
+  const script = installScript(publicKey);
+  return (
+    <>
+      <Button variant="ghost" size="icon-xs" aria-label="How to put the public key on a server" title="How to put it on a server" onClick={() => setIsOpen(true)}><CircleHelp /></Button>
+      <Modal open={isOpen} onOpenChange={setIsOpen} title="Put the public key on the server" size="lg">
+        <ol className="list-decimal space-y-1 pl-5">
+          <li>Sign in to the server as the <strong>same user</strong> as the username of the host.</li>
+          <li>The key goes into the file <InlineCode>~/.ssh/authorized_keys</InlineCode>, one key on each line.</li>
+          <li>Copy the script below, paste it in the terminal of the server and press Enter. No editor is needed.</li>
+        </ol>
+        <CodeBlock title="Linux, macOS, BSD">{script}</CodeBlock>
+        <p className="text-muted-foreground">Rather by hand? Open the file with <InlineCode>nano ~/.ssh/authorized_keys</InlineCode>, paste the public key on a new line, then save with Ctrl+O, Enter and Ctrl+X. Switches and routers have commands of their own for this.</p>
+        <ModalActions>
+          <Button variant="outline" onClick={() => setIsOpen(false)}>Close</Button>
+          <CopyButton variant="outline" text={publicKey}>Copy public key</CopyButton>
+          <CopyButton text={script}>Copy script</CopyButton>
+        </ModalActions>
+      </Modal>
+    </>
+  );
+}
 
 /** Makes a key or takes one, and then shows its public key. */
 function NewKeyForm({ onSaved, onClose }: { onSaved?: (id: string) => void; onClose: () => void }) {
@@ -27,6 +58,7 @@ function NewKeyForm({ onSaved, onClose }: { onSaved?: (id: string) => void; onCl
         <p>Put this public key on the server, as a line of <code>~/.ssh/authorized_keys</code>.</p>
         <Textarea readOnly rows={4} aria-label="Public key" className="font-mono text-xs break-all" value={made} />
         <ModalActions>
+          <PublicKeyHelp publicKey={made} />
           <CopyButton variant="outline" text={made}>Copy public key</CopyButton>
           <Button onClick={onClose}>Done</Button>
         </ModalActions>
@@ -103,6 +135,7 @@ export function SshKeysDialog({ keys, open, onClose }: { keys: SshKeyInfo[]; ope
                   <p className="text-xs text-muted-foreground">{key.publicKey.split(" ")[0]} · {key.hosts === 1 ? "1 host" : `${key.hosts} hosts`}</p>
                 </div>
                 <CopyButton variant="outline" size="xs" text={key.publicKey}>Copy public key</CopyButton>
+                <PublicKeyHelp publicKey={key.publicKey} />
                 <Button variant="ghost" size="icon-xs" className="text-destructive" aria-label={`Delete the key ${key.name}`} title={key.hosts ? "A host uses it" : "Delete"} disabled={key.hosts > 0} onClick={() => setRemove(key)}><Trash2 /></Button>
               </li>
             ))}

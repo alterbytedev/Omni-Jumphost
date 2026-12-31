@@ -8,7 +8,7 @@ import { addHost, deleteHost, importHosts, loadFolders, loadHost, loadSshKeys, u
 import type { HostInfo, SshKeyInfo } from "@/lib/types";
 import { HOST_PROTOCOLS, PROTOCOL_NAMES, hostSchema, isBrowser, type HostDetails, type HostProtocol } from "@/lib/validation/host";
 import { closeHost } from "./session-store";
-import { NewKeyDialog } from "./SshKeys";
+import { NewKeyDialog, PublicKeyHelp } from "./SshKeys";
 
 /** A choice from the folders that there are. New ones are made on All Hosts. */
 function FolderField({ saved = "" }: { saved?: string }) {
@@ -104,7 +104,12 @@ export function HostFields({ host, folder, onDone }: { host?: HostDetails; folde
           </FormField>
           <div className="flex flex-wrap gap-2">
             <Button variant="outline" size="xs" onClick={() => setIsAddingKey(true)}><Plus />New key</Button>
-            {chosen && <CopyButton variant="outline" size="xs" text={chosen.publicKey}>Copy public key</CopyButton>}
+            {chosen && (
+              <>
+                <CopyButton variant="outline" size="xs" text={chosen.publicKey}>Copy public key</CopyButton>
+                <PublicKeyHelp publicKey={chosen.publicKey} />
+              </>
+            )}
           </div>
         </div>
       )}
