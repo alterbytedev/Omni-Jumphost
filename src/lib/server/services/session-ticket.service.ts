@@ -65,11 +65,15 @@ function issue(grant: Ticket["grant"]): string {
 export const issueFilesTicket = (owner: FileOwner): { ticket: string } => ({ ticket: issue({ owner }) });
 
 /** A ticket for a session with a host, or why there is none. */
-export async function issueTicket({ tenantId, userId }: FileOwner, { target: id, width = 1280, height = 800, notes = "" }: StartSession, seesAll: boolean): Promise<{ ticket: string } | { error: string }> {
+export async function issueTicket({ tenantId, userId }: FileOwner, { target: id, width = 1280, height = 800, notes = "", ...typed }: StartSession, seesAll: boolean): Promise<{ ticket: string } | { error: string }> {
   // The same answer as for a host that is not there, so nobody learns which ids exist.
   const found = (await findVisibleHost(tenantId, { userId, seesAll }, id)) && (await readLogin(tenantId, id));
   if (!found) return { error: "This host does not exist" };
-  const { type, host, port, username, password, privateKey, passphrase, oldAlgorithms } = found;
+  const { type, host, port, privateKey, passphrase, oldAlgorithms, askLogin } = found;
+  // Else what a person typed is ignored: nobody signs in to a saved login as someone else.
+  const username = askLogin ? found.username || typed.username || "" : found.username;
+  const password = askLogin ? typed.password || "" : found.password;
+  if (askLogin && (!username || !password)) return { error: "Enter the username and the password of this host." };
   if (password === null || privateKey === null) return { error: "The saved login cannot be read, because VAULT_KEY changed. Edit the host and type it again." };
   const [record, limits] = await Promise.all([isRecorded(type), readSessionLimits(tenantId)]);
   return {

@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { Button, Checkbox, ConfirmDialog, CopyButton, Form, FormField, Input, ModalActions, NativeSelect, NativeSelectOption, PasswordInput, SidePanel, Spinner, SubmitButton, Textarea } from "@/components/ui";
 import { addHost, deleteHost, importHosts, loadFolders, loadHost, loadSshKeys, updateHost } from "@/lib/server/host-actions";
 import type { HostInfo, SshKeyInfo } from "@/lib/types";
-import { HOST_PROTOCOLS, PROTOCOL_NAMES, hostSchema, isBrowser, type HostDetails, type HostProtocol } from "@/lib/validation/host";
+import { HOST_PROTOCOLS, PROTOCOL_NAMES, canAskLogin, hostSchema, isBrowser, type HostDetails, type HostProtocol } from "@/lib/validation/host";
 import { HostKey } from "./HostKey";
 import { closeHost } from "./session-store";
 import { NewKeyDialog, PublicKeyHelp } from "./SshKeys";
@@ -56,6 +56,8 @@ function useSshKeys() {
 export function HostFields({ host, folder, onDone }: { host?: HostDetails; folder?: string; onDone: () => void }) {
   const [protocol, setProtocol] = useState<HostProtocol>(host?.protocol ?? "ssh");
   const browser = isBrowser(protocol);
+  const [asks, setAsks] = useState(host?.askLogin ?? false);
+  const askable = canAskLogin(protocol);
   const [keys, reloadKeys] = useSshKeys();
   const [key, setKey] = useState(host?.sshKeyId ?? "");
   const [isAddingKey, setIsAddingKey] = useState(false);
@@ -91,6 +93,13 @@ export function HostFields({ host, folder, onDone }: { host?: HostDetails; folde
       <FormField name="username" label="Username" hint="With a Windows domain: DOMAIN\username. Telnet: empty when not asked">
         <Input defaultValue={host?.username} autoComplete="off" />
       </FormField>
+      {askable && (
+        <FormField name="askLogin" label="Ask at each connect" hint="No password is saved. The person types it">
+          <Checkbox defaultChecked={host?.askLogin} onChange={(event) => setAsks(event.target.checked)} />
+        </FormField>
+      )}
+      {!(askable && asks) && (
+      <>
       <FormField name="password" label="Password" hint={host ? "Empty keeps the saved one. It is never shown" : protocol === "ssh" ? "Empty when you sign in with a key only. Saved encrypted, and never shown again" : "Saved encrypted, and never shown again"}>
         <PasswordInput autoComplete="new-password" />
       </FormField>
@@ -113,6 +122,8 @@ export function HostFields({ host, folder, onDone }: { host?: HostDetails; folde
             )}
           </div>
         </div>
+      )}
+      </>
       )}
       <FormField name="oldAlgorithms" label="Allow old algorithms" hint="SSH only, for old switches and routers. Less safe">
         <Checkbox defaultChecked={host?.oldAlgorithms} />

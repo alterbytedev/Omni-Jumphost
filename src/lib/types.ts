@@ -68,6 +68,8 @@ export interface HostInfo {
   folder: string;
   type: string;
   oldAlgorithms: boolean;
+  /** What the person types to connect, when the host has no saved password. `both`: the username too. */
+  asksLogin?: "password" | "both";
   /** A session with it is recorded: people are told before they connect. */
   isRecorded?: boolean;
   /** Its public browser runs. `canDisable`: this person started it, or may manage hosts. */

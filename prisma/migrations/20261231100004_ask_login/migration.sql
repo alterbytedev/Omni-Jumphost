@@ -1,0 +1,2 @@
+-- AlterTable
+ALTER TABLE "Host" ADD COLUMN "askLogin" BOOLEAN NOT NULL DEFAULT false;

@@ -372,6 +372,8 @@ model Host {
   /// The key of an SSH login. Null when it signs in with a password.
   sshKeyId      String?
   oldAlgorithms Boolean  @default(false)
+  /// No password is saved: the person types it each time they connect.
+  askLogin      Boolean  @default(false)
   notes         String?
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt

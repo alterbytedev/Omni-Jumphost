@@ -1,7 +1,8 @@
 import { NextRequest } from "next/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const { SECRET, target } = vi.hoisted(() => ({
+const { asking, SECRET, target } = vi.hoisted(() => ({
+  asking: {} as Record<string, unknown>,
   SECRET: `whsec_${"A".repeat(43)}=`,
   target: { id: "SWITCH", label: "Core switch", folder: "Jakarta/Switches", type: "ssh" as const, host: "10.0.0.9", port: 22, username: "ops", password: "very-secret", privateKey: "", passphrase: "", oldAlgorithms: false },
 }));
@@ -12,7 +13,7 @@ vi.mock("@/config/env", async (load) => {
 });
 
 vi.mock("@/lib/server/services/host.service", () => ({
-  readLogin: async (tenantId: string, id: string) => (tenantId === "mine" && id === target.id ? { ...target } : null),
+  readLogin: async (tenantId: string, id: string) => (tenantId === "mine" && id === target.id ? { ...target, ...asking } : null),
   // Without a grant, only who sees every host finds it.
   findVisibleHost: async (tenantId: string, { seesAll }: { seesAll: boolean }, id: string) => (seesAll && tenantId === "mine" && id === target.id ? { id } : null),
 }));
@@ -27,7 +28,7 @@ import { issueFilesTicket, issueTicket, redeemTicket, TICKET_LIFETIME_MS, wrongA
 import { signBody } from "@/lib/server/signature";
 
 const request = { target: "SWITCH" };
-const ticketOf = async (tenant = "mine", wanted: { target: string; notes?: string } = request) => {
+const ticketOf = async (tenant = "mine", wanted: { target: string; notes?: string; username?: string; password?: string } = request) => {
   const issued = await issueTicket({ tenantId: tenant, userId: "me" }, wanted, true);
   return "ticket" in issued ? issued.ticket : null;
 };
@@ -64,6 +65,17 @@ describe("a session ticket", () => {
   it("carries the notes to the gateway", async () => {
     const ticket = (await ticketOf("mine", { target: "SWITCH", notes: "INC-1234" }))!;
     expect(redeemTicket(ticket)).toMatchObject({ notes: "INC-1234" });
+  });
+
+  it("takes a typed login only for a host that saves none", async () => {
+    const typed = { target: "SWITCH", username: "someone", password: "typed" };
+    expect(redeemTicket((await ticketOf("mine", typed))!)).toMatchObject({ target: { password: "very-secret" } });
+    Object.assign(asking, { askLogin: true, username: "", password: "" });
+    expect(await ticketOf()).toBeNull();
+    expect(redeemTicket((await ticketOf("mine", typed))!)).toMatchObject({ target: { username: "someone", password: "typed" } });
+    Object.assign(asking, { username: "ops" });
+    expect(redeemTicket((await ticketOf("mine", typed))!)).toMatchObject({ target: { username: "ops", password: "typed" } });
+    for (const key of Object.keys(asking)) delete asking[key];
   });
 
   it("is random, and only for a host of the own tenant", async () => {

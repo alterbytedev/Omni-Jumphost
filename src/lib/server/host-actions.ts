@@ -15,7 +15,7 @@ import * as service from "@/lib/server/services/host.service";
 import * as keyService from "@/lib/server/services/ssh-key.service";
 import { getActiveTenant } from "@/lib/server/tenant";
 import { hasVault } from "@/lib/server/vault";
-import { folderSchema, hostSchema, isBrowser, sshKeySchema, type HostDetails } from "@/lib/validation/host";
+import { canAskLogin, folderSchema, hostSchema, isBrowser, sshKeySchema, type HostDetails } from "@/lib/validation/host";
 import type { KnownHostKey, SshKeyInfo } from "@/lib/types";
 import type { AuthUser } from "./auth";
 
@@ -46,7 +46,8 @@ export async function addHost(formData: FormData): Promise<ActionResult> {
     if (!parsed.success) return parsed;
     const { password } = parsed.data;
     const hasKey = parsed.data.protocol === "ssh" && Boolean(parsed.data.sshKeyId);
-    if (!password && !hasKey && parsed.data.protocol !== "telnet" && !isBrowser(parsed.data.protocol)) return fieldError("password", "Enter the password");
+    const asks = parsed.data.askLogin && canAskLogin(parsed.data.protocol);
+    if (!password && !hasKey && !asks && parsed.data.protocol !== "telnet" && !isBrowser(parsed.data.protocol)) return fieldError("password", "Enter the password");
     if (!hasVault()) return { error: NO_VAULT };
     const id = await service.createHost(await context(user), { ...parsed.data, password: isBrowser(parsed.data.protocol) ? "" : (password ?? "") });
     if (!id) return fieldError("sshKeyId", NO_KEY);

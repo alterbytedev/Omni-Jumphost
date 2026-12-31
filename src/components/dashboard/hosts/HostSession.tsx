@@ -4,13 +4,13 @@ import { useEffect, useRef, useState, type DragEvent, type ReactNode } from "rea
 import { FolderTree, Pin, PinOff, Plug, PowerOff, SlidersHorizontal, SquareArrowOutUpRight, SquareTerminal, Unplug } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Button, Callout, ConfirmDialog, Form, FormField, Input, Status, SubmitButton } from "@/components/ui";
+import { Button, Callout, ConfirmDialog, Form, FormField, Input, PasswordInput, Status, SubmitButton } from "@/components/ui";
 import { apiFetch } from "@/lib/api";
 import { diagnose } from "@/lib/diagnosis";
 import { parseForm } from "@/lib/forms";
 import type { HostInfo } from "@/lib/types";
 import { PROTOCOL_NAMES, isBrowser, type HostProtocol } from "@/lib/validation/host";
-import { notesSchema, type StartSession } from "@/lib/validation/session";
+import { connectSchema, type StartSession } from "@/lib/validation/session";
 import { cn } from "@/lib/utils";
 import { DisableBrowserDialog } from "./DisableBrowserDialog";
 import { FileManager } from "./FileManager";
@@ -36,24 +36,38 @@ const STATUS = {
 /** The notes of the last connect, offered again: Enter connects. */
 let lastNotes = "";
 
+type Login = Pick<StartSession, "username" | "password">;
+
 /** Asked before every connect, in the middle of the empty screen. It goes into the activity log with the session. */
-function ConnectForm({ name, isRecorded, onConnect }: { name: string; isRecorded?: boolean; onConnect: (notes: string) => void }) {
+function ConnectForm({ name, isRecorded, asks, onConnect }: { name: string; isRecorded?: boolean; asks?: HostInfo["asksLogin"]; onConnect: (notes: string, login: Login) => void }) {
+  const schema = connectSchema(asks);
   return (
     <div className="absolute inset-0 z-10 flex overflow-y-auto bg-background p-4">
       <section aria-label={`Connect to ${name}`} className="m-auto w-full space-y-3 rounded-lg border border-border bg-card p-4 shadow-sm sm:w-96">
         <h3 className="text-center text-sm font-semibold wrap-anywhere">Connect to {name}</h3>
         {isRecorded && <Callout variant="warning">This session is recorded.</Callout>}
         <Form
-          schema={notesSchema}
+          schema={schema}
           action={async (form) => {
-            const parsed = parseForm(notesSchema, form);
+            const parsed = parseForm(schema, form);
             if (!parsed.success) return parsed;
-            onConnect(parsed.data.notes ?? "");
+            const { notes = "", username, password } = parsed.data;
+            onConnect(notes, { username, password });
           }}
           className="space-y-3"
         >
+          {asks === "both" && (
+            <FormField name="username" label="Username">
+              <Input autoFocus autoComplete="off" />
+            </FormField>
+          )}
+          {asks && (
+            <FormField name="password" label="Password" hint="Not saved">
+              <PasswordInput autoFocus={asks === "password"} autoComplete="off" />
+            </FormField>
+          )}
           <FormField name="notes" label="Notes" hint="Ticket number or what you are doing. Saved in the activity log">
-            <Input defaultValue={lastNotes} autoFocus autoComplete="off" placeholder="e.g. Database migration, or INC-1234" />
+            <Input defaultValue={lastNotes} autoFocus={!asks} autoComplete="off" placeholder="e.g. Database migration, or INC-1234" />
           </FormField>
           <SubmitButton className="w-full"><Plug />Connect</SubmitButton>
         </Form>
@@ -113,6 +127,8 @@ export function HostSession({ tab, host, isActive, onMoved }: { tab: string; hos
   const [state, setState] = useState<State>({ name: "asking" });
   /** Undefined until the person asks to connect. */
   const [notes, setNotes] = useState<string>();
+  /** Typed for this connect only, and dropped as soon as the ticket is there. */
+  const login = useRef<Login>({});
   const [isShowingFiles, setIsShowingFiles] = useState(false);
   const isKept = Boolean(useSessions().get(tab)?.isKept);
   const [hostPath, setHostPath] = useState("");
@@ -132,10 +148,12 @@ export function HostSession({ tab, host, isActive, onMoved }: { tab: string; hos
           body: JSON.stringify({
             target: host.id,
             notes,
+            ...login.current,
             ...(isDesktop && { width: Math.max(100, room.clientWidth), height: Math.max(100, room.clientHeight) }),
           } satisfies StartSession),
         });
         if (hasLeft) return;
+        login.current = {};
         opened = await (isDesktop ? openDesktop : openSession)(room, ticket, {
           onConnected: (old, id) => show({ name: "connected", milliseconds: Math.round(performance.now() - startedAt), old, id }),
           onClosed: (reason) => show({ name: "closed", reason }),
@@ -265,8 +283,10 @@ export function HostSession({ tab, host, isActive, onMoved }: { tab: string; hos
           <ConnectForm
             name={tabName([host], tab)}
             isRecorded={host.isRecorded}
-            onConnect={(text) => {
+            asks={host.asksLogin}
+            onConnect={(text, typed) => {
               lastNotes = text;
+              login.current = typed;
               setNotes(text);
               setState({ name: "connecting" });
             }}

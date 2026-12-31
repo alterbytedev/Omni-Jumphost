@@ -30,8 +30,10 @@ export const hostSchema = z.object({
   /** SSH only. "" signs in with the password alone. */
   sshKeyId: z.string().max(64).optional(),
   oldAlgorithms: z.boolean(),
+  /** SSH and RDP: save no password, and ask for it at each connect. */
+  askLogin: z.boolean(),
   notes: z.string().trim().max(2000, "Use at most 2000 characters").optional(),
-}).superRefine(({ protocol, address = "", username }, context) => {
+}).superRefine(({ protocol, address = "", username, askLogin }, context) => {
   const refuse = (path: string, message: string) => context.addIssue({ code: "custom", path: [path], message });
   if (isBrowser(protocol)) {
     if (address && !/^https?:\/\/\S+$/.test(address)) refuse("address", "Start with http:// or https://");
@@ -39,9 +41,12 @@ export const hostSchema = z.object({
   }
   if (!address) refuse("address", "Enter an IP address or a name");
   else if (!/^[A-Za-z0-9._:-]+$/.test(address)) refuse("address", "Only the IP address or name, without spaces, slashes or a port before it");
-  if (protocol !== "telnet" && !username) refuse("username", "Enter the username");
+  if (protocol !== "telnet" && !username && !askLogin) refuse("username", "Enter the username");
 });
 export type HostInput = z.infer<typeof hostSchema>;
+
+/** Only these sign in by themselves: Telnet is typed on the screen, and a browser has no login. */
+export const canAskLogin = (protocol: string): boolean => protocol === "ssh" || protocol === "rdp";
 
 /** A host as its form shows it. Without the password: a browser never gets that again. */
 export interface HostDetails {
@@ -53,6 +58,7 @@ export interface HostDetails {
   port: number;
   username: string;
   oldAlgorithms: boolean;
+  askLogin: boolean;
   notes: string;
   /** "" without a key. */
   sshKeyId: string;

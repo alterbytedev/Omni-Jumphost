@@ -25,8 +25,8 @@ import * as service from "@/lib/server/services/host.service";
 import { open, seal } from "@/lib/server/vault";
 
 const ctx = { tenant: { id: TENANT }, user: { id: "me", email: "me@example.com" } };
-const saved = { id: "h1", name: "Core", folder: "Jakarta", protocol: "ssh", address: "10.0.0.9", port: 22, username: "ops", oldAlgorithms: false, notes: null };
-const input = { name: "Core", folder: "Jakarta", protocol: "ssh" as const, address: "10.0.0.9", port: 22, username: "ops", oldAlgorithms: false };
+const saved = { id: "h1", name: "Core", folder: "Jakarta", protocol: "ssh", address: "10.0.0.9", port: 22, username: "ops", oldAlgorithms: false, askLogin: false, notes: null };
+const input = { name: "Core", folder: "Jakarta", protocol: "ssh" as const, address: "10.0.0.9", port: 22, username: "ops", oldAlgorithms: false, askLogin: false };
 const form = (changed: Record<string, string> = {}) => {
   const data = new FormData();
   Object.entries({ name: "Core", folder: " Jakarta / Switches/", protocol: "ssh", address: "10.0.0.9", port: "", username: "ops", password: "very-secret", notes: "", ...changed })
@@ -104,7 +104,7 @@ describe("an SSH key", () => {
 
 describe("hosts", () => {
   it("are listed for one tenant, without address or login", async () => {
-    db.host.findMany.mockResolvedValue([{ id: "h1", name: "Core", folder: "", protocol: "ssh", oldAlgorithms: false }]);
+    db.host.findMany.mockResolvedValue([{ id: "h1", name: "Core", folder: "", protocol: "ssh", oldAlgorithms: false, askLogin: false }]);
     expect(await service.listHosts(TENANT, { userId: "me", seesAll: true })).toEqual([{ id: "h1", label: "Core", folder: "", type: "ssh", oldAlgorithms: false }]);
     const [{ where, select }] = db.host.findMany.mock.calls[0];
     expect(where).toEqual({ tenantId: TENANT });
@@ -124,6 +124,21 @@ describe("hosts", () => {
   it("need a password to be added", async () => {
     expect(await actions.addHost(form({ password: "" }))).toMatchObject({ fieldErrors: { password: expect.any(String) } });
     expect(db.host.create).not.toHaveBeenCalled();
+  });
+
+  it("that ask at each connect save no password, and need no username", async () => {
+    expect(await actions.addHost(form({ askLogin: "on", username: "", password: "" }))).toEqual({ success: true });
+    const [{ data }] = db.host.create.mock.calls[0];
+    expect(data).toMatchObject({ askLogin: true, username: "" });
+    expect(open(data.id, data.secret)).toBe("");
+  });
+
+  it("drop the saved password when they start to ask, and need a new one when they stop", async () => {
+    expect(await service.updateHost(ctx, "h1", { ...input, askLogin: true })).toBe("saved");
+    expect(open("h1", db.host.updateMany.mock.calls[0][0].data.secret)).toBe("");
+    db.host.findFirst.mockResolvedValue({ ...saved, askLogin: true });
+    expect(await service.updateHost(ctx, "h1", input)).toBe("password");
+    expect(await service.updateHost(ctx, "h1", { ...input, password: "new" })).toBe("saved");
   });
 
   it("for telnet need no username and no password", async () => {

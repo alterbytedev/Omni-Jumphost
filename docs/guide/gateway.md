@@ -125,6 +125,8 @@ them with a right-click on the host or in the list. A connection uses a change a
   `~/.ssh/authorized_keys`. A private key is never shown again. A key that a host uses cannot be deleted.
 - **The password** is saved encrypted with `VAULT_KEY`, and is never shown again. Another protocol, address, port or
   username asks for it again, so a saved password cannot be sent to another machine.
+- **Ask at each connect** (SSH, RDP): no password is saved. The person types it in the form before the session, with
+  the username too when the host has none. It goes to the gateway with the ticket, and is kept nowhere.
 - **Old algorithms:** does the page say "No common …" and that an admin can allow them? Then edit the host and tick
   **Allow old algorithms**. The page keeps showing a warning.
 - **Telnet** is for devices that have nothing else: **nothing is encrypted**, so whoever can read the network between

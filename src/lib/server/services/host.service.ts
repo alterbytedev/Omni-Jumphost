@@ -7,7 +7,7 @@ import { logActivity, type ActivityContext } from "@/lib/server/services/activit
 import { visibleTo, type Viewer } from "@/lib/server/services/grant.service";
 import { open, seal } from "@/lib/server/vault";
 import type { HostInfo } from "@/lib/types";
-import { DEFAULT_PORTS, isBrowser, type HostDetails, type HostInput, type HostProtocol } from "@/lib/validation/host";
+import { canAskLogin, DEFAULT_PORTS, isBrowser, type HostDetails, type HostInput, type HostProtocol } from "@/lib/validation/host";
 
 /** Every query names the tenant, so a guessed id never reaches someone else's host. */
 
@@ -17,10 +17,13 @@ export async function listHosts(tenantId: string, viewer: Viewer): Promise<HostI
   // All: the menu and the list show every host of a person, a team has some hundreds at most.
   const rows = await prisma.host.findMany({
     where: { tenantId, ...visible },
-    select: { id: true, name: true, folder: true, protocol: true, oldAlgorithms: true },
+    select: { id: true, name: true, folder: true, protocol: true, oldAlgorithms: true, askLogin: true, username: true },
     orderBy: [{ folder: "asc" }, { name: "asc" }, { id: "asc" }],
   });
-  return rows.map(({ name, protocol, ...row }) => ({ ...row, label: name, type: protocol as HostProtocol }));
+  // The username stays here: the page only learns whether it has to ask for one.
+  return rows.map(({ name, protocol, askLogin, username, ...row }) => ({
+    ...row, label: name, type: protocol as HostProtocol, ...(askLogin && { asksLogin: username ? "password" as const : "both" as const }),
+  }));
 }
 
 /** Whether this person may open this host, with its name. Null when not, and when it is not there. */
@@ -37,7 +40,7 @@ export async function findHostName(tenantId: string, id: string): Promise<string
 export async function readHost(tenantId: string, id: string): Promise<HostDetails | null> {
   const row = await prisma.host.findFirst({
     where: { id, tenantId },
-    select: { id: true, name: true, folder: true, protocol: true, address: true, port: true, username: true, oldAlgorithms: true, notes: true, sshKeyId: true },
+    select: { id: true, name: true, folder: true, protocol: true, address: true, port: true, username: true, oldAlgorithms: true, askLogin: true, notes: true, sshKeyId: true },
   });
   if (!row) return null;
   return { ...row, protocol: row.protocol as HostProtocol, notes: row.notes ?? "", sshKeyId: row.sshKeyId ?? "" };
@@ -57,7 +60,7 @@ const isKnownKey = async (tenantId: string, id: string): Promise<boolean> => (aw
 export async function readLogin(tenantId: string, id: string) {
   const row = await prisma.host.findFirst({
     where: { id, tenantId },
-    select: { protocol: true, address: true, port: true, username: true, secret: true, sshKey: { select: { id: true, secret: true } }, oldAlgorithms: true },
+    select: { protocol: true, address: true, port: true, username: true, secret: true, sshKey: { select: { id: true, secret: true } }, oldAlgorithms: true, askLogin: true },
   });
   if (!row) return null;
   const { protocol, address, secret, sshKey, ...rest } = row;
@@ -66,7 +69,7 @@ export async function readLogin(tenantId: string, id: string) {
   return { ...rest, id, type: protocol as HostProtocol, host: address, password: isBrowser(protocol) ? "" : open(id, secret), privateKey: login && login.key, passphrase: login?.passphrase ?? "" };
 }
 
-function toData({ name, folder, protocol, address, port, username, oldAlgorithms, notes }: HostInput) {
+function toData({ name, folder, protocol, address, port, username, oldAlgorithms, askLogin, notes }: HostInput) {
   const browser = isBrowser(protocol);
   return {
     name, protocol, address: address ?? "",
@@ -75,6 +78,7 @@ function toData({ name, folder, protocol, address, port, username, oldAlgorithms
     port: browser ? 0 : (port ?? DEFAULT_PORTS[protocol]),
     // Only SSH has them.
     oldAlgorithms: protocol === "ssh" && oldAlgorithms,
+    askLogin: canAskLogin(protocol) && askLogin,
     notes: notes || null,
   };
 }
@@ -83,9 +87,10 @@ function toData({ name, folder, protocol, address, port, username, oldAlgorithms
 export async function createHost(ctx: ActivityContext, input: HostInput & { password: string }): Promise<string | null> {
   const id = randomUUID();
   const tenantId = ctx.tenant.id;
-  const sshKeyId = (input.protocol === "ssh" && input.sshKeyId) || null;
+  const data = toData(input);
+  const sshKeyId = (input.protocol === "ssh" && !data.askLogin && input.sshKeyId) || null;
   if (sshKeyId && !(await isKnownKey(tenantId, sshKeyId))) return null;
-  await prisma.host.create({ data: { ...toData(input), id, tenantId, secret: seal(id, input.password), sshKeyId } });
+  await prisma.host.create({ data: { ...data, id, tenantId, secret: seal(id, data.askLogin ? "" : input.password), sshKeyId } });
   await logActivity(ctx, "host.created", `added the host “${input.name}”`);
   return id;
 }
@@ -104,10 +109,12 @@ export async function updateHost(ctx: ActivityContext, id: string, input: HostIn
   // A browser has no login: the saved one goes. From a browser to a host, a login has to be typed.
   const toBrowser = isBrowser(data.protocol);
   // Only SSH signs in with a key. `undefined` keeps the chosen one.
-  const sshKeyId = data.protocol !== "ssh" ? null : input.sshKeyId === undefined ? undefined : input.sshKeyId || null;
+  const sshKeyId = data.protocol !== "ssh" || data.askLogin ? null : input.sshKeyId === undefined ? undefined : input.sshKeyId || null;
   if (sshKeyId && !(await isKnownKey(tenantId, sshKeyId))) return "key";
   const hasKey = Boolean(sshKeyId === undefined ? old.sshKeyId : sshKeyId);
-  if (!toBrowser && !input.password) {
+  // Asking at each connect leaves nothing to give away, and the saved one goes. Turning it off needs a new one.
+  if (!data.askLogin && old.askLogin && !input.password && !hasKey && data.protocol !== "telnet") return "password";
+  if (!toBrowser && !data.askLogin && !old.askLogin && !input.password) {
     if (isBrowser(old.protocol) && data.protocol !== "telnet" && !hasKey) return "password";
     const losesKey = Boolean(old.sshKeyId) && !hasKey;
     if (moved || losesKey) {
@@ -119,7 +126,7 @@ export async function updateHost(ctx: ActivityContext, id: string, input: HostIn
       if (saved === "" && data.protocol !== "telnet" && data.protocol !== old.protocol && !hasKey) return "password";
     }
   }
-  const password = toBrowser ? "" : input.password || undefined;
+  const password = toBrowser || data.askLogin ? "" : input.password || undefined;
   const { count } = await prisma.host.updateMany({
     where: { id, tenantId },
     data: { ...data, ...(password !== undefined && { secret: seal(id, password) }), ...(sshKeyId !== undefined && { sshKeyId }) },
