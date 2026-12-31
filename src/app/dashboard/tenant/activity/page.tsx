@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
 import { Link } from "@/components/ui/link";
 import { Page } from "@/components/layout/Page";
-import { ButtonLink, EmptyState, buttonVariants } from "@/components/ui";
+import { ButtonLink, EmptyState } from "@/components/ui";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Download, History } from "lucide-react";
 import { requirePageAccess, requireVerifiedAllPermissions } from "@/lib/server/auth";
 import { listActivity, readLogRetention } from "@/lib/server/services/activity.service";
 import { getActiveTenant } from "@/lib/server/tenant";
+import { buttonVariants } from "@/lib/button-variants";
 import { formatDateTime } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Activity" };
