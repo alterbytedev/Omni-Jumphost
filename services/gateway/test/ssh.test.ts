@@ -134,7 +134,9 @@ test("a changed host key is refused before the password is sent, and stays refus
   assert.match(session.logs.join("\n"), /new host key ssh-ed25519 SHA256:/);
   await session.stop();
   await first.stop();
-  const saved = readFileSync(process.env.HOST_KEYS_FILE!, "utf8");
+  // The refused key is noted beside the saved one, which stays.
+  const trusted = () => Object.values(JSON.parse(readFileSync(process.env.HOST_KEYS_FILE!, "utf8")) as Record<string, { key: string }>).map(({ key }) => key);
+  const saved = trusted();
 
   let asked = false;
   const signIn = (context: AuthContext): void => { asked = true; context.accept(); };
@@ -143,7 +145,7 @@ test("a changed host key is refused before the password is sent, and stays refus
     assert.match(reason!, /The host key changed, so the connection is refused\. Saved: ssh-ed25519 SHA256:\S+\. Now: ssh-ed25519 SHA256:/);
   }
   assert.equal(asked, false);
-  assert.equal(readFileSync(process.env.HOST_KEYS_FILE!, "utf8"), saved);
+  assert.deepEqual(trusted(), saved);
 });
 
 test("a closed port is named", async () => {

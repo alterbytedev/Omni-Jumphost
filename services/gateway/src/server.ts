@@ -5,6 +5,7 @@ import { AddressError, resolveHost } from "./address.ts";
 import { fileApi, FILES_PATH } from "./file-api.ts";
 import { fileStore } from "./files.ts";
 import { hostSessions } from "./host-files.ts";
+import { hostKeyApi, HOST_KEYS_PATH } from "./host-key-api.ts";
 import { startRdp } from "./rdp.ts";
 import { encode } from "./protocol.ts";
 import { keptHosts, openTerminal } from "./keep.ts";
@@ -59,6 +60,8 @@ const files = fileApi({
 const storage = storageApi({ secret: SECRET, log: (text) => console.log(`${new Date().toISOString()} ${text}`) });
 const sessions = liveApi({ secret: SECRET, log: (text) => console.log(`${new Date().toISOString()} ${text}`) });
 
+const hostKeys = hostKeyApi({ secret: SECRET, log: (text) => console.log(`${new Date().toISOString()} ${text}`) });
+
 /** Access that was taken away ends the session. While the app does not answer, sessions go on. */
 const ACCESS_MS = 10_000;
 async function endWithoutAccess(): Promise<void> {
@@ -79,6 +82,7 @@ watchAccess();
 
 const server = createServer((request, response) => {
   if (request.url === STORAGE_PATH) void storage(request, response);
+  else if (request.url === HOST_KEYS_PATH) hostKeys(request, response);
   else if (request.url === SESSIONS_PATH) sessions(request, response);
   else if (request.url === FILES_PATH || request.url?.startsWith(`${FILES_PATH}?`)) void files(request, response);
   else response.writeHead(404).end();

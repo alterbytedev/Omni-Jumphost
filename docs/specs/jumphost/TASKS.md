@@ -12,7 +12,7 @@ Test teknis (M0). Host diatur dari layar Hosts dan tersimpan di database.
 - [x] RDP (NLA dan TLS), file lewat drive, download lewat folder `Download` (test container)
 - [x] Tab multi-sesi, tree folder
 - [x] Sesi bisa dipindah ke jendela sendiri (**New window**), ukurannya mengikuti jendela
-- [x] Host key dan sertifikat RDP disimpan, yang berubah ditolak (approve lewat command line)
+- [x] Host key dan sertifikat RDP disimpan, yang berubah ditolak
 - [x] Samples dan situs publik dibuang
 
 ## 0. Perbaikan dan sisa M0
@@ -38,7 +38,7 @@ Dikerjakan berurutan. Spec dulu, karena ada tabel baru.
 - [~] 1.5 Folder: All Hosts seperti file explorer, folder dibuat dan diubah namanya lewat pop up, dipilih di form host ([host-folders](../host-folders/SPEC.md)); unit test lulus, belum dicoba di browser. Belum bisa pindah banyak host sekaligus
 - [ ] 1.6 Login ditanya saat connect, kalau tidak disimpan (FR-11)
 - [~] 1.7 SSH dengan private key (FR-4): sudah dibuat ([session-audit](../session-audit/SPEC.md)), unit test lulus, belum dicoba di browser
-- [ ] 1.8 Approve host key yang berubah dari layar (SEC-5, AC-7)
+- [~] 1.8 Approve host key yang berubah dari layar, di Edit host (SEC-5, AC-7): sudah dibuat ([host-keys](../host-keys/SPEC.md)), unit test lulus, belum dicoba di browser
 - [ ] 1.9 Import CSV (FR-1)
 
 ## 2. Akses dan audit (M1)

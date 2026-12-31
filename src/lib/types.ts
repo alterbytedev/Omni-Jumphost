@@ -148,6 +148,14 @@ export interface SshKeyInfo {
   hosts: number;
 }
 
+/** Who a host showed to be, by fingerprint. `changed`: another key that was refused. */
+export interface KnownHostKey {
+  type: string;
+  fingerprint: string;
+  since: string;
+  changed?: { type: string; fingerprint: string; seen: string };
+}
+
 /** A session that the gateway holds open now, as an admin sees it. */
 export interface RunningSession {
   id: string;

@@ -7,6 +7,7 @@ import { Button, Checkbox, ConfirmDialog, CopyButton, Form, FormField, Input, Mo
 import { addHost, deleteHost, importHosts, loadFolders, loadHost, loadSshKeys, updateHost } from "@/lib/server/host-actions";
 import type { HostInfo, SshKeyInfo } from "@/lib/types";
 import { HOST_PROTOCOLS, PROTOCOL_NAMES, hostSchema, isBrowser, type HostDetails, type HostProtocol } from "@/lib/validation/host";
+import { HostKey } from "./HostKey";
 import { closeHost } from "./session-store";
 import { NewKeyDialog, PublicKeyHelp } from "./SshKeys";
 
@@ -155,7 +156,13 @@ function EditFields({ id, onDone }: { id: string; onDone: () => void }) {
     });
     return () => { hasLeft = true; };
   }, [id]);
-  return details ? <HostFields host={details} onDone={onDone} /> : <Spinner />;
+  if (!details) return <Spinner />;
+  return (
+    <>
+      <HostFields host={details} onDone={onDone} />
+      {(details.protocol === "ssh" || details.protocol === "rdp") && <HostKey id={id} />}
+    </>
+  );
 }
 
 /** The one place where hosts are added, changed and deleted. `change` is the host, or "new". */

@@ -209,7 +209,8 @@ both mount it. The log of the gateway names each file with its size, the person 
 
 The first connection saves the SSH key of the host, or the certificate of an RDP server. Compare it with the device itself the first time. When the key changes later, the
 gateway refuses the host before it sends the password. Is the new key right, for example after a new
-installation? Then approve it:
+installation? Open **Edit** on the host (`hosts:manage`): **Host key** shows the trusted fingerprint and the refused one,
+and **Trust the new key** saves it, with a line in the audit log. The command line still works:
 
 ```bash
 docker compose exec gateway node src/host-keys.ts                        # shows the saved keys

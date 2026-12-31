@@ -9,13 +9,14 @@ import { getPermissions } from "@/lib/server/permissions";
 import { reportError } from "@/lib/server/report-error";
 import { logActivity } from "@/lib/server/services/activity.service";
 import { seesAllHosts } from "@/lib/server/services/grant.service";
+import * as hostKeyService from "@/lib/server/services/host-key.service";
 import * as folderService from "@/lib/server/services/host-folder.service";
 import * as service from "@/lib/server/services/host.service";
 import * as keyService from "@/lib/server/services/ssh-key.service";
 import { getActiveTenant } from "@/lib/server/tenant";
 import { hasVault } from "@/lib/server/vault";
 import { folderSchema, hostSchema, isBrowser, sshKeySchema, type HostDetails } from "@/lib/validation/host";
-import type { SshKeyInfo } from "@/lib/types";
+import type { KnownHostKey, SshKeyInfo } from "@/lib/types";
 import type { AuthUser } from "./auth";
 
 const FOLDER_PROBLEMS = {
@@ -24,6 +25,7 @@ const FOLDER_PROBLEMS = {
   long: "The path of the folder gets longer than 200 characters",
 } as const;
 const MISSING = "This host does not exist any more.";
+const NO_GATEWAY = "The jump host does not answer.";
 const NO_KEY = "This key does not exist any more";
 const NO_VAULT = "VAULT_KEY is not set, so a password cannot be saved. See docs/guide/getting-started.md.";
 
@@ -76,6 +78,26 @@ export async function deleteHost(id: string): Promise<ActionResult> {
     if (!(await service.deleteHost(ctx, id))) return { error: MISSING };
     await dropBrowser(ctx.tenant.id, id);
     refresh();
+    return { success: true };
+  });
+}
+
+/** For the part about the host key under the form of a host. */
+export async function loadHostKey(id: string): Promise<ActionResult<{ key: KnownHostKey | null }>> {
+  return withActionPermission(["hosts:manage"], async (user) => {
+    const found = await hostKeyService.readHostKey((await getActiveTenant(user)).id, id);
+    if (found === "missing") return { error: MISSING };
+    return found === "unreachable" ? { error: NO_GATEWAY } : { success: true, data: found };
+  });
+}
+
+/** Only the key with this fingerprint, which the person looked at. */
+export async function trustHostKey(id: string, fingerprint: string): Promise<ActionResult> {
+  return withActionPermission(["hosts:manage"], async (user) => {
+    const result = await hostKeyService.trustHostKey(await context(user), id, fingerprint);
+    if (result === "missing") return { error: MISSING };
+    if (result === "unreachable") return { error: NO_GATEWAY };
+    if (result === "changed") return { error: "The key changed again. Look at the new one first." };
     return { success: true };
   });
 }
