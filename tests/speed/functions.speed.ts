@@ -16,17 +16,6 @@ vi.mock("@/config/background-tasks", () => ({
   taskKinds: { nothing: { title: "Nothing", href: "/dashboard", permission: "app:account", steps: 10, input: z.any(), run: async () => {} } },
 }));
 
-// payments:start
-/** The providers of payments, which are not part of what is measured. */
-vi.mock("@/lib/server/payments/stripe", () => ({
-  createStripeCheckout: async () => "https://pay.example",
-  endStripeSubscription: async () => {},
-  readStripeEvent: (body: string) => JSON.parse(body),
-}));
-vi.mock("@/lib/server/payments/xendit", () => ({ createXenditInvoice: async () => "https://pay.example", isXenditMessage: () => true }));
-vi.mock("@/config/payments", async (original) => ({ ...(await original<object>()), providerKeysSet: () => true }));
-// payments:end
-
 /** The same for who may send messages. */
 vi.mock("@/config/webhooks", () => ({
   webhooks: { other: { read: (_: Headers, id: string) => ({ id, type: "news", data: {} }), events: { news: { data: z.any(), handle: async () => {} } } } },
@@ -63,12 +52,6 @@ const { getCallbackToken } = await import("@/lib/server/services/background-task
 const ownerOf = (task: number) => ({ tenantId: "t0", userId: `u${(task % 300) + 1}` });
 /** A change inside the transaction of someone else. */
 const inTransaction = (run: (tx: unknown) => Promise<unknown>) => prisma.$transaction((tx) => run(tx));
-
-// payments:start
-/** A message of Stripe about a payment of "t0" that waits: every twelfth row. */
-const paid = (n: number) => ({ type: "checkout.session.completed", data: { object: { mode: "payment", payment_status: "paid", metadata: { reference: `t0.${12 * (n + 100)}` } } } });
-const plan = { id: "pro", name: "Pro", description: "", mode: "subscription", usd: 1900, idr: 300_000 };
-// payments:end
 /** `n` is another number every time, for changes that work only once on a row. */
 const CALLS: Record<string, ReturnType<typeof read>> = {
   "activity.logActivity": change(() => [context, "member.added", "added someone"]),
@@ -171,15 +154,6 @@ const CALLS: Record<string, ReturnType<typeof read>> = {
   "user.setSuperAdmin": change((n) => [`u${n + 1}`, true], { scans: ["User"] }),
   "user.deleteUser": change((n) => [`u${16_000 + n}`], { scans: ["User"] }),
   "webhook.receiveMessage": change((n) => ["other", new Headers(), `new${n}`]),
-  // payments:start
-  "payment.savePaymentProvider": change(() => ["none"]),
-  "payment.startPayment": change((n) => [{ id: `t${n + 1}` }, { email: "person1@example.com" }, plan, "/dashboard"]),
-  "payment.receiveStripe": change((n) => [JSON.stringify(paid(n)), "signature"]),
-  "payment.applyStripeEvent": change((n) => [paid(n + 20)]),
-  "payment.cancelSubscription": change((n) => ["t0", `pay${4 * (n + 1)}`]),
-  "payment.receiveXendit": change((n) => ["token", { external_id: `t0.${12 * (n + 200)}`, status: "PAID" }]),
-  "payment.listPayments": read(() => ["t0"]),
-  // payments:end
 };
 
 /** These take the transaction they are part of. */

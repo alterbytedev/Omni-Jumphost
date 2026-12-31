@@ -13,7 +13,6 @@ Why and how, with code to copy: [the guide](../guide/other-systems.md). These ar
 | Ask something, answer within ten seconds | `callSystem` | `src/config/systems.ts` has the systems |
 | Work that takes longer | A background task with `start`, see [background-tasks.md](./background-tasks.md) | It calls `callSystem`; the other one reports to `callback` |
 | The other one has news | `defineEvent`, listed in `src/config/webhooks.ts` | `/api/webhooks/<sender>` |
-| Python, or packages Node.js does not have | An endpoint in `services/automation` | `jobs.py` for the work, `main.py` for the address | <!-- automation:start, automation:end -->
 
 It can be done well in TypeScript? Then do it here, without a second system. HTTP with JSON is
 the way between systems. A queue, gRPC or a second database needs a measured reason: ask first.
@@ -33,12 +32,6 @@ the way between systems. A queue, gRPC or a second database needs a measured rea
 - Both sides sign with one secret: `signature.ts` here, the same way there. The same example is in the tests of both. Change both or none.
 - **It never touches our database.** Send what it needs along, or give it an answer in a route that checks `readSignedId`. Else the rules of tenants and roles are passed by.
 - **It is a second front door.** Every address there checks the signature, except `/health`.
-<!-- automation:start -->
-- Long work goes through `start_long` in `main.py`, a thread of its own, never `BackgroundTasks`: that uses the threads that answer requests. It reports at least once a minute, goes on when the app is away for a moment, and sends the end again until it arrives.
-<!-- automation:end -->
-<!-- automation:start -->
-- Python: the work in `jobs.py` without anything about the web, types everywhere, a Pydantic model for what comes in, everything it tells the app through `app_client.py`. A new package gets a fixed version in `requirements.txt`; ask first.
-<!-- automation:end -->
 
 ## A tool of others
 
@@ -56,26 +49,12 @@ the way between systems. A queue, gRPC or a second database needs a measured rea
 - **An id in it is not a right.** Query with `tenantId` and the id together. From a tool of others, find the tenant by an id that we saved, never by one it sends.
 - A type without an event is accepted and ignored. Data that does not fit is in the error log.
 
-<!-- payments:start -->
-## Payments
-
-- Two providers: **Stripe** (dollars, one-time payments and subscriptions) and **Xendit** (rupiah, one-time payments only, through an invoice). The admin picks one in Site settings (`paymentProvider`). The keys are in the environment, never in the database: `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `XENDIT_SECRET_KEY`, `XENDIT_CALLBACK_TOKEN`. `providerKeysSet` only tells whether they are there.
-- Plans are in `src/config/payments.ts`. Each has a dollar price in cents and a rupiah price.
-- `startPayment` in `payment.service.ts` makes a `Payment` row first, then asks the provider for a page to pay on. The reference it sends is `<tenantId>.<random>`, so each message from the provider names the tenant: every change to a row carries `tenantId` in its `where`.
-- Messages come in at `POST /api/payments/stripe` (checked by the signature) and `POST /api/payments/xendit` (checked by the callback token). Both have no session and no rate limit, on purpose: the check is what lets them in.
-- Stripe subscriptions: `checkout.session.completed` activates one, `customer.subscription.updated` and `deleted` keep its status. `canceled` is final, because messages can come in the wrong order. Xendit has no subscriptions here.
-- Status of a `Payment`: `pending`, `paid`, `active`, `ending` (runs until the paid month is over), `past_due` (the card failed, Stripe tries again), `canceled`, `failed`. A running subscription (`LIVE_SUBSCRIPTION`) cannot be bought twice, and its tenant cannot be deleted before `cancelSubscription`.
-- The user guide for the keys and the webhook addresses: [Payments](../guide/payments.md).
-<!-- payments:end -->
-
 ## Tests
 
 | What | Where |
 | --- | --- |
 | A call: the answer, a refusal, no answer | Mock `callSystem` in the test of your service. How it repeats and signs is tested in `tests/unit/systems.test.ts` |
 | A message: what `handle` saves, for the right tenant | A unit test of the event |
-| Python | `services/automation/test_automation.py`, with `npm run test:automation` | <!-- automation:start, automation:end -->
-| Both together | `tests/e2e`, with the real Python service. Playwright starts it | <!-- automation:start, automation:end -->
 
 ## Describe the API
 

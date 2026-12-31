@@ -96,7 +96,6 @@ also gets a short unit test, so that part stays automatic.
 | Service, helper, calculation | `tests/unit/*.test.ts` |
 | Component with behaviour | `tests/component/*.test.tsx` |
 | Sign-in, access, main user journey | `tests/e2e/*.spec.ts` |
-| The Python service | `services/automation/test_automation.py`, run with `npm run test:automation` | <!-- automation:start, automation:end -->
 | New service function, table, page with `[id]`, or shared function that takes a list | A line in `tests/speed` or `growth.test.tsx`, see [speed.md](./speed.md#add-something-new) |
 
 - Test what a user or caller sees, not internals. A test that cannot fail is worth nothing.

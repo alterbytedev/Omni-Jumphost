@@ -145,10 +145,6 @@ model SiteConfig {
   twoFactorEnabled      Boolean  @default(false) @map("two_factor_enabled_site")
   /// Off at first: people may add a passkey, and sign in with it, only when an admin turns it on
   passkeyEnabled        Boolean  @default(false) @map("passkey_enabled")
-  // payments:start
-  /// "none", "stripe" or "xendit". The keys of each stay in the environment, see src/config/payments.ts
-  paymentProvider       String   @default("none") @map("payment_provider")
-  // payments:end
   updatedAt             DateTime @updatedAt
 }
 
@@ -259,9 +255,6 @@ model Tenant {
   recordings    SessionRecording[]
   notifications Notification[]
   tasks         BackgroundTask[]
-  // payments:start
-  payments      Payment[]
-  // payments:end
 }
 
 model TenantMember {
@@ -509,37 +502,6 @@ model Passkey {
   @@index([userId])
   @@map("Passkey")
 }
-
-// payments:start
-/// A payment or a subscription of a tenant, made with the provider chosen in the site settings. See payment.service.ts
-model Payment {
-  id             String   @id @default(cuid())
-  tenantId       String
-  /// "stripe" or "xendit"
-  provider       String
-  /// The plan of src/config/payments.ts
-  planId         String
-  /// "payment" (once) or "subscription" (repeats, Stripe only)
-  mode           String
-  /// "pending", "paid", "active", "ending" (runs until the month is over), "past_due", "canceled" or "failed"
-  status         String   @default("pending")
-  /// In the smallest unit of the currency: cents, or whole rupiah
-  amount         Int
-  currency       String
-  /// Our own reference, given to the provider, so a message from the provider finds its row
-  externalId     String   @unique
-  /// Stripe only: the subscription, once it exists
-  subscriptionId String?
-  createdAt      DateTime @default(now())
-  updatedAt      DateTime @updatedAt
-
-  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-
-  @@index([tenantId, createdAt])
-  @@index([subscriptionId])
-}
-
-// payments:end
 
 /// The recording of a session: what a terminal showed and what was typed, or the screen of a desktop or browser.
 model SessionRecording {

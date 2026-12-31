@@ -1,8 +1,4 @@
 import "server-only";
-
-// automation:start
-import { env } from "./env";
-// automation:end
 import { readUrl } from "./read-url";
 
 /** Another system that this app calls with `callSystem`. */
@@ -28,8 +24,3 @@ export function readOwnSystem(name: string, setting: string, url: string | undef
   }
   return { name, url: readUrl(`${setting}_URL`, url).href.replace(/\/$/, ""), secret } satisfies System;
 }
-
-// automation:start
-/** The Python service in `services/automation`. Null while it is not set up. */
-export const automation = readOwnSystem("Automation", "AUTOMATION", env.AUTOMATION_URL, env.AUTOMATION_SECRET);
-// automation:end

@@ -129,9 +129,6 @@ describe("no clutter", () => {
       // i18n:start
       "currentLocale",
       // i18n:end
-      // payments:start
-      "listPayments",
-      // payments:end
     ];
     const unused = under("src/lib/", "src/hooks/").flatMap(({ path, source }) =>
       [...source.matchAll(/^export (?:async )?(?:function|const|class|type|interface) (\w+)/gm)]

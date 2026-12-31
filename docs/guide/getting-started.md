@@ -71,8 +71,6 @@ The app checks them when it starts and names any that are missing.
 | `R2_PUBLIC_URL` | No | Public address of the bucket |
 | `SSO_NAME`, `SSO_ISSUER`, `SSO_CLIENT_ID`, `SSO_CLIENT_SECRET`, `SSO_LOGIN_URL`, `SSO_PUBLIC_KEY`, `SSO_JWKS_URL` | For single sign-on | Which ones, and what to do in the other website: [Single sign-on](./single-sign-on.md) |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | No | Keys for push notifications, all three or none. Left out: the app makes them by itself. `VAPID_SUBJECT` is your address, as `mailto:you@example.com` |
-| `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `XENDIT_SECRET_KEY`, `XENDIT_CALLBACK_TOKEN` | For payments | The keys of the provider you chose in the site settings: [Payments](./payments.md) | <!-- payments:start, payments:end -->
-| `AUTOMATION_URL`, `AUTOMATION_SECRET` | For a Python service | Where it is and the secret both sides have: [Other systems](./other-systems.md#start-the-python-service) | <!-- automation:start, automation:end -->
 | `VAULT_KEY` | For hosts | Encrypts their passwords: `openssl rand -base64 32`. Without it none can be saved. Lost or changed, and every password is typed again |
 | `MORE_URLS` | For a second address | More addresses at which sessions may start, besides `APP_URL`, separated by commas |
 | `GATEWAY_SECRET`, `JUMP_TARGETS` | For remote sessions | The secret that the app and the gateway share, and the hosts on the page: [Gateway](./gateway.md) |
@@ -114,7 +112,6 @@ the local admin.
 | `npm run lint`, `npm run typecheck` | Code style, types |
 | `npm run audit:check` | Fails on a high or critical security problem in a package. Exceptions are in `scripts/audit.mjs`, with a reason and an end date |
 | `npm test`, `npm run test:e2e` | Tests, see [Testing](./testing.md) |
-| `npm run test:automation` | Tests of the Python service, see [Other systems](./other-systems.md) | <!-- automation:start, automation:end -->
 | `npm run speed` | Measures every page and function, see [Testing](./testing.md#speed) |
 | `npm run compare <file>` | Compares ways to write something, see [Testing](./testing.md) |
 | `npm run db:setup` | Creates tables and the local admin |

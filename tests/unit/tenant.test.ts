@@ -5,9 +5,6 @@ const { db, guard } = vi.hoisted(() => ({
     $transaction: vi.fn(),
     siteConfig: { findFirst: vi.fn() },
     appSetting: { findMany: vi.fn() },
-    // payments:start
-    payment: { findFirst: vi.fn() },
-    // payments:end
     tenant: { create: vi.fn(), findUnique: vi.fn(), delete: vi.fn(), deleteMany: vi.fn(), update: vi.fn() },
     tenantMember: {
       findMany: vi.fn(), findFirst: vi.fn(), findUnique: vi.fn(), groupBy: vi.fn(),
@@ -240,15 +237,6 @@ describe("what a role allows", () => {
     expect(db.tenantInvite.upsert.mock.calls[0][0].create).toMatchObject({ tenantId: "other", role: "admin" });
     expect(guard.permissions.mock.calls).toEqual(Array(3).fill([["platform:tenants"]]));
   });
-
-  // payments:start
-  it("a tenant with a running subscription stays, or it would go on being charged", async () => {
-    db.payment.findFirst.mockResolvedValue({ id: "p1" });
-    await expect(service.deleteTenant("c")).rejects.toThrow("subscription");
-    expect(db.tenant.deleteMany).not.toHaveBeenCalled();
-    db.payment.findFirst.mockResolvedValue(null);
-  });
-  // payments:end
 
   it("everyone manages only who is below them", () => {
     expect(RANKS.map(getRolesBelow)).toEqual([["admin", "operator", "viewer"], ["operator", "viewer"], ["viewer"], []]);

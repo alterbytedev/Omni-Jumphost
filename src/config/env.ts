@@ -56,11 +56,6 @@ const envSchema = z.object({
   SSO_LOGIN_URL: emptyToUndefined,
   SSO_PUBLIC_KEY: emptyToUndefined,
   SSO_JWKS_URL: emptyToUndefined,
-  // automation:start
-  /** The Python service in services/automation, see docs/guide/other-systems.md. Read by src/config/systems.ts */
-  AUTOMATION_URL: emptyToUndefined,
-  AUTOMATION_SECRET: emptyToUndefined,
-  // automation:end
   /** Shared with services/gateway: signs the request that trades a ticket for the settings of a session. */
   GATEWAY_SECRET: z.preprocess((v) => (v === "" ? undefined : v), z.string().regex(/^whsec_[A-Za-z0-9+/]{32,}={0,2}$/, "Make one: echo \"whsec_$(openssl rand -base64 32)\"").optional()),
   /** Where guacd writes the screen recordings, shared with it. Without it they cannot be watched. */
@@ -77,14 +72,6 @@ const envSchema = z.object({
   VAPID_PRIVATE_KEY: emptyToUndefined,
   /** The push services write here when something is wrong, such as mailto:you@example.com */
   VAPID_SUBJECT: emptyToUndefined,
-  // payments:start
-  /** Payments, see src/config/payments.ts. The keys stay here, never in the database. */
-  STRIPE_SECRET_KEY: emptyToUndefined,
-  STRIPE_WEBHOOK_SECRET: emptyToUndefined,
-  XENDIT_SECRET_KEY: emptyToUndefined,
-  /** Xendit sends it back with every message, so a message from anyone else is refused. */
-  XENDIT_CALLBACK_TOKEN: emptyToUndefined,
-  // payments:end
   /** Set by Vercel. The error log keeps them, to know which version failed. */
   VERCEL_GIT_COMMIT_SHA: emptyToUndefined,
   VERCEL_ENV: emptyToUndefined,
@@ -145,10 +132,6 @@ function loadEnv() {
     SSO_LOGIN_URL: process.env.SSO_LOGIN_URL,
     SSO_PUBLIC_KEY: process.env.SSO_PUBLIC_KEY,
     SSO_JWKS_URL: process.env.SSO_JWKS_URL,
-    // automation:start
-    AUTOMATION_URL: process.env.AUTOMATION_URL,
-    AUTOMATION_SECRET: process.env.AUTOMATION_SECRET,
-    // automation:end
     GATEWAY_SECRET: process.env.GATEWAY_SECRET,
     RECORDINGS_DIR: process.env.RECORDINGS_DIR,
     MORE_URLS: process.env.MORE_URLS,
@@ -158,12 +141,6 @@ function loadEnv() {
     VAPID_PUBLIC_KEY: process.env.VAPID_PUBLIC_KEY,
     VAPID_PRIVATE_KEY: process.env.VAPID_PRIVATE_KEY,
     VAPID_SUBJECT: process.env.VAPID_SUBJECT,
-    // payments:start
-    STRIPE_SECRET_KEY: process.env.STRIPE_SECRET_KEY,
-    STRIPE_WEBHOOK_SECRET: process.env.STRIPE_WEBHOOK_SECRET,
-    XENDIT_SECRET_KEY: process.env.XENDIT_SECRET_KEY,
-    XENDIT_CALLBACK_TOKEN: process.env.XENDIT_CALLBACK_TOKEN,
-    // payments:end
     VERCEL_GIT_COMMIT_SHA: process.env.VERCEL_GIT_COMMIT_SHA,
     VERCEL_ENV: process.env.VERCEL_ENV,
   });

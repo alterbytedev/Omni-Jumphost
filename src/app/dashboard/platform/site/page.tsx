@@ -1,8 +1,5 @@
 import type { Metadata } from "next";
 import { ConnectionSettings } from "@/components/dashboard/platform/ConnectionSettings";
-// payments:start
-import { PaymentSetting } from "@/components/dashboard/platform/PaymentSetting";
-// payments:end
 import { RecordingSettings } from "@/components/dashboard/platform/RecordingSettings";
 import { SiteSettings } from "@/components/dashboard/platform/SiteSettings";
 import { TenancySetting } from "@/components/dashboard/platform/TenancySetting";
@@ -12,10 +9,6 @@ import { countPeopleWithoutTenant } from "@/lib/server/services/tenancy.service"
 import { readRecordingSettings } from "@/lib/server/services/recording-settings.service";
 import { getSettingsStatus } from "@/lib/server/settings";
 import { getSiteConfig } from "@/lib/server/site-config";
-// payments:start
-import { providerKeysSet } from "@/config/payments";
-import type { PaymentChoice } from "@/lib/validation/payment";
-// payments:end
 
 export const metadata: Metadata = { title: "Site settings" };
 
@@ -32,12 +25,6 @@ export default async function SiteSettingsPage() {
       <SiteSettings siteConfig={siteConfig} />
       <RecordingSettings settings={recording} />
       <ConnectionSettings settings={settings} />
-      {/* payments:start */}
-      <PaymentSetting
-        current={siteConfig.paymentProvider as PaymentChoice}
-        keysSet={{ stripe: providerKeysSet("stripe"), xendit: providerKeysSet("xendit") }}
-      />
-      {/* payments:end */}
     </Page>
   );
 }

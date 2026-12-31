@@ -1,6 +1,3 @@
-// automation:start
-import { existsSync } from "node:fs";
-// automation:end
 import { readdirSync } from "node:fs";
 import { loadEnvConfig } from "@next/env";
 import { defineConfig, devices } from "@playwright/test";
@@ -26,13 +23,6 @@ const sso: Record<string, string> =
     ? { SSO_NAME: "Other website", SSO_ISSUER: OTHER_WEBSITE, SSO_CLIENT_ID: "app", SSO_CLIENT_SECRET: "only-for-this-test" }
     : { SSO_NAME: "Other website", SSO_LOGIN_URL: `${OTHER_WEBSITE}/sso`, SSO_JWKS_URL: `${OTHER_WEBSITE}/jwks` };
 
-// automation:start
-/** The Python service, for systems.spec.ts. Without its packages that test is skipped. */
-const PYTHON = "services/automation/.venv/bin/python";
-const AUTOMATION_SECRET = "whsec_b25seSBmb3IgdGhlIGJyb3dzZXIgdGVzdHMgb2YgdGhpcw==";
-const automation: Record<string, string> = runs("systems") && existsSync(PYTHON) ? { AUTOMATION_URL: "http://localhost:3998", AUTOMATION_SECRET } : {};
-// automation:end
-
 export default defineConfig({
   testDir: "./tests/e2e",
   // One worker avoids two specs hitting the same Next/DB concurrently (flaky signup/login).
@@ -53,18 +43,6 @@ export default defineConfig({
     ...(runs("sso") ? [{ command: "npx tsx tests/e2e/other-website.mts", url: `${OTHER_WEBSITE}/jwks`, reuseExistingServer: false }] : []),
     // An empty app of its own, for setup.spec.ts.
     ...(runs("setup") ? [{ command: "npx tsx tests/e2e/setup-app.mts", url: `${SETUP_APP}/api/health`, reuseExistingServer: false, timeout: 180_000 }] : []),
-    // automation:start
-    ...(automation.AUTOMATION_URL
-      ? [
-          {
-            command: `${PYTHON} -m uvicorn main:app --app-dir services/automation --port 3998`,
-            url: "http://localhost:3998/health",
-            reuseExistingServer: false,
-            env: { AUTOMATION_SECRET, APP_URL: "http://localhost:3000" },
-          },
-        ]
-      : []),
-    // automation:end
     {
       command: "npm run dev",
       url: "http://localhost:3000",
@@ -77,9 +55,6 @@ export default defineConfig({
         ...(process.env as Record<string, string>),
         E2E_SKIP_AUTH_RATE_LIMIT: "1",
         ...sso,
-        // automation:start
-        ...automation,
-        // automation:end
       },
     },
   ],

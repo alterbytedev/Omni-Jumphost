@@ -41,9 +41,7 @@ const ROOT: Record<string, string> = {
   "prisma.config.ts": "Prisma",
   public: "Files with an address of their own, such as a logo. Only when there are any",
   scripts: "Commands",
-  // automation:start
-  services: "Programs next to the app, such as Python",
-  // automation:end
+  services: "The gateway and the browser runner, programs next to the app",
   src: "The app",
   tests: "Tests",
   "tsconfig.json": "TypeScript",

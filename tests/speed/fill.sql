@@ -19,10 +19,6 @@ SELECT 'v' || n, 'reset-password:' || n, 'u' || n, now() + interval '1 hour', no
 
 INSERT INTO "RateLimit" (key, count, "resetAt") SELECT 'old:' || n, 1, now() + interval '1 hour' FROM generate_series(1, 5000) n;
 INSERT INTO "SiteConfig" (id, "updatedAt") VALUES ('site', now());
--- payments:start
--- With a provider, so starting a payment is measured.
-UPDATE "SiteConfig" SET payment_provider = 'stripe';
--- payments:end
 INSERT INTO "AppSetting" (key, value, updated_at) VALUES ('APP_NAME', 'Speed', now());
 INSERT INTO "RoleAccess" (permission, role, "updatedAt") VALUES ('tenant:activity', 'operator', now());
 
@@ -70,15 +66,5 @@ INSERT INTO "TwoFactor" (id, secret, "backupCodes", "userId")
 SELECT 'tf' || n, 'secret' || n, 'codes', 'u' || n FROM generate_series(1, 5000) n;
 INSERT INTO "Passkey" (id, "publicKey", "userId", "credentialID", counter, "deviceType", "backedUp", "createdAt")
 SELECT 'pk' || n, 'key', 'u' || (n % 5000 + 1), 'credential' || n, 0, 'singleDevice', false, now() FROM generate_series(1, 8000) n;
-
--- payments:start
--- Every fourth row belongs to "t0"; the running subscriptions are its newest.
-INSERT INTO "Payment" (id, "tenantId", provider, "planId", mode, status, amount, currency, "externalId", "subscriptionId", "createdAt", "updatedAt")
-SELECT 'pay' || n, CASE WHEN n % 4 = 0 THEN 't0' ELSE 't' || (n % 2000 + 1) END, 'stripe', CASE WHEN n <= 400 THEN 'old' ELSE 'starter' END,
-       CASE WHEN n <= 400 THEN 'subscription' ELSE 'payment' END,
-       CASE WHEN n <= 400 THEN 'active' WHEN n % 3 = 0 THEN 'pending' ELSE 'paid' END, 900, 'USD',
-       CASE WHEN n % 4 = 0 THEN 't0' ELSE 't' || (n % 2000 + 1) END || '.' || n, CASE WHEN n <= 400 THEN 'sub' || n END, now() - n * interval '10 minutes', now()
-FROM generate_series(1, 40000) n;
--- payments:end
 
 ANALYZE;

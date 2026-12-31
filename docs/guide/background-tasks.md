@@ -64,9 +64,6 @@ start: async ({ id, attempt, input, callback }) => {
 
 When it refuses or does not answer, the task fails at once and the person can try again.
 [Other systems](./other-systems.md) explains `callSystem`.
-<!-- automation:start -->
-It also has a Python service that does the other side.
-<!-- automation:end -->
 
 It calls back whenever there is news:
 
@@ -88,10 +85,6 @@ Such a task cannot be paused, and **Try again** starts it from the beginning.
 For work on your own computer, the other system has to reach `APP_URL`.
 
 ### Work of an hour or more
-
-<!-- automation:start -->
-[The Python service](./other-systems.md#seconds-or-hours) has an example of seconds and of hours.
-<!-- automation:end -->
 This app does not wait for it, so the time does not matter and the token stays good until the task is
 over. What the other system has to do:
 

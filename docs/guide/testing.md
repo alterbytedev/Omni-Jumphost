@@ -10,7 +10,6 @@ in the README. This page says how to run them and what they cover.
 | `npx vitest run tests/unit/auth.test.ts` | One file |
 | `npm run test:coverage` | Once, with a report in `coverage/` |
 | `npm run test:e2e` | Whole journeys in a real browser |
-| `npm run test:automation` | The tests of the [Python service](./other-systems.md#start-the-python-service). Part of `npm run check` when Python is set up | <!-- automation:start, automation:end -->
 | `npm run speed` | How much every page and function costs, with a full database |
 | `npm run compare <file>` | Which of two ways to write something is faster, and from how many items on. See [speed.md](../ai/speed.md#choose-between-two-ways) |
 | `npm run check:changed` | Only the tests of what changed, while developing |
@@ -82,8 +81,6 @@ processor core:
 | Single sign-on: tokens that are wrong, old, stolen or for another website, who may come in, signing out there | `tests/unit/sso.test.ts`, `tests/e2e/sso.spec.ts` |
 | Background tasks: pause, go on after a failure, whose they are, news of another system | `tests/unit/background-task.test.ts` |
 | Other systems: signatures, trying again, messages that come twice | `tests/unit/systems.test.ts` |
-| The Python service | `services/automation/test_automation.py` | <!-- automation:start, automation:end -->
-| Payments: who may pay, messages of Stripe and Xendit, cancelling | `tests/unit/payments.test.ts` | <!-- payments:start, payments:end -->
 | Looking as someone else: who may, what it cannot do, and going back | `tests/unit/impersonation.test.ts` |
 | Who can verify an email address | `tests/unit/own-account.test.ts` |
 | The look at a running site, `npm run smoke` | `tests/unit/smoke.test.ts` |

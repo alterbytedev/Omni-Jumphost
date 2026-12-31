@@ -153,10 +153,6 @@ describe("documentation", () => {
       .map((name) => `npx playwright test ${name.replace(".spec.ts", "")}\``);
     const scripts = Object.keys(JSON.parse(read("package.json")).scripts)
       .filter((name) => /^(test:|speed|check)/.test(name))
-      // automation:start
-      // Python takes a second and is part of the check.
-      .filter((name) => name !== "test:automation")
-      // automation:end
       .map((name) => `npm run ${name}\``);
     const missing = [...browser, ...scripts].filter((command) => !section.includes(command));
     expect(missing, "Add a row to Tests in README.md, see docs/ai/quality.md").toEqual([]);

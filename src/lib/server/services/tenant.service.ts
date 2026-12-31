@@ -9,9 +9,6 @@ import { isDuplicate } from "@/lib/server/prisma-errors";
 import { changeWithRules, RuleError, type Tx } from "@/lib/server/rules";
 import { readAppName } from "@/lib/server/settings";
 import { findSiteConfig, isMultiTenant } from "@/lib/server/site-config";
-// payments:start
-import { LIVE_SUBSCRIPTION } from "@/lib/server/services/payment.service";
-// payments:end
 import { getRank, getRolesBelow, isTenantAdmin, type Rank, type TenantRole } from "@/lib/rbac";
 
 const INVITE_DAYS = 7;
@@ -102,12 +99,6 @@ export async function renameTenant(tenantId: string, name: string): Promise<void
 export async function deleteTenant(tenantId: string): Promise<void> {
   await changeWithRules(async (tx) => {
     await assertMultiTenant(tx);
-    // payments:start
-    // Stripe would go on charging a customer that is not here any more.
-    if (await tx.payment.findFirst({ where: { tenantId, status: { in: LIVE_SUBSCRIPTION } }, select: { id: true } })) {
-      throw new RuleError("This tenant pays for a subscription. Cancel it first.");
-    }
-    // payments:end
     await tx.tenant.deleteMany({ where: { id: tenantId } });
   });
 }

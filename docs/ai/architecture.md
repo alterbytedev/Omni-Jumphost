@@ -28,7 +28,6 @@ who signs up is in it, and no text says "tenant": `src/lib/tenant-words.ts` has 
 | `src/components/auth/`, `providers/` | Parts of the sign-in pages, and what wraps the whole app |
 | `src/components/dashboard/` | Parts of one feature: `platform/` for super admins, `tenant/` for the people of a tenant |
 | `src/config/` | `env.ts` (checked settings), `background-tasks.ts` (all work that can go on in the background), `nav.ts` (every dashboard page with its permissions), `site.ts`, `auth-paths.ts`, `sso.ts` (the other website people can come from), `systems.ts` (other systems this app calls), `webhooks.ts` (messages it accepts), `cron.ts` (timed jobs), `api-docs.ts` (routes in the API document) |
-| `src/config/payments.ts`, `src/lib/server/payments/`, `src/app/api/payments/` | Payments: the plans, each provider, and the messages they send | <!-- payments:start, payments:end -->
 | `src/hooks/` | `useServerAction`, `useAutoSave`, `useServerTable`, `useBackgroundTasks`, `useInfiniteList`, `useLiveUpdates`, `useRefreshList`, `useCrudList`, `useToday`, `useDismissed` (closed for good, in this browser), and for layout `useMediaQuery` and `useElementWidth` |
 | `src/lib/server/` | Server-only code |
 | `src/lib/server/services/` | Business logic and database queries |
@@ -51,7 +50,6 @@ who signs up is in it, and no text says "tenant": `src/lib/tenant-words.ts` has 
 | `src/middleware.ts` | Has to stand next to `app`, or it does not run while developing. Sign-in redirect for `/dashboard`, CORS for `/api` |
 | `next.config.ts` | Security headers for every page |
 | `services/gateway/` | Carries SSH and RDP sessions between the browser and the hosts, a program of its own. Never imported here, see [the guide](../guide/gateway.md) |
-| `services/automation/` | Our Python service, a program of its own. Never imported here, see [other-systems.md](./other-systems.md) | <!-- automation:start, automation:end -->
 | `tests/unit`, `tests/component`, `tests/e2e` | Tests |
 
 ## Flow

@@ -32,15 +32,7 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
-      # automation:start
-      - uses: actions/setup-python@v7
-        with:
-          python-version: "3.13"
-      # automation:end
       - run: npm ci
-      # automation:start
-      - run: python -m venv services/automation/.venv && services/automation/.venv/bin/pip install -q -r services/automation/requirements-dev.txt
-      # automation:end
       - run: npm run check
 
   browser:

@@ -107,19 +107,6 @@ async function checkAudit() {
   }
 }
 
-// automation:start
-/** Pinned packages of the Python service. */
-function readPython() {
-  const path = "services/automation/requirements.txt";
-  if (!existsSync(path)) return [];
-  const lines = [path, "services/automation/requirements-dev.txt"].filter(existsSync).flatMap((file) => readFileSync(file, "utf8").split("\n"));
-  return lines.flatMap((line) => {
-    const match = /^([\w.-]+)(\[[^\]]*\])?==([\w.]+)/.exec(line.trim());
-    return match ? [{ name: match[1], version: match[3], ecosystem: "PyPI" }] : [];
-  });
-}
-// automation:end
-
 /** A second database next to npm audit. */
 async function checkOsv() {
   const lock = JSON.parse(readFileSync("package-lock.json", "utf8"));
@@ -127,9 +114,6 @@ async function checkOsv() {
     path && version ? [{ name: path.split("node_modules/").pop(), version, ecosystem: "npm" }] : []
   );
   const all = [...npm];
-  // automation:start
-  all.push(...readPython());
-  // automation:end
   const known = new Set(findings.map(({ source }) => source.split("/").pop()));
   for (let start = 0; start < all.length; start += 500) {
     const part = all.slice(start, start + 500);
@@ -155,12 +139,6 @@ async function checkOutdated() {
     const major = isBreaking(current, latest);
     upgrades.push({ name, current, wanted, latest, kind: major ? "major: read the changes first" : "safe to try", used: name in dependencies ? "app" : "tools" });
   }
-  // automation:start
-  for (const { name, version } of readPython()) {
-    const latest = (await getJson(`https://pypi.org/pypi/${name}/json`)).info.version;
-    if (compareVersions(latest, version) > 0) upgrades.push({ name, current: version, wanted: version, latest, kind: "pinned: change requirements", used: "Python" });
-  }
-  // automation:end
 }
 
 const tracked = () => execFileSync("git", ["ls-files", "--cached", "--others", "--exclude-standard"], { encoding: "utf8", maxBuffer: 1e8 }).split("\n").filter(Boolean);
@@ -196,11 +174,7 @@ async function checkHistory() {
 
 async function checkCode() {
   const rules = ["p/typescript", "p/react", "p/nextjs"];
-  const folders = ["src", "scripts", "prisma"];
-  // automation:start
-  rules.push("p/python");
-  folders.push("services");
-  // automation:end
+  const folders = ["src", "scripts", "prisma", "services"];
   const report = runContainer(["-w", "/src", SEMGREP, "semgrep", "scan", "--metrics=off", "--quiet", "--json", ...rules.flatMap((rule) => ["--config", rule]), ...folders]);
   if (!report.paths.scanned.length || report.errors.length) throw new Error(`Semgrep could not read everything: ${report.errors[0]?.message ?? "no files"}`);
   for (const { check_id, path, start, extra } of report.results) add(toLevel(extra.severity), check_id.split(".").pop(), `${path}:${start.line}`, "Read the code: a scanner is often wrong", "semgrep");

@@ -85,14 +85,6 @@ run "Prisma client" npx prisma generate
 run "Code style" npm run --silent lint
 run "Types" npm run --silent typecheck
 run "Unit and component tests" npm test -- --run
-# automation:start
-# The Python service has its own packages. Nobody has to install them to work on the app.
-if [[ -x services/automation/.venv/bin/pytest ]]; then
-    run "Python service" npm run --silent test:automation
-else
-    echo -e "${YELLOW}! services/automation was not tested: its packages are not installed, see docs/guide/other-systems.md.${NC}"
-fi
-# automation:end
 run "Known security problems in packages" npm run --silent audit:check
 
 if [[ -z "$FULL" ]]; then

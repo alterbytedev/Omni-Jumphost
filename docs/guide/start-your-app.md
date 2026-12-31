@@ -28,8 +28,6 @@ npm run features:remove samples home
 
 | Name | What goes |
 | --- | --- |
-| `payments` | Stripe and Xendit. The samples use it, so they go too | <!-- payments:start, payments:end -->
-| `automation` | The Python service. Links to other systems stay. The samples use it, so they go too | <!-- automation:start, automation:end -->
 | `i18n` | Pages in two languages. The samples use it, so they go too | <!-- i18n:start, i18n:end -->
 
 - It refuses while something is not committed, so you can always go back: `git restore . && git clean -fd && npm install`.

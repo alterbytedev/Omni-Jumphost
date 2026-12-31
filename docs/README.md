@@ -15,7 +15,6 @@
 | [Single sign-on](./guide/single-sign-on.md) | Let people of another website of yours in without a password, and out again |
 | [Single sign-on: examples](./guide/single-sign-on-examples.md) | Copy the code for Keycloak, Laravel, WordPress, Next.js or Firebase, or a prompt for all others |
 | [Background tasks](./guide/background-tasks.md) | Let long work go on in the background, step by step, with code you can copy |
-| [Payments](./guide/payments.md) | Take money with Stripe or Xendit: keys, webhook addresses and plans | <!-- payments:start, payments:end -->
 | [Other systems](./guide/other-systems.md) | Work with programs of your own or tools of others: which way to use, security, going online |
 | [Gateway](./guide/gateway.md) | Open SSH sessions in the browser, and run the technical test M0 |
 | [Results of M0](./guide/m0-results.md) | See what the technical test answered, with the evidence |

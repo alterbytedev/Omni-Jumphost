@@ -31,9 +31,6 @@ const forbiddenServerOnlyImports = [
   "@/lib/server/report-error",
   "@/lib/server/stack-trace",
   "@/lib/server/services/access.service",
-  // payments:start
-  "@/lib/server/services/payment.service",
-  // payments:end
   "@/lib/server/services/role.service",
   "@/lib/server/permissions",
   "@/lib/server/services/user.service",
@@ -142,10 +139,6 @@ const eslintConfig = defineConfig([
     "coverage/**",
     "playwright-report/**",
     "test-results/**",
-    // automation:start
-    // Python, with packages of its own.
-    "services/**",
-    // automation:end
     // Prisma generated client (build artifact)
     "src/generated/prisma/**",
   ]),

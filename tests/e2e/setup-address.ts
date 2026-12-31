@@ -27,9 +27,6 @@ export function getSetupEnv(): NodeJS.ProcessEnv {
   };
   // Empty, or Next.js takes them from .env.
   for (const name of ["DATABASE_DIRECT_URL", "BETTER_AUTH_URL", "ADMIN_EMAIL", "ADMIN_PASSWORD", "SSO_NAME"]) env[name] = "";
-  // automation:start
-  env.AUTOMATION_URL = "";
-  // automation:end
   for (const name of ["HOST", "PORT", "USER", "PASS", "FROM"]) env[`SMTP_${name}`] = "";
   for (const name of ["ACCOUNT_ID", "ACCESS_KEY_ID", "SECRET_ACCESS_KEY", "BUCKET_NAME", "PUBLIC_URL"]) env[`R2_${name}`] = "";
   for (const name of ["PUBLIC_KEY", "PRIVATE_KEY", "SUBJECT"]) env[`VAPID_${name}`] = "";
