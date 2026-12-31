@@ -53,7 +53,7 @@ describe("permissions", () => {
 
   it("are grouped when pages share one", () => {
     const site = PERMISSION_GROUPS.find(({ permission }) => permission === "platform:site");
-    expect(PLATFORM_PERMISSIONS).toEqual(["platform:tenants", "platform:users", "platform:site", "platform:errors"]);
+    expect(PLATFORM_PERMISSIONS).toEqual(["platform:tenants", "platform:users", "platform:site", "platform:health", "platform:errors"]);
     expect(site?.label).toBe("Site settings");
     expect(site?.pages.map(({ href }) => href)).toEqual([
       "/dashboard/platform/site",

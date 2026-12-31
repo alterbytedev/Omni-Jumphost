@@ -112,6 +112,12 @@ if ! docker compose version > /dev/null 2>&1 || ! docker buildx version > /dev/n
 fi
 docker compose version
 
+# Before a new version changes the database of an earlier install.
+if [[ -n "$(docker compose -f "$DIR/compose.yaml" --env-file "$ENV_FILE" ps -q --status running db 2> /dev/null)" ]]; then
+  step "Backup first"
+  ENV_FILE="$ENV_FILE" "$(dirname "$DIR")/../scripts/backup-jumphost.sh"
+fi
+
 step "Build and start (the first time about 10 minutes)"
 cd "$DIR"
 docker compose --env-file "$ENV_FILE" up -d --build "${SERVICES[@]}"

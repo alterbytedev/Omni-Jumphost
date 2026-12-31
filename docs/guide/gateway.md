@@ -18,6 +18,23 @@ it. Run it again for a new version or another address: the secrets stay.
 The default port is TCP 10002; any free port can be typed. A jump host has **one** address: sign-in and sessions work
 there only. A path such as `example.com/jump` is not supported.
 
+## Backup, update and health
+
+```bash
+sudo ./scripts/backup-jumphost.sh                     # database, settings file and saved host keys
+sudo FILES=1 ./scripts/backup-jumphost.sh             # also the files of people and the screen recordings
+sudo ./scripts/backup-jumphost.sh restore <folder>    # asks, then replaces the database and the host keys
+```
+
+A backup goes to `/var/backups/jumphost` (or `~/jumphost-backups` without sudo; `BACKUP_DIR` changes it), readable by
+that account only. The newest 14 stay (`KEEP`). It holds `VAULT_KEY`: keep a copy on another machine, and treat it
+like the passwords themselves. A nightly one: `0 2 * * * /path/to/scripts/backup-jumphost.sh` in the crontab of root.
+
+A new version: `git pull`, then `sudo ./scripts/install-jumphost.sh`. It makes a backup before it builds.
+
+**Settings → Health** (super admin) shows whether the database, the gateway, the browser service, the disk and the
+vault key are fine.
+
 ## Start
 
 ```bash

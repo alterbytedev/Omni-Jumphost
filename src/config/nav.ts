@@ -6,6 +6,7 @@ import {
   Building2,
   History,
   ScrollText,
+  HeartPulse,
   Server,
   SlidersHorizontal,
   UserRound,
@@ -124,6 +125,13 @@ const sections = [
         label: "Site settings",
         icon: SlidersHorizontal,
         permission: "platform:site",
+        platform: true,
+      },
+      {
+        href: "/dashboard/platform/health",
+        label: "Health",
+        icon: HeartPulse,
+        permission: "platform:health",
         platform: true,
       },
       {

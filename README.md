@@ -19,7 +19,7 @@ sudo ./scripts/install-jumphost.sh
 
 It asks how people reach the jump host, by the IP address of the server or on a domain behind a load balancer, and on
 which TCP port (default 10002). It makes the secrets, installs Docker when it is missing and starts everything. Run it
-again after `git pull` for a new version, or to change the address. A path such as `example.com/jump` is not supported.
+again after `git pull` for a new version (it makes a backup first), or to change the address. A path such as `example.com/jump` is not supported.
 
 By hand instead:
 

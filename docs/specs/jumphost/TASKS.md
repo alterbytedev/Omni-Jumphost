@@ -75,7 +75,7 @@ Dikerjakan berurutan. Spec dulu, karena ada tabel baru.
 
 - [~] 5.1 Rekam sesi dan replay (FR-13 sampai FR-17): SSH dan Telnet direkam ([session-audit](../session-audit/SPEC.md)), layar RDP dan browser juga kalau dinyalakan super admin ([screen-recording](../screen-recording/SPEC.md)), semua di Audit log. Rekaman layar belum dicoba dengan server asli
 - [~] 5.1b Salinan rekaman ke S3, SFTP, SMB atau WebDAV ([recording-storage](../recording-storage/SPEC.md)): sudah live, unit test lulus; belum dicoba ke storage asli
-- [ ] 5.2 Installer satu script, update, backup, halaman health
+- [~] 5.2 Installer satu script (`install-jumphost.sh`, juga untuk update), backup dan restore (`backup-jumphost.sh`), Settings → Health: unit test lulus, backup sudah dicoba di server, restore database dicoba di database sementara; halaman belum dicoba di browser
 - [ ] 5.3 Dokumentasi, `SECURITY.md`, versi dipin dan image ditandatangani (SEC-11)
 
 ## 6. Sesudah 1.0
