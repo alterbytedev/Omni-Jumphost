@@ -4,13 +4,30 @@ A jump host in the browser. People open servers, switches, desktops and websites
 passwords. The pictures come from a demo install with stand-in test servers, except the RDP one. In those of the install script,
 the address and the folder are replaced with examples.
 
-1. [Hosts and folders](#hosts-and-folders)
-2. [SSH, Telnet and RDP](#ssh-telnet-and-rdp)
-3. [SSH keys](#ssh-keys)
-4. [Private and public browser](#private-and-public-browser)
-5. [Users and access](#users-and-access)
-6. [Notes, activity log and recordings](#notes-activity-log-and-recordings)
-7. [Install](#install)
+1. [How it works](#how-it-works)
+2. [Hosts and folders](#hosts-and-folders)
+3. [SSH, Telnet and RDP](#ssh-telnet-and-rdp)
+4. [SSH keys](#ssh-keys)
+5. [Private and public browser](#private-and-public-browser)
+6. [Users and access](#users-and-access)
+7. [Notes, activity log and recordings](#notes-activity-log-and-recordings)
+8. [Recording storage](#recording-storage)
+9. [Install](#install)
+
+## How it works
+
+People only need a browser. The app checks who they are and what they may open, and the gateway makes the connection
+with the saved login, which never reaches the browser.
+
+```mermaid
+flowchart LR
+    U([Your browser]) -->|HTTPS| A[App<br/>sign-in, access, audit log]
+    U <-->|the session| G[Gateway]
+    A -.->|one-time ticket with the login| G
+    G --> H[SSH and Telnet hosts]
+    G --> R[RDP, through guacd]
+    G --> B[Browsers on the jump host]
+```
 
 ## Hosts and folders
 
@@ -100,9 +117,30 @@ each kind of recording on or off; RDP and browsers are off at first, and people 
 
 ![The recording of a browser](images/recording-browser.png)
 
-![What is recorded](images/recording-settings.png)
+![What is recorded, under Settings, Logs](images/recording-settings.png)
 
 ![The recording of a session](images/recording.png)
+
+## Recording storage
+
+Each finished recording can be copied to a place outside the jump host: an S3-compatible bucket, or an SFTP, SMB or
+WebDAV server. A super admin sets it under **Settings → Logs**. It is tested first and saved only when that works. A
+folder on the server itself, or a share mounted there, goes over SFTP.
+
+```mermaid
+flowchart LR
+    S[Session ends] --> C{Copy to the<br/>storage}
+    C -->|fails| W[Reason in the audit log,<br/>tried again later] --> C
+    C -->|arrived whole| K[Marked as copied]
+    K --> D[Local screen file deleted,<br/>only if you chose that]
+```
+
+| Set it up | The "?" says how |
+| --- | --- |
+| ![The form of the storage](images/recording-storage.png) | ![The how-to of SFTP](images/recording-storage-help.png) |
+
+The copies are **not encrypted** on the storage. Only recordings made after it was set are copied, and they are removed
+with the log when its time is over.
 
 ## Install
 
