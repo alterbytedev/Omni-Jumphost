@@ -32,7 +32,7 @@
   },
   "automation": {
     "paths": [
-      "services"
+      "services/automation"
     ],
     "packages": [],
     "scripts": [
@@ -46,7 +46,7 @@
       "python,",
       "python.",
       "python-",
-      "\"python",
+      "\"python\"",
       "fastapi",
       "pypi"
     ],
