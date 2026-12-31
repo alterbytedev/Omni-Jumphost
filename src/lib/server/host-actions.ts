@@ -9,6 +9,7 @@ import { getPermissions } from "@/lib/server/permissions";
 import { reportError } from "@/lib/server/report-error";
 import { logActivity } from "@/lib/server/services/activity.service";
 import { seesAllHosts } from "@/lib/server/services/grant.service";
+import * as importService from "@/lib/server/services/host-import.service";
 import * as hostKeyService from "@/lib/server/services/host-key.service";
 import * as folderService from "@/lib/server/services/host-folder.service";
 import * as service from "@/lib/server/services/host.service";
@@ -16,6 +17,7 @@ import * as keyService from "@/lib/server/services/ssh-key.service";
 import { getActiveTenant } from "@/lib/server/tenant";
 import { hasVault } from "@/lib/server/vault";
 import { canAskLogin, folderSchema, hostSchema, isBrowser, sshKeySchema, type HostDetails } from "@/lib/validation/host";
+import { importHostsSchema } from "@/lib/validation/host-import";
 import type { KnownHostKey, SshKeyInfo } from "@/lib/types";
 import type { AuthUser } from "./auth";
 
@@ -115,6 +117,20 @@ export async function importHosts(): Promise<ActionResult> {
   return withActionPermission(["hosts:manage"], async (user) => {
     if (!hasVault()) return { error: NO_VAULT };
     await service.importHosts(await context(user), env.targets);
+    refresh();
+    return { success: true };
+  });
+}
+
+/** The hosts of a CSV file that the person pasted or chose. */
+export async function importCsvHosts(formData: FormData): Promise<ActionResult> {
+  return withActionPermission(["hosts:manage"], async (user) => {
+    const parsed = parseForm(importHostsSchema, formData);
+    if (!parsed.success) return parsed;
+    if (!hasVault()) return { error: NO_VAULT };
+    const result = await importService.importCsv(await context(user), parsed.data.csv);
+    if ("error" in result) return { error: result.error };
+    if (!result.added) return { error: "All of these hosts are here already." };
     refresh();
     return { success: true };
   });

@@ -120,6 +120,9 @@ them with a right-click on the host or in the list. A connection uses a change a
   file is kept unless the switch to delete it is on. The time of the log also removes the copies. An S3 or WebDAV
   file is sent in one piece, so the limit of the provider for one upload counts. For a folder on the server of the
   jump host, or on a share mounted there, choose SFTP and the network address of that server.
+- **Import CSV** (`hosts:manage`): a file or pasted lines. The first line names the columns `name, protocol, address,
+  port, username, password, folder, notes`. A line without a password becomes a host that asks for it. One wrong line
+  and nothing is imported. A name that is in the folder already is left out. At most 500 hosts at once.
 - **SSH keys:** one list for all hosts, under **SSH keys** on All Hosts. **New key** makes one (Ed25519, or RSA for old
   devices) or takes yours, uploaded or pasted. Choose it in the form of a host and put its public key on the server, in
   `~/.ssh/authorized_keys`. A private key is never shown again. A key that a host uses cannot be deleted.

@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { toast } from "sonner";
-import { ChevronRight, Folder, FolderPlus, KeyRound, Pencil, Plug, Plus, Search, SlidersHorizontal, Trash2, Users } from "lucide-react";
+import { ChevronRight, Folder, FolderPlus, KeyRound, Pencil, Plug, Plus, Search, SlidersHorizontal, Trash2, Users, Upload } from "lucide-react";
 import { Button, ConfirmDialog, Form, FormField, Input, Modal, ModalActions, Status, SubmitButton } from "@/components/ui";
 import { ButtonLink } from "@/components/ui/button-link";
 import { Link } from "@/components/ui/link";
@@ -15,6 +15,7 @@ import type { GrantTarget } from "@/lib/validation/grant";
 import { PROTOCOL_NAMES, folderSchema, type HostProtocol } from "@/lib/validation/host";
 import { AccessPanel } from "../access/AccessPanel";
 import { HostForms } from "./HostForms";
+import { ImportCsvDialog } from "./ImportCsv";
 import { HostSettings } from "./HostSettings";
 import { PROTOCOL_ICONS } from "./protocol-icons";
 import { connectSession, useSessions } from "./session-store";
@@ -65,6 +66,7 @@ export function HostExplorer({ hosts, folders, sshKeys, canManage, canGrant }: {
   const [change, setChange] = useState<HostInfo | "new">();
   const [remove, setRemove] = useState<HostInfo>();
   const [isKeysOpen, setIsKeysOpen] = useState(false);
+  const [isImporting, setIsImporting] = useState(false);
   const sessions = useSessions();
 
   const all = allFolders([...folders, ...hosts.map(({ folder }) => folder)]);
@@ -96,6 +98,7 @@ export function HostExplorer({ hosts, folders, sshKeys, canManage, canGrant }: {
         {canManage && (
           <>
             <Button variant="outline" onClick={() => setIsKeysOpen(true)}><KeyRound />SSH keys</Button>
+            <Button variant="outline" onClick={() => setIsImporting(true)}><Upload />Import CSV</Button>
             <Button variant="outline" onClick={() => setFolderChange({ parent: current })}><FolderPlus />New folder</Button>
             <Button onClick={() => setChange("new")}><Plus />Add host</Button>
           </>
@@ -188,6 +191,7 @@ export function HostExplorer({ hosts, folders, sshKeys, canManage, canGrant }: {
         }}
       />
       {canManage && <SshKeysDialog keys={sshKeys} open={isKeysOpen} onClose={() => setIsKeysOpen(false)} />}
+      {canManage && <ImportCsvDialog open={isImporting} onClose={() => setIsImporting(false)} />}
       <AccessPanel target={access?.target} name={access?.name ?? ""} onClose={() => setAccess(undefined)} />
       <HostSettings host={settingsOf} onClose={() => setSettingsOf(undefined)} />
       <HostForms change={change} remove={remove} folder={current} onClose={() => { setChange(undefined); setRemove(undefined); }} />

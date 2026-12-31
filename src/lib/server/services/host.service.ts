@@ -69,7 +69,7 @@ export async function readLogin(tenantId: string, id: string) {
   return { ...rest, id, type: protocol as HostProtocol, host: address, password: isBrowser(protocol) ? "" : open(id, secret), privateKey: login && login.key, passphrase: login?.passphrase ?? "" };
 }
 
-function toData({ name, folder, protocol, address, port, username, oldAlgorithms, askLogin, notes }: HostInput) {
+export function toData({ name, folder, protocol, address, port, username, oldAlgorithms, askLogin, notes }: HostInput) {
   const browser = isBrowser(protocol);
   return {
     name, protocol, address: address ?? "",

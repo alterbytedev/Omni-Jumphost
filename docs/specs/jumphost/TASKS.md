@@ -39,7 +39,7 @@ Dikerjakan berurutan. Spec dulu, karena ada tabel baru.
 - [~] 1.6 Login ditanya saat connect untuk host SSH/RDP yang dicentang **Ask at each connect** (FR-11): unit test lulus, belum dicoba di browser
 - [~] 1.7 SSH dengan private key (FR-4): sudah dibuat ([session-audit](../session-audit/SPEC.md)), unit test lulus, belum dicoba di browser
 - [~] 1.8 Approve host key yang berubah dari layar, di Edit host (SEC-5, AC-7): sudah dibuat ([host-keys](../host-keys/SPEC.md)), unit test lulus, belum dicoba di browser
-- [ ] 1.9 Import CSV (FR-1)
+- [~] 1.9 Import CSV di All Hosts (FR-1): unit test lulus, belum dicoba di browser
 
 ## 2. Akses dan audit (M1)
 
