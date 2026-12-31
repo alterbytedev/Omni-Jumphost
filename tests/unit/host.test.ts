@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const { db, asked, logActivity } = vi.hoisted(() => ({
-  db: { host: { findMany: vi.fn(), findFirst: vi.fn(), count: vi.fn(), create: vi.fn(), createMany: vi.fn(), updateMany: vi.fn(), deleteMany: vi.fn() } },
+  db: { host: { findMany: vi.fn(), findFirst: vi.fn(), count: vi.fn(), create: vi.fn(), createMany: vi.fn(), updateMany: vi.fn(), deleteMany: vi.fn() }, sshKey: { count: vi.fn() } },
   asked: vi.fn(),
   logActivity: vi.fn(),
 }));
@@ -41,6 +41,7 @@ beforeEach(() => {
   db.host.updateMany.mockResolvedValue({ count: 1 });
   db.host.deleteMany.mockResolvedValue({ count: 1 });
   db.host.createMany.mockResolvedValue({ count: 0 });
+  db.sshKey.count.mockResolvedValue(1);
 });
 
 describe("the vault", () => {
@@ -55,56 +56,49 @@ describe("the vault", () => {
 
 const KEY = "-----BEGIN OPENSSH PRIVATE KEY-----\nb3BlbnNzaC1rZXktdjE\n-----END OPENSSH PRIVATE KEY-----";
 
-describe("a private key", () => {
+describe("an SSH key", () => {
   /** A saved host that signs in with a key, and with no password. */
   const withKey = () => db.host.findFirst.mockImplementation(async ({ select }) => ({
     ...saved,
-    ...(select.secret && { secret: seal("h1", "") }),
-    privateKey: seal("h1", JSON.stringify({ key: KEY, passphrase: "open sesame" })),
+    ...(select.secret && { secret: seal("h1", ""), sshKey: { id: "k1", secret: seal("k1", JSON.stringify({ key: KEY, passphrase: "open sesame" })) } }),
+    sshKeyId: "k1",
   }));
 
-  it("is saved encrypted, instead of a password", async () => {
-    expect(await actions.addHost(form({ password: "", privateKey: KEY.replaceAll("\n", "\r\n"), passphrase: "open sesame" }))).toEqual({ success: true });
-    const [{ data }] = db.host.create.mock.calls[0];
-    expect(data.privateKey).not.toContain("PRIVATE KEY");
-    expect(JSON.parse(open(data.id, data.privateKey)!)).toEqual({ key: KEY, passphrase: "open sesame" });
+  it("is chosen instead of a password", async () => {
+    expect(await actions.addHost(form({ password: "", sshKeyId: "k1" }))).toEqual({ success: true });
+    expect(db.host.create.mock.calls[0][0].data.sshKeyId).toBe("k1");
+    expect(db.sshKey.count).toHaveBeenCalledWith({ where: { id: "k1", tenantId: TENANT } });
   });
 
-  it("is refused when it is not one", async () => {
-    expect(await actions.addHost(form({ privateKey: "ssh-ed25519 AAAA" }))).toMatchObject({ fieldErrors: { privateKey: expect.any(String) } });
+  it("of another tenant is refused", async () => {
+    db.sshKey.count.mockResolvedValue(0);
+    expect(await actions.addHost(form({ sshKeyId: "theirs" }))).toMatchObject({ fieldErrors: { sshKeyId: expect.any(String) } });
+    expect(await service.updateHost(ctx, "h1", { ...input, sshKeyId: "theirs" })).toBe("key");
     expect(db.host.create).not.toHaveBeenCalled();
+    expect(db.host.updateMany).not.toHaveBeenCalled();
   });
 
   it("never comes back to a form, only to the gateway", async () => {
     withKey();
     const details = await service.readHost(TENANT, "h1");
-    expect(details?.hasKey).toBe(true);
+    expect(details?.sshKeyId).toBe("k1");
     expect(JSON.stringify(details)).not.toContain("PRIVATE KEY");
     expect(await service.readLogin(TENANT, "h1")).toMatchObject({ privateKey: KEY, passphrase: "open sesame" });
-  });
-
-  it("does not go to another address unless it is pasted again", async () => {
-    withKey();
-    expect(await service.updateHost(ctx, "h1", { ...input, address: "10.0.0.99" })).toBe("key");
-    // A password does not stand in for the key.
-    expect(await service.updateHost(ctx, "h1", { ...input, address: "10.0.0.99", password: "x" })).toBe("key");
-    expect(db.host.updateMany).not.toHaveBeenCalled();
-    expect(await service.updateHost(ctx, "h1", { ...input, address: "10.0.0.99", privateKey: KEY })).toBe("saved");
   });
 
   it("stays on another change, and goes only when something else signs in", async () => {
     withKey();
     expect(await service.updateHost(ctx, "h1", { ...input, name: "New" })).toBe("saved");
-    expect(db.host.updateMany.mock.calls[0][0].data).not.toHaveProperty("privateKey");
-    expect(await service.updateHost(ctx, "h1", { ...input, removeKey: true })).toBe("password");
-    expect(await service.updateHost(ctx, "h1", { ...input, removeKey: true, password: "x" })).toBe("saved");
-    expect(db.host.updateMany.mock.calls[1][0].data.privateKey).toBeNull();
+    expect(db.host.updateMany.mock.calls[0][0].data).not.toHaveProperty("sshKeyId");
+    expect(await service.updateHost(ctx, "h1", { ...input, sshKeyId: "" })).toBe("password");
+    expect(await service.updateHost(ctx, "h1", { ...input, sshKeyId: "", password: "x" })).toBe("saved");
+    expect(db.host.updateMany.mock.calls[1][0].data.sshKeyId).toBeNull();
   });
 
   it("goes when the host is no SSH host any more", async () => {
     withKey();
     expect(await service.updateHost(ctx, "h1", { ...input, protocol: "rdp", port: 3389, password: "x" })).toBe("saved");
-    expect(db.host.updateMany.mock.calls[0][0].data.privateKey).toBeNull();
+    expect(db.host.updateMany.mock.calls[0][0].data.sshKeyId).toBeNull();
   });
 });
 

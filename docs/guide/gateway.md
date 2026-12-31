@@ -95,7 +95,9 @@ them with a right-click on the host or in the list. A connection uses a change a
 - **Folders:** All Hosts shows them like files. **New folder** makes one in the folder on show, the pencil renames it,
   and only an empty one can be deleted. The form of a host chooses from them.
 - **Notes:** before every connect the page asks for them, such as a ticket number. They go into the activity log.
-- **SSH private key:** paste it in the form of the host, with its passphrase when it has one.
+- **SSH keys:** one list for all hosts, under **SSH keys** on All Hosts. **New key** makes one (Ed25519, or RSA for old
+  devices) or takes yours, uploaded or pasted. Choose it in the form of a host and put its public key on the server, in
+  `~/.ssh/authorized_keys`. A private key is never shown again. A key that a host uses cannot be deleted.
 - **The password** is saved encrypted with `VAULT_KEY`, and is never shown again. Another protocol, address, port or
   username asks for it again, so a saved password cannot be sent to another machine.
 - **Old algorithms:** does the page say "No common …" and that an admin can allow them? Then edit the host and tick

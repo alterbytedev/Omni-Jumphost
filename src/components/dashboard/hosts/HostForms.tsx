@@ -1,12 +1,14 @@
 "use client";
 
-import { useEffect, useEffectEvent, useState } from "react";
+import { useCallback, useEffect, useEffectEvent, useState } from "react";
+import { Plus } from "lucide-react";
 import { toast } from "sonner";
-import { Button, Checkbox, ConfirmDialog, Form, FormField, Input, ModalActions, NativeSelect, NativeSelectOption, PasswordInput, SidePanel, Spinner, SubmitButton, Textarea } from "@/components/ui";
-import { addHost, deleteHost, importHosts, loadFolders, loadHost, updateHost } from "@/lib/server/host-actions";
-import type { HostInfo } from "@/lib/types";
+import { Button, Checkbox, ConfirmDialog, CopyButton, Form, FormField, Input, ModalActions, NativeSelect, NativeSelectOption, PasswordInput, SidePanel, Spinner, SubmitButton, Textarea } from "@/components/ui";
+import { addHost, deleteHost, importHosts, loadFolders, loadHost, loadSshKeys, updateHost } from "@/lib/server/host-actions";
+import type { HostInfo, SshKeyInfo } from "@/lib/types";
 import { HOST_PROTOCOLS, PROTOCOL_NAMES, hostSchema, isBrowser, type HostDetails, type HostProtocol } from "@/lib/validation/host";
 import { closeHost } from "./session-store";
+import { NewKeyDialog } from "./SshKeys";
 
 /** A choice from the folders that there are. New ones are made on All Hosts. */
 function FolderField({ saved = "" }: { saved?: string }) {
@@ -32,11 +34,33 @@ function FolderField({ saved = "" }: { saved?: string }) {
   );
 }
 
+function useSshKeys() {
+  const [keys, setKeys] = useState<SshKeyInfo[]>();
+  const load = useCallback(async () => {
+    const result = await loadSshKeys();
+    if (result?.data) setKeys(result.data);
+    else if (result?.error) toast.error(result.error);
+  }, []);
+  useEffect(() => {
+    let hasLeft = false;
+    void loadSshKeys().then((result) => {
+      if (!hasLeft && result?.data) setKeys(result.data);
+    });
+    return () => { hasLeft = true; };
+  }, []);
+  return [keys, load] as const;
+}
+
 /** `folder`: where a new host goes unless another is chosen. */
 export function HostFields({ host, folder, onDone }: { host?: HostDetails; folder?: string; onDone: () => void }) {
   const [protocol, setProtocol] = useState<HostProtocol>(host?.protocol ?? "ssh");
   const browser = isBrowser(protocol);
+  const [keys, reloadKeys] = useSshKeys();
+  const [key, setKey] = useState(host?.sshKeyId ?? "");
+  const [isAddingKey, setIsAddingKey] = useState(false);
+  const chosen = keys?.find(({ id }) => id === key);
   return (
+    <>
     <Form
       schema={hostSchema}
       action={host ? updateHost.bind(null, host.id) : addHost}
@@ -70,19 +94,19 @@ export function HostFields({ host, folder, onDone }: { host?: HostDetails; folde
         <PasswordInput autoComplete="new-password" />
       </FormField>
       {protocol === "ssh" && (
-        <>
-          <FormField name="privateKey" label="Private key" hint={host?.hasKey ? "A key is saved. Empty keeps it. It is never shown" : "Optional. The whole file, such as id_ed25519. OpenSSH or PEM"}>
-            <Textarea rows={4} className="font-mono text-xs" spellCheck={false} autoComplete="off" placeholder="-----BEGIN OPENSSH PRIVATE KEY-----" />
+        <div className="space-y-1.5">
+          <FormField name="sshKeyId" label="SSH key" hint={key ? "Put its public key on the host, in authorized_keys" : "Optional"}>
+            {/* Keyed: a select takes its value only when it is made. */}
+            <NativeSelect key={`${keys ? "ready" : "loading"} ${key}`} defaultValue={key} onChange={(event) => setKey(event.target.value)} className="w-full">
+              <NativeSelectOption value="">No key, password only</NativeSelectOption>
+              {keys ? keys.map(({ id, name }) => <NativeSelectOption key={id} value={id}>{name}</NativeSelectOption>) : key && <NativeSelectOption value={key}>Saved key</NativeSelectOption>}
+            </NativeSelect>
           </FormField>
-          <FormField name="passphrase" label="Key passphrase" hint="Only for a key that has one">
-            <PasswordInput autoComplete="new-password" />
-          </FormField>
-          {host?.hasKey && (
-            <FormField name="removeKey" label="Remove the saved key">
-              <Checkbox />
-            </FormField>
-          )}
-        </>
+          <div className="flex flex-wrap gap-2">
+            <Button variant="outline" size="xs" onClick={() => setIsAddingKey(true)}><Plus />New key</Button>
+            {chosen && <CopyButton variant="outline" size="xs" text={chosen.publicKey}>Copy public key</CopyButton>}
+          </div>
+        </div>
       )}
       <FormField name="oldAlgorithms" label="Allow old algorithms" hint="SSH only, for old switches and routers. Less safe">
         <Checkbox defaultChecked={host?.oldAlgorithms} />
@@ -97,6 +121,16 @@ export function HostFields({ host, folder, onDone }: { host?: HostDetails; folde
         <SubmitButton>{host ? "Save" : "Add host"}</SubmitButton>
       </ModalActions>
     </Form>
+    {/* Outside the form of the host: it has a form of its own. */}
+    <NewKeyDialog
+      open={isAddingKey}
+      onClose={() => setIsAddingKey(false)}
+      onSaved={async (id) => {
+        await reloadKeys();
+        setKey(id);
+      }}
+    />
+    </>
   );
 }
 

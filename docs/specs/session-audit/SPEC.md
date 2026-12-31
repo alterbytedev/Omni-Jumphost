@@ -73,7 +73,7 @@ Many servers only take a key, not a password.
 
 ## Technical approach (this repo)
 
-- **Data:** new tables `SessionRecording` and `RecordingPart`; columns `Host.privateKey`, `ActivityLog.notes`, `ActivityLog.recordingId` and `Tenant.logRetentionDays`.
+- **Data:** new tables `SessionRecording` and `RecordingPart`; columns `Host.privateKey` (since replaced by [SSH keys](../ssh-keys/SPEC.md)), `ActivityLog.notes`, `ActivityLog.recordingId` and `Tenant.logRetentionDays`.
 - **Services:** `session-log.service.ts` writes through `logActivity`.
 - **API:** `/api/sessions/events` and `/api/sessions/record` for the gateway only (Caddy answers 404 from outside), `/api/activity/export`.
 - **Gateway:** `audit.ts`, `record.ts`, and the key in `ssh.ts`.

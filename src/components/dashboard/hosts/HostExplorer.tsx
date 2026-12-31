@@ -3,14 +3,14 @@
 import { useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { toast } from "sonner";
-import { ChevronRight, Folder, FolderPlus, Pencil, Plug, Plus, Search, SlidersHorizontal, Trash2, Users } from "lucide-react";
+import { ChevronRight, Folder, FolderPlus, KeyRound, Pencil, Plug, Plus, Search, SlidersHorizontal, Trash2, Users } from "lucide-react";
 import { Button, ConfirmDialog, Form, FormField, Input, Modal, ModalActions, Status, SubmitButton } from "@/components/ui";
 import { ButtonLink } from "@/components/ui/button-link";
 import { Link } from "@/components/ui/link";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { allFolders, folderName, inFolder, parentFolder } from "@/lib/host-folders";
 import { addFolder, deleteFolder, renameFolder } from "@/lib/server/host-actions";
-import type { HostInfo } from "@/lib/types";
+import type { HostInfo, SshKeyInfo } from "@/lib/types";
 import type { GrantTarget } from "@/lib/validation/grant";
 import { PROTOCOL_NAMES, folderSchema, type HostProtocol } from "@/lib/validation/host";
 import { AccessPanel } from "../access/AccessPanel";
@@ -18,6 +18,7 @@ import { HostForms } from "./HostForms";
 import { HostSettings } from "./HostSettings";
 import { PROTOCOL_ICONS } from "./protocol-icons";
 import { connectSession, useSessions } from "./session-store";
+import { SshKeysDialog } from "./SshKeys";
 
 const address = (id: string) => `/dashboard/hosts?host=${id}`;
 
@@ -55,7 +56,7 @@ function FolderDialog({ change, onClose }: { change?: { parent: string } | { pat
 }
 
 /** The hosts like files: folders first, then the hosts of the folder on show. A search looks through all of them. */
-export function HostExplorer({ hosts, folders, canManage, canGrant }: { hosts: HostInfo[]; folders: string[]; canManage: boolean; canGrant: boolean }) {
+export function HostExplorer({ hosts, folders, sshKeys, canManage, canGrant }: { hosts: HostInfo[]; folders: string[]; sshKeys: SshKeyInfo[]; canManage: boolean; canGrant: boolean }) {
   const [query, setQuery] = useState("");
   const [access, setAccess] = useState<{ target: GrantTarget; name: string }>();
   const [folderChange, setFolderChange] = useState<{ parent: string } | { path: string }>();
@@ -63,6 +64,7 @@ export function HostExplorer({ hosts, folders, canManage, canGrant }: { hosts: H
   const [settingsOf, setSettingsOf] = useState<HostInfo>();
   const [change, setChange] = useState<HostInfo | "new">();
   const [remove, setRemove] = useState<HostInfo>();
+  const [isKeysOpen, setIsKeysOpen] = useState(false);
   const sessions = useSessions();
 
   const all = allFolders([...folders, ...hosts.map(({ folder }) => folder)]);
@@ -93,6 +95,7 @@ export function HostExplorer({ hosts, folders, canManage, canGrant }: { hosts: H
         </div>
         {canManage && (
           <>
+            <Button variant="outline" onClick={() => setIsKeysOpen(true)}><KeyRound />SSH keys</Button>
             <Button variant="outline" onClick={() => setFolderChange({ parent: current })}><FolderPlus />New folder</Button>
             <Button onClick={() => setChange("new")}><Plus />Add host</Button>
           </>
@@ -184,6 +187,7 @@ export function HostExplorer({ hosts, folders, canManage, canGrant }: { hosts: H
           return result;
         }}
       />
+      {canManage && <SshKeysDialog keys={sshKeys} open={isKeysOpen} onClose={() => setIsKeysOpen(false)} />}
       <AccessPanel target={access?.target} name={access?.name ?? ""} onClose={() => setAccess(undefined)} />
       <HostSettings host={settingsOf} onClose={() => setSettingsOf(undefined)} />
       <HostForms change={change} remove={remove} folder={current} onClose={() => { setChange(undefined); setRemove(undefined); }} />

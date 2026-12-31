@@ -254,6 +254,7 @@ model Tenant {
   invites       TenantInvite[]
   hosts         Host[]
   hostFolders   HostFolder[]
+  sshKeys SshKey[]
   peopleGroups  PeopleGroup[]
   hostGrants    HostGrant[]
   activity      ActivityLog[]
@@ -374,8 +375,8 @@ model Host {
   username      String
   /// The password, encrypted with VAULT_KEY, see src/lib/server/vault.ts
   secret        String
-  /// The private key of an SSH login with its passphrase, encrypted as `secret` is. Null when it signs in with a password.
-  privateKey    String?
+  /// The key of an SSH login. Null when it signs in with a password.
+  sshKeyId      String?
   oldAlgorithms Boolean  @default(false)
   notes         String?
   createdAt     DateTime @default(now())
@@ -384,8 +385,27 @@ model Host {
   tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
 
   grants HostGrant[]
+  sshKey SshKey?     @relation(fields: [sshKeyId], references: [id], onDelete: NoAction)
 
   @@index([tenantId, folder, name])
+  @@index([sshKeyId])
+}
+
+/// A key that hosts sign in with, by a name
+model SshKey {
+  id        String   @id @default(cuid())
+  tenantId  String
+  name      String
+  /// The line for `authorized_keys` on a host
+  publicKey String
+  /// The private key with its passphrase, encrypted with VAULT_KEY
+  secret    String
+  createdAt DateTime @default(now())
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  hosts  Host[]
+
+  @@unique([tenantId, name])
 }
 
 /// People who get the same grants, such as "NOC"

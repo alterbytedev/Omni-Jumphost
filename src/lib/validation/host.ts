@@ -27,15 +27,8 @@ export const hostSchema = z.object({
   username: z.string().trim().max(120, "Use at most 120 characters").optional(),
   /** Empty on a change keeps the saved one. */
   password: z.string().max(256, "Use at most 256 characters").optional(),
-  /** SSH only. Empty on a change keeps the saved one. */
-  privateKey: z
-    .string()
-    .max(16000, "Use at most 16000 characters")
-    .transform((text) => text.replace(/\r\n?/g, "\n").trim())
-    .refine((text) => !text || /^-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----\n[\s\S]+\n-----END [A-Z0-9 ]*PRIVATE KEY-----$/.test(text), "Paste the whole private key, with its BEGIN and END lines (OpenSSH or PEM, not PuTTY)")
-    .optional(),
-  passphrase: z.string().max(256, "Use at most 256 characters").optional(),
-  removeKey: z.boolean().optional(),
+  /** SSH only. "" signs in with the password alone. */
+  sshKeyId: z.string().max(64).optional(),
   oldAlgorithms: z.boolean(),
   notes: z.string().trim().max(2000, "Use at most 2000 characters").optional(),
 }).superRefine(({ protocol, address = "", username }, context) => {
@@ -61,11 +54,30 @@ export interface HostDetails {
   username: string;
   oldAlgorithms: boolean;
   notes: string;
-  /** A private key is saved. The key itself never comes back. */
-  hasKey: boolean;
+  /** "" without a key. */
+  sshKeyId: string;
 }
 
 /** The name of one folder, not a path. */
 export const folderSchema = z.object({
   name: z.string().trim().min(1, "Enter a name").max(60, "Use at most 60 characters").regex(/^[^/\\]*$/, "Leave out / and \\"),
 });
+
+/** A new SSH key: made here, or one that someone brings. */
+export const sshKeySchema = z
+  .object({
+    name: z.string().trim().min(1, "Enter a name").max(60, "Use at most 60 characters"),
+    source: z.enum(["generate", "import"]),
+    type: z.enum(["ed25519", "rsa"], "Choose one").optional(),
+    privateKey: z
+      .string()
+      .max(16000, "Use at most 16000 characters")
+      .transform((text) => text.replace(/\r\n?/g, "\n").trim())
+      .refine((text) => !text || /^-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----\n[\s\S]+\n-----END [A-Z0-9 ]*PRIVATE KEY-----$/.test(text), "Paste the whole private key, with its BEGIN and END lines (OpenSSH or PEM, not PuTTY)")
+      .optional(),
+    passphrase: z.string().max(256, "Use at most 256 characters").optional(),
+  })
+  .superRefine(({ source, privateKey }, context) => {
+    if (source === "import" && !privateKey) context.addIssue({ code: "custom", path: ["privateKey"], message: "Upload or paste the private key" });
+  });
+export type SshKeyInput = z.infer<typeof sshKeySchema>;

@@ -37,32 +37,31 @@ export async function findHostName(tenantId: string, id: string): Promise<string
 export async function readHost(tenantId: string, id: string): Promise<HostDetails | null> {
   const row = await prisma.host.findFirst({
     where: { id, tenantId },
-    select: { id: true, name: true, folder: true, protocol: true, address: true, port: true, username: true, oldAlgorithms: true, notes: true, privateKey: true },
+    select: { id: true, name: true, folder: true, protocol: true, address: true, port: true, username: true, oldAlgorithms: true, notes: true, sshKeyId: true },
   });
   if (!row) return null;
-  const { privateKey, ...rest } = row;
-  return { ...rest, protocol: rest.protocol as HostProtocol, notes: rest.notes ?? "", hasKey: Boolean(privateKey) };
+  return { ...row, protocol: row.protocol as HostProtocol, notes: row.notes ?? "", sshKeyId: row.sshKeyId ?? "" };
 }
 
-/** A key and its passphrase are one saved value. */
-const sealKey = (id: string, key: string, passphrase = "") => seal(id, JSON.stringify({ key, passphrase }));
-
-/** Empty without a saved key, null when it cannot be read. */
-function openKey(id: string, saved: string | null | undefined): { key: string; passphrase: string } | null {
+/** Empty without a key, null when it cannot be read. */
+function openKey(saved: { id: string; secret: string } | null | undefined): { key: string; passphrase: string } | null {
   if (!saved) return { key: "", passphrase: "" };
-  const text = open(id, saved);
+  const text = open(saved.id, saved.secret);
   return text === null ? null : (JSON.parse(text) as { key: string; passphrase: string });
 }
+
+/** A key of this tenant, so a guessed id never signs in with someone else's. */
+const isKnownKey = async (tenantId: string, id: string): Promise<boolean> => (await prisma.sshKey.count({ where: { id, tenantId } })) > 0;
 
 /** What the gateway needs to sign in. Never for a browser. Password and key are null after another VAULT_KEY. */
 export async function readLogin(tenantId: string, id: string) {
   const row = await prisma.host.findFirst({
     where: { id, tenantId },
-    select: { protocol: true, address: true, port: true, username: true, secret: true, privateKey: true, oldAlgorithms: true },
+    select: { protocol: true, address: true, port: true, username: true, secret: true, sshKey: { select: { id: true, secret: true } }, oldAlgorithms: true },
   });
   if (!row) return null;
-  const { protocol, address, secret, privateKey, ...rest } = row;
-  const login = openKey(id, privateKey);
+  const { protocol, address, secret, sshKey, ...rest } = row;
+  const login = openKey(sshKey);
   // A browser has no login, so another VAULT_KEY does not matter to it.
   return { ...rest, id, type: protocol as HostProtocol, host: address, password: isBrowser(protocol) ? "" : open(id, secret), privateKey: login && login.key, passphrase: login?.passphrase ?? "" };
 }
@@ -80,18 +79,21 @@ function toData({ name, folder, protocol, address, port, username, oldAlgorithms
   };
 }
 
-export async function createHost(ctx: ActivityContext, input: HostInput & { password: string }): Promise<string> {
+/** Null when the chosen key is not there. */
+export async function createHost(ctx: ActivityContext, input: HostInput & { password: string }): Promise<string | null> {
   const id = randomUUID();
-  const privateKey = input.protocol === "ssh" && input.privateKey ? sealKey(id, input.privateKey, input.passphrase) : null;
-  await prisma.host.create({ data: { ...toData(input), id, tenantId: ctx.tenant.id, secret: seal(id, input.password), privateKey } });
+  const tenantId = ctx.tenant.id;
+  const sshKeyId = (input.protocol === "ssh" && input.sshKeyId) || null;
+  if (sshKeyId && !(await isKnownKey(tenantId, sshKeyId))) return null;
+  await prisma.host.create({ data: { ...toData(input), id, tenantId, secret: seal(id, input.password), sshKeyId } });
   await logActivity(ctx, "host.created", `added the host “${input.name}”`);
   return id;
 }
 
 /**
- * "missing" when it is not there. "password" or "key" when the login would go to another place: else who may change a
- * host could send its saved password or key to a machine of their own. "password" also when nothing to sign in with
- * would be left.
+ * "missing" when it is not there, "key" when the chosen key is not. "password" when the login would go to another place:
+ * else who may change a host could send its saved password to a machine of their own. Also when nothing to sign in
+ * with would be left. A key needs no such guard: signing in with it does not give it away.
  */
 export async function updateHost(ctx: ActivityContext, id: string, input: HostInput): Promise<"saved" | "missing" | "password" | "key"> {
   const tenantId = ctx.tenant.id;
@@ -101,30 +103,29 @@ export async function updateHost(ctx: ActivityContext, id: string, input: HostIn
   const moved = (["protocol", "address", "port", "username"] as const).some((field) => data[field] !== old[field]);
   // A browser has no login: the saved one goes. From a browser to a host, a login has to be typed.
   const toBrowser = isBrowser(data.protocol);
-  // Only SSH signs in with a key. `undefined` keeps the saved one.
-  const privateKey = data.protocol !== "ssh" ? null : input.privateKey ? sealKey(id, input.privateKey, input.passphrase) : input.removeKey ? null : undefined;
-  const keepsKey = privateKey === undefined && old.hasKey;
-  if (keepsKey && moved) return "key";
+  // Only SSH signs in with a key. `undefined` keeps the chosen one.
+  const sshKeyId = data.protocol !== "ssh" ? null : input.sshKeyId === undefined ? undefined : input.sshKeyId || null;
+  if (sshKeyId && !(await isKnownKey(tenantId, sshKeyId))) return "key";
+  const hasKey = Boolean(sshKeyId === undefined ? old.sshKeyId : sshKeyId);
   if (!toBrowser && !input.password) {
-    const newKey = Boolean(privateKey);
-    if (isBrowser(old.protocol) && data.protocol !== "telnet" && !newKey) return "password";
-    const losesKey = old.hasKey && !keepsKey && !newKey;
+    if (isBrowser(old.protocol) && data.protocol !== "telnet" && !hasKey) return "password";
+    const losesKey = Boolean(old.sshKeyId) && !hasKey;
     if (moved || losesKey) {
       // An empty saved password, as telnet or a host with a key may have, gives nothing away.
       const saved = (await readLogin(tenantId, id))?.password;
       if (moved && saved !== "" && !isBrowser(old.protocol)) return "password";
       if (losesKey && saved === "" && data.protocol !== "telnet") return "password";
       // It had no password, and gets no key.
-      if (saved === "" && data.protocol !== "telnet" && data.protocol !== old.protocol && !newKey) return "password";
+      if (saved === "" && data.protocol !== "telnet" && data.protocol !== old.protocol && !hasKey) return "password";
     }
   }
   const password = toBrowser ? "" : input.password || undefined;
   const { count } = await prisma.host.updateMany({
     where: { id, tenantId },
-    data: { ...data, ...(password !== undefined && { secret: seal(id, password) }), ...(privateKey !== undefined && { privateKey }) },
+    data: { ...data, ...(password !== undefined && { secret: seal(id, password) }), ...(sshKeyId !== undefined && { sshKeyId }) },
   });
   if (count === 0) return "missing";
-  const login = [password && "password", privateKey && "private key"].filter(Boolean).join(" and ");
+  const login = [password && "password", sshKeyId && sshKeyId !== old.sshKeyId && "SSH key"].filter(Boolean).join(" and ");
   await logActivity(ctx, "host.updated", `changed the host “${data.name}”${login ? `, with a new ${login}` : ""}`);
   return "saved";
 }

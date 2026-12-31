@@ -149,3 +149,11 @@ export interface AccessInfo {
   groups: { id: string; name: string }[];
   people: { id: string; name: string; email: string }[];
 }
+
+/** A saved SSH key, without the private part. `hosts`: how many sign in with it. */
+export interface SshKeyInfo {
+  id: string;
+  name: string;
+  publicKey: string;
+  hosts: number;
+}

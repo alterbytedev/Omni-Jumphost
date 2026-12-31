@@ -12,6 +12,7 @@ import { getPermissions } from "@/lib/server/permissions";
 import { seesAllHosts } from "@/lib/server/services/grant.service";
 import { listFolders } from "@/lib/server/services/host-folder.service";
 import { listHosts } from "@/lib/server/services/host.service";
+import { listSshKeys } from "@/lib/server/services/ssh-key.service";
 import { getActiveTenant } from "@/lib/server/tenant";
 
 export const metadata: Metadata = { title: "All Hosts" };
@@ -24,7 +25,7 @@ export default async function HostsPage() {
   const hosts = await markRunning(await listHosts(tenant.id, { userId: user.id, seesAll: seesAllHosts(permissions) }), { tenantId: tenant.id, userId: user.id, canManage });
 
   // Empty folders are for who fills them.
-  const folders = canManage ? await listFolders(tenant.id) : [];
+  const [folders, sshKeys] = canManage ? await Promise.all([listFolders(tenant.id), listSshKeys(tenant.id)]) : [[], []];
 
   return (
     <HostsConsole
@@ -38,7 +39,7 @@ export default async function HostsPage() {
           ) : (
             <>
               {hosts.length === 0 && env.targets.length > 0 && canManage && <div><ImportHostsButton count={env.targets.length} /></div>}
-              <HostExplorer hosts={hosts} folders={folders} canManage={canManage} canGrant={canGrant} />
+              <HostExplorer hosts={hosts} folders={folders} sshKeys={sshKeys} canManage={canManage} canGrant={canGrant} />
             </>
           )}
         </Page>

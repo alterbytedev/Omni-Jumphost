@@ -11,9 +11,11 @@ import { logActivity } from "@/lib/server/services/activity.service";
 import { seesAllHosts } from "@/lib/server/services/grant.service";
 import * as folderService from "@/lib/server/services/host-folder.service";
 import * as service from "@/lib/server/services/host.service";
+import * as keyService from "@/lib/server/services/ssh-key.service";
 import { getActiveTenant } from "@/lib/server/tenant";
 import { hasVault } from "@/lib/server/vault";
-import { folderSchema, hostSchema, isBrowser, type HostDetails } from "@/lib/validation/host";
+import { folderSchema, hostSchema, isBrowser, sshKeySchema, type HostDetails } from "@/lib/validation/host";
+import type { SshKeyInfo } from "@/lib/types";
 import type { AuthUser } from "./auth";
 
 const FOLDER_PROBLEMS = {
@@ -22,6 +24,7 @@ const FOLDER_PROBLEMS = {
   long: "The path of the folder gets longer than 200 characters",
 } as const;
 const MISSING = "This host does not exist any more.";
+const NO_KEY = "This key does not exist any more";
 const NO_VAULT = "VAULT_KEY is not set, so a password cannot be saved. See docs/guide/getting-started.md.";
 
 /** The menu on every page lists the hosts. */
@@ -40,10 +43,11 @@ export async function addHost(formData: FormData): Promise<ActionResult> {
     const parsed = parseForm(hostSchema, formData);
     if (!parsed.success) return parsed;
     const { password } = parsed.data;
-    const hasKey = parsed.data.protocol === "ssh" && Boolean(parsed.data.privateKey);
+    const hasKey = parsed.data.protocol === "ssh" && Boolean(parsed.data.sshKeyId);
     if (!password && !hasKey && parsed.data.protocol !== "telnet" && !isBrowser(parsed.data.protocol)) return fieldError("password", "Enter the password");
     if (!hasVault()) return { error: NO_VAULT };
-    await service.createHost(await context(user), { ...parsed.data, password: isBrowser(parsed.data.protocol) ? "" : (password ?? "") });
+    const id = await service.createHost(await context(user), { ...parsed.data, password: isBrowser(parsed.data.protocol) ? "" : (password ?? "") });
+    if (!id) return fieldError("sshKeyId", NO_KEY);
     refresh();
     return { success: true };
   });
@@ -54,12 +58,12 @@ export async function updateHost(id: string, formData: FormData): Promise<Action
   return withActionPermission(["hosts:manage"], async (user) => {
     const parsed = parseForm(hostSchema, formData);
     if (!parsed.success) return parsed;
-    if ((parsed.data.password || parsed.data.privateKey) && !hasVault()) return { error: NO_VAULT };
+    if (parsed.data.password && !hasVault()) return { error: NO_VAULT };
     const ctx = await context(user);
     const result = await service.updateHost(ctx, id, parsed.data);
     if (result === "missing") return { error: MISSING };
     if (result === "password") return fieldError("password", "Enter the password again: the login changes, or goes to another place");
-    if (result === "key") return fieldError("privateKey", "Paste the key again, or remove it: the login goes to another place");
+    if (result === "key") return fieldError("sshKeyId", NO_KEY);
     if (parsed.data.protocol !== "browser-public") await dropBrowser(ctx.tenant.id, id);
     refresh();
     return { success: true };
@@ -125,6 +129,33 @@ export async function renameFolder(path: string, formData: FormData): Promise<Ac
 export async function deleteFolder(path: string): Promise<ActionResult> {
   return withActionPermission(["hosts:manage"], async (user) => {
     if (!(await folderService.deleteFolder(await context(user), path))) return { error: "Move or delete what is in this folder first." };
+    refresh();
+    return { success: true };
+  });
+}
+
+/** For the list of keys in the form of a host. */
+export async function loadSshKeys(): Promise<ActionResult<SshKeyInfo[]>> {
+  return withActionPermission(["hosts:manage"], async (user) => ({ success: true, data: await keyService.listSshKeys((await getActiveTenant(user)).id) }));
+}
+
+/** The public key comes back, to put on a host. The private key never does. */
+export async function addSshKey(formData: FormData): Promise<ActionResult<{ id: string; publicKey: string }>> {
+  return withActionPermission(["hosts:manage"], async (user) => {
+    const parsed = parseForm(sshKeySchema, formData);
+    if (!parsed.success) return parsed;
+    if (!hasVault()) return { error: NO_VAULT };
+    const result = await keyService.createSshKey(await context(user), parsed.data);
+    if (result === "taken") return fieldError("name", "A key with this name is here already");
+    if (result === "unreadable") return fieldError("privateKey", "This key cannot be read. Check the key and its passphrase");
+    refresh();
+    return { success: true, data: result };
+  });
+}
+
+export async function deleteSshKey(id: string): Promise<ActionResult> {
+  return withActionPermission(["hosts:manage"], async (user) => {
+    if (!(await keyService.deleteSshKey(await context(user), id))) return { error: "A host still uses this key, or it is gone already." };
     refresh();
     return { success: true };
   });
