@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Download } from "lucide-react";
 import { notFound } from "next/navigation";
 import { RecordedScreen } from "@/components/dashboard/activity/RecordedScreen";
 import { ScreenPlayer } from "@/components/dashboard/activity/ScreenPlayer";
@@ -6,10 +7,12 @@ import { ContentSection } from "@/components/layout/ContentSection";
 import { Page } from "@/components/layout/Page";
 import { Callout } from "@/components/ui";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { buttonVariants } from "@/lib/button-variants";
 import { requirePageAccess, requireVerifiedAllPermissions } from "@/lib/server/auth";
 import { logActivity } from "@/lib/server/services/activity.service";
 import { readRecording } from "@/lib/server/services/session-log.service";
 import { getActiveTenant } from "@/lib/server/tenant";
+import { lastOutput, SHOWN_LINES } from "@/lib/transcript";
 import { typedLines } from "@/lib/typed-lines";
 import { formatDateTime } from "@/lib/utils";
 
@@ -25,7 +28,9 @@ export default async function RecordingPage({ params }: { params: Promise<{ id: 
   const { actor, hostName, notes, startedAt, endedAt, truncated, screen, events, isUnreadable } = recording;
   // Who watches a recording is part of the audit too.
   await logActivity({ tenant, user }, "recording.viewed", `viewed the session of ${actor} with “${hostName}” of ${formatDateTime(startedAt)}`, { recordingId: id });
-  const lines = typedLines(events);
+  const lines = typedLines(events).slice(-SHOWN_LINES);
+  // Only the end goes to the browser: a long session would load for minutes.
+  const { shown, isCut } = lastOutput(events);
 
   return (
     <Page
@@ -33,6 +38,7 @@ export default async function RecordingPage({ params }: { params: Promise<{ id: 
       backHref="/dashboard/tenant/activity"
       description={`From ${formatDateTime(startedAt)}${endedAt ? ` to ${formatDateTime(endedAt)}` : ", no end written down"} (UTC). Notes: ${notes ?? "none"}`}
       width="full"
+      actions={!screen && events.length > 0 && <a className={buttonVariants({ variant: "outline", size: "sm" })} href={`/api/activity/recordings/${id}/text`} download><Download />Download .txt</a>}
     >
       {isUnreadable && <Callout variant="warning">A part cannot be read, because VAULT_KEY changed.</Callout>}
       {truncated && <Callout variant="warning">The session was too long: its end was not recorded.</Callout>}
@@ -42,8 +48,8 @@ export default async function RecordingPage({ params }: { params: Promise<{ id: 
         </ContentSection>
       ) : (
         <>
-          <ContentSection title="Screen">
-            <RecordedScreen events={events} />
+          <ContentSection title="Screen" description={isCut ? `The last ${SHOWN_LINES} lines. The .txt file has the whole session.` : undefined}>
+            <RecordedScreen events={shown} />
           </ContentSection>
           <ContentSection title="Typed" description="Line by line. What was typed at a question for a password is left out.">
             <Table stacked>

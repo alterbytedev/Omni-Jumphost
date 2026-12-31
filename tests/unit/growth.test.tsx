@@ -15,6 +15,7 @@ import { parseCsv, toCsv } from "@/lib/csv";
 import { addDays } from "@/lib/dates";
 import { parseForm } from "@/lib/forms";
 import { allFolders } from "@/lib/host-folders";
+import { lastOutput, plainText } from "@/lib/transcript";
 import { typedLines } from "@/lib/typed-lines";
 import { moveItem } from "@/lib/reorder";
 import { countWords, getPlainText, isEmptyRichText, type RichTextContent } from "@/lib/rich-text";
@@ -56,6 +57,9 @@ const nothing = () => {};
 const FUNCTIONS: Record<string, (size: number) => () => unknown> = {
   allFolders: using((n) => many(n, (i) => `site${i % 50}/rack${i}`), allFolders),
   typedLines: using((n) => many(n, (i): [number, string, string] => [i, "i", "ls -l\r"]), typedLines),
+  lastOutput: using((n) => many(n, (i): [number, "o", string] => [i, "o", "ok\r\n"]), (events) => lastOutput(events)),
+  plainText: using((n) => many(n, (i): [number, "o", string] => [i, "o", "\u001b[32mok\u001b[0m\r\n"]), plainText),
+  "plainText, one line and a command that never ends": using((n): [number, "o", string][] => [[0, "o", "x".repeat(n) + "\u001b[" + "1".repeat(n)]], plainText),
   toCsv: using((n) => many(n, (i) => [i, `a, "b" ${i}`]), toCsv),
   parseCsv: using((n) => toCsv(many(n, (i) => [i, `a, "b" ${i}`])), (text) => parseCsv(text)),
   "parseCsv, a quote that never ends": using((n) => `"${"x".repeat(n)}`, (text) => parseCsv(text)),

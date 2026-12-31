@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type DragEvent, type ReactNode } from "rea
 import { FolderTree, Pin, PinOff, Plug, PowerOff, SlidersHorizontal, SquareArrowOutUpRight, SquareTerminal, Unplug } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Button, Callout, ConfirmDialog, Form, FormField, Input, PasswordInput, Status, SubmitButton } from "@/components/ui";
+import { Button, Callout, ConfirmDialog, Form, FormField, Input, PasswordInput, Status, SubmitButton, Textarea } from "@/components/ui";
 import { apiFetch } from "@/lib/api";
 import { diagnose } from "@/lib/diagnosis";
 import { parseForm } from "@/lib/forms";
@@ -43,7 +43,7 @@ function ConnectForm({ name, isRecorded, asks, onConnect }: { name: string; isRe
   const schema = connectSchema(asks);
   return (
     <div className="absolute inset-0 z-10 flex overflow-y-auto bg-background p-4">
-      <section aria-label={`Connect to ${name}`} className="m-auto w-full space-y-3 rounded-lg border border-border bg-card p-4 shadow-sm sm:w-96">
+      <section aria-label={`Connect to ${name}`} className="m-auto w-full space-y-3 rounded-lg border border-border bg-card p-4 shadow-sm sm:w-2xl">
         <h3 className="text-center text-sm font-semibold wrap-anywhere">Connect to {name}</h3>
         {isRecorded && <Callout variant="warning">This session is recorded.</Callout>}
         <Form
@@ -63,11 +63,28 @@ function ConnectForm({ name, isRecorded, asks, onConnect }: { name: string; isRe
           )}
           {asks && (
             <FormField name="password" label="Password" hint="Not saved">
-              <PasswordInput autoFocus={asks === "password"} autoComplete="off" />
+              {/* "off" does not stop a browser from filling in a saved password. */}
+              <PasswordInput autoFocus={asks === "password"} autoComplete="one-time-code" />
             </FormField>
           )}
           <FormField name="notes" label="Notes" hint="Ticket number or what you are doing. Saved in the activity log">
-            <Input defaultValue={lastNotes} autoFocus={!asks} autoComplete="off" placeholder="e.g. Database migration, or INC-1234" />
+            {/* A browser and a password manager fill in one-line fields, never this one. */}
+            <Textarea
+              rows={3}
+              defaultValue={lastNotes}
+              autoFocus={!asks}
+              autoComplete="off"
+              data-1p-ignore
+              data-lpignore="true"
+              data-bwignore
+              placeholder="e.g. Database migration, or INC-1234"
+              onKeyDown={(event) => {
+                // Enter connects, Shift+Enter starts a new line.
+                if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing) return;
+                event.preventDefault();
+                event.currentTarget.form?.requestSubmit();
+              }}
+            />
           </FormField>
           <SubmitButton className="w-full"><Plug />Connect</SubmitButton>
         </Form>

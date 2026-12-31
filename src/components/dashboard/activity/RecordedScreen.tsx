@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import "@xterm/xterm/css/xterm.css";
+import { SHOWN_LINES } from "@/lib/transcript";
 
 /** All that the host printed, in a terminal that takes no keys. */
 export function RecordedScreen({ events }: { events: [number, "o" | "i" | "r", string][] }) {
@@ -14,7 +15,7 @@ export function RecordedScreen({ events }: { events: [number, "o" | "i" | "r", s
     void import("@xterm/xterm").then(({ Terminal }) => {
       if (hasLeft) return;
       const terminal = new Terminal({
-        fontFamily: getComputedStyle(element).fontFamily, fontSize: 12, scrollback: 100_000, disableStdin: true,
+        fontFamily: getComputedStyle(element).fontFamily, fontSize: 12, scrollback: SHOWN_LINES, disableStdin: true,
         theme: { background: getComputedStyle(element).backgroundColor },
       });
       terminal.open(element);
