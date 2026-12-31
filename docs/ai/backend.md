@@ -141,7 +141,7 @@ Never edit a migration that ran already, and never `migrate reset` a database wi
 
 ## Second step, passkeys and looking as someone else
 
-- On a real site (`env.isDeployed`) a super admin without two-factor sign-in has no powers of one (`needsSecondStep` in `second-step.ts`, used by `getPermissions`). Ask for a permission, never `user.superAdmin` alone, before showing or changing platform data. A super admin can always turn it on.
+- Two-factor sign-in is a choice for everyone, super admins too: no power depends on it. Ask for a permission, never `user.superAdmin` alone, before showing or changing platform data.
 - The security log (`logSecurity` in `security-log.service.ts`) is for the platform: sign-ins and changes to access. `securityEvents()` in `security-events.ts` writes what goes through Better Auth; a new platform action that changes access calls it itself. Never put a password, code or link in it.
 - One-time codes in `Verification` are stored hashed: find or delete them through Better Auth, never by `identifier` with Prisma.
 - Both are **off** until an admin switches them on in Site settings (`twoFactorEnabled`, `passkeyEnabled` in `SiteConfig`). The check is in `hooks.before` in `better-auth.ts`: a new second step or a new passkey is refused while it is off. People who already have a second step keep needing it, so an admin cannot lock them out.

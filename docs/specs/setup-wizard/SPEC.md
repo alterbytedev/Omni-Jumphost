@@ -138,7 +138,7 @@ Each one is a test, or a look that the report names.
 - **Auth / roles:** the wizard needs the cookie from the link, checked in every action. The settings need `platform:site`, which only super admins have.
 - **Ownership / IDOR:** nothing here belongs to a tenant. The first tenant is made with the admin as its member.
 - **Who can get a link:** whoever can run a command with the `DATABASE_URL` of the app. They could change the database anyway.
-- **Second step:** on a real site a super admin has no powers before two-factor sign-in is on. That stays. The wizard works on its cookie, so it can be finished first; then the dashboard asks for the second step before Site settings opens.
+- **Second step:** not required, for a super admin neither.
 - **Secrets / PII:** mail password, R2 secret key and private push key, encrypted. A copy of the database alone does not reveal them. Whoever has the environment too can read them.
 - **Test email:** connects to the host that was entered, with a time limit of 10 seconds. Only the holder of the link or a super admin can do this. The reason shown never holds the password.
 

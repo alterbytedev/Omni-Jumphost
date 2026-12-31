@@ -69,7 +69,7 @@ Follow [Deployment](./deployment.md), with secrets of your own: never those of `
 
 - Preview and production each have their own database.
 - Email works, so people can verify their address and reset a password.
-- The super admin has two-factor sign-in on, see [Second step](./sign-in-security.md#super-admins-need-two-factor).
+- The super admin has a long password of their own. [Two-factor sign-in](./sign-in-security.md#turn-them-on) is a good extra, not required.
 - On GitHub, protect `main`: only pull requests, with the checks green.
 - `npm run smoke https://your-site` passes, and you restored a backup once.
 

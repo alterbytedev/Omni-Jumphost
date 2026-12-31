@@ -12,7 +12,8 @@ the link, and keep the password. Got a link for an account you did not make? **F
 ## Turn them on
 
 The second step and passkeys are **off** at first. A super admin switches each one under **Site settings**.
-People then find it in **Account settings** and decide for themselves.
+People then find it in **Account settings** and decide for themselves. Nobody has to, super admins neither; a
+super admin can turn their own on even while it is off for everyone else.
 
 | | Second step | Passkeys |
 | --- | --- | --- |
@@ -30,13 +31,6 @@ domain and people have to add them again.
 
 Lost both the phone and the backup codes? There is no button for it. Someone with access to the database sets
 `two_factor_enabled` of that user to false and deletes their row in `TwoFactor`.
-
-## Super admins need two-factor
-
-On a real site, a super admin without two-factor sign-in cannot open the platform pages: a password alone would
-open every tenant. Turn it on under **Account settings**; this works even while it is off for everyone else.
-While developing (`npm run dev`) it is not asked. Signed in through single sign-on only? Use **Forgot password**
-to get a password first.
 
 ## Security log
 

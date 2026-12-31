@@ -11,7 +11,6 @@ import { getUserOverview } from "@/lib/server/services/user.service";
 import { getSiteConfig, readTenantWords } from "@/lib/server/site-config";
 import { getActiveTenant } from "@/lib/server/tenant";
 import { RANK_DESCRIPTIONS } from "@/lib/rbac";
-import { needsSecondStep } from "@/lib/server/second-step";
 
 export const metadata: Metadata = { title: "Overview" };
 
@@ -19,8 +18,6 @@ export default async function DashboardPage(
 ) {
   const user = await requirePageAccess("/dashboard");
 
-  // Figures about everyone are for a super admin with all that it takes.
-  if (needsSecondStep(user)) redirect("/dashboard/settings");
   if (user.superAdmin) {
     const [users, site] = await Promise.all([getUserOverview(), getSiteConfig()]);
     return (

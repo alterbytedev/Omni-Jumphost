@@ -3,9 +3,6 @@ import { redirect } from "next/navigation";
 import { WELCOME_PATH } from "@/config/auth-paths";
 import { isImpersonated, requireVerifiedAuth } from "@/lib/server/auth";
 import { getPermissions } from "@/lib/server/permissions";
-import { needsSecondStep } from "@/lib/server/second-step";
-import { takeSecondStepNotice } from "@/lib/server/services/second-step-notice.service";
-import { SecondStepNotice } from "@/components/dashboard/SecondStepNotice";
 import { Breadcrumb, Navbar, SettingsTabs, Sidebar } from "@/components/layout";
 import { QueryProvider } from "@/components/providers/query-provider";
 import { TenantWordsProvider } from "@/components/providers/tenant-words-provider";
@@ -46,7 +43,6 @@ export default async function DashboardLayout({
     : [];
   // Empty folders are for who fills them.
   const folders = tenant && userPermissions.includes("hosts:manage") ? await listFolders(tenant.id) : [];
-  const hasNotice = needsSecondStep(user) && !impersonated && (await takeSecondStepNotice(user.id, user.sessionId));
 
   return (
     <TenantWordsProvider multiTenant={multiTenant}>
@@ -80,7 +76,6 @@ export default async function DashboardLayout({
             <SettingsTabs userPermissions={userPermissions} />
             <main className="w-full flex-1 p-3 group-has-data-fill/app:flex group-has-data-fill/app:min-h-0 group-has-data-fill/app:flex-col group-has-data-fill/app:p-0 md:p-4 md:group-has-data-fill/app:p-0 print:p-0">
               {impersonated && <ImpersonationBanner email={user.email} />}
-              {hasNotice && <SecondStepNotice />}
               <InvitesForMe invites={invites} current={tenant?.name} />
               {children}
             </main>

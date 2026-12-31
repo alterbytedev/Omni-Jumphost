@@ -26,7 +26,6 @@ const forbiddenServerOnlyImports = [
   "@/lib/server/services/screen-recordings",
   "@/lib/server/services/grant.service",
   "@/lib/server/browser-runner",
-  "@/lib/server/services/second-step-notice.service",
   "@/lib/server/services/setup.service",
   "@/lib/server/redact",
   "@/lib/server/report-error",
