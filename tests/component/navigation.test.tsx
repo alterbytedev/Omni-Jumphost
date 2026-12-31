@@ -104,11 +104,11 @@ describe("The hosts in the sidebar", () => {
   const row = (name: string) => [...container.querySelectorAll("[role=treeitem]")].find(({ textContent }) => textContent === name);
   const show = () => render(<SidebarNav userPermissions={PERMISSIONS} hosts={hosts} />);
 
-  it("stand in their folders, folders first, and a click on a folder closes it", () => {
+  it("stand in their folders, folders first, one without a folder in a group of its own, and a click on a folder closes it", () => {
     show();
-    expect(rows()).toEqual(["1 Jakarta2", "2 Switches1", "3 Host B", "2 Host C", "1 Host A"]);
+    expect(rows()).toEqual(["1 Jakarta2", "2 Switches1", "3 Host B", "2 Host C", "1 No folder1", "2 Host A"]);
     click(row("Switches1"));
-    expect(rows()).toEqual(["1 Jakarta2", "2 Switches1", "2 Host C", "1 Host A"]);
+    expect(rows()).toEqual(["1 Jakarta2", "2 Switches1", "2 Host C", "1 No folder1", "2 Host A"]);
     expect(state.push).not.toHaveBeenCalled();
   });
 

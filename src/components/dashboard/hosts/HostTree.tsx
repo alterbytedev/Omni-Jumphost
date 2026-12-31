@@ -41,6 +41,10 @@ function toTree(hosts: readonly HostInfo[], empty: readonly string[], isLive: (i
     ) : isLive(id) ? <span aria-hidden="true" title="Connected" className="block size-2 rounded-full bg-success" /> : undefined;
     open(folder).push({ id, label, icon: PROTOCOL_ICONS[type as HostProtocol], end });
   }
+  // Beside folders, a host without one would look as if it were in the last: they get a group of their own.
+  const loose = top.filter((node) => !node.children);
+  const isGrouped = loose.length > 0 && loose.length < top.length;
+  if (isGrouped) top.splice(top.length - loose.length, loose.length, { id: folderId(""), label: "No folder", children: loose });
   // Children were made before their number was known.
   const count = (nodes: TreeNode[]): number =>
     nodes.reduce((sum, node) => {
@@ -50,7 +54,8 @@ function toTree(hosts: readonly HostInfo[], empty: readonly string[], isLive: (i
       return sum + inside;
     }, 0);
   count(top);
-  return { nodes: top, folderIds: [...folders.keys()].filter(Boolean).map(folderId) };
+  const paths = [...folders.keys()].filter(Boolean);
+  return { nodes: top, folderIds: (isGrouped ? [...paths, ""] : paths).map(folderId) };
 }
 
 /** The hosts in the sidebar. A click opens a session; a right-click has the rest. */
@@ -107,7 +112,8 @@ export function HostTree({ hosts, folders = [], canManage, canGrant }: { hosts: 
         renderMenu={(id) => {
           if (id.startsWith(folderId(""))) {
             const folder = id.slice(folderId("").length);
-            return canGrant ? <DropdownMenuItem onClick={() => setAccess({ target: { folder }, name: folder })}>Access</DropdownMenuItem> : null;
+            // "No folder" is no folder to give access to.
+            return canGrant && folder ? <DropdownMenuItem onClick={() => setAccess({ target: { folder }, name: folder })}>Access</DropdownMenuItem> : null;
           }
           const host = hosts.find((one) => one.id === id);
           return host ? (
