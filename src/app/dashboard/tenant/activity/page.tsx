@@ -54,7 +54,7 @@ export default async function RecordingsPage({ searchParams }: { searchParams: P
         <Table stacked>
           <TableHeader>
             <TableRow>
-              <TableHead>Started (UTC)</TableHead>
+              <TableHead>Started</TableHead>
               <TableHead>Type</TableHead>
               <TableHead>Host</TableHead>
               <TableHead>Who</TableHead>

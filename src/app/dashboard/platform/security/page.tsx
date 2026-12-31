@@ -22,7 +22,7 @@ export default async function SecurityLogPage({ searchParams }: { searchParams: 
         <Table stacked>
           <TableHeader>
             <TableRow>
-              <TableHead>When (UTC)</TableHead>
+              <TableHead>When</TableHead>
               <TableHead>Who</TableHead>
               <TableHead>What</TableHead>
               <TableHead>From</TableHead>

@@ -35,7 +35,7 @@ export function RunningSessions({ sessions, canEnd }: { sessions: RunningSession
         <Table stacked>
           <TableHeader>
             <TableRow>
-              <TableHead>Since (UTC)</TableHead>
+              <TableHead>Since</TableHead>
               <TableHead>Who</TableHead>
               <TableHead>Host</TableHead>
               <TableHead>Notes</TableHead>

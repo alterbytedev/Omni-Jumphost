@@ -57,7 +57,7 @@ export default async function ActivityLogPage({
         <Table stacked>
           <TableHeader>
             <TableRow>
-              <TableHead>When (UTC)</TableHead>
+              <TableHead>When</TableHead>
               <TableHead>Who</TableHead>
               <TableHead>What</TableHead>
               <TableHead>Notes</TableHead>

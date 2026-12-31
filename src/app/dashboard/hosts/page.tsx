@@ -48,9 +48,9 @@ export default async function HostsPage() {
             <EmptyState icon={Server} title="No hosts" description="An admin of your tenant can give you access to hosts." />
           ) : canManage ? (
             <Tabs defaultValue="hosts">
-              <TabsList variant="line">
-                <TabsTrigger value="hosts">Hosts</TabsTrigger>
-                <TabsTrigger value="keys">SSH keys ({sshKeys.length})</TabsTrigger>
+              <TabsList variant="line" className="w-full justify-start gap-0 border-b border-border p-0">
+                <TabsTrigger value="hosts" className="flex-none px-3 after:!bottom-0 data-active:text-primary data-active:after:bg-primary dark:data-active:text-primary">Hosts</TabsTrigger>
+                <TabsTrigger value="keys" className="flex-none px-3 after:!bottom-0 data-active:text-primary data-active:after:bg-primary dark:data-active:text-primary">SSH keys ({sshKeys.length})</TabsTrigger>
               </TabsList>
               <TabsContent value="hosts" className="space-y-2">{tree}</TabsContent>
               <TabsContent value="keys"><SshKeyList keys={sshKeys} /></TabsContent>
