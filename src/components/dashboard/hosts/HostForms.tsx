@@ -4,12 +4,37 @@ import { useEffect, useEffectEvent, useState } from "react";
 import { Plus } from "lucide-react";
 import { toast } from "sonner";
 import { Button, Checkbox, ConfirmDialog, Form, FormField, Input, ModalActions, NativeSelect, NativeSelectOption, PasswordInput, SidePanel, Spinner, SubmitButton, Textarea } from "@/components/ui";
-import { addHost, deleteHost, importHosts, loadHost, updateHost } from "@/lib/server/host-actions";
+import { addHost, deleteHost, importHosts, loadFolders, loadHost, updateHost } from "@/lib/server/host-actions";
 import type { HostInfo } from "@/lib/types";
 import { HOST_PROTOCOLS, PROTOCOL_NAMES, hostSchema, isBrowser, type HostDetails, type HostProtocol } from "@/lib/validation/host";
 import { closeHost } from "./session-store";
 
-export function HostFields({ host, onDone }: { host?: HostDetails; onDone: () => void }) {
+/** A choice from the folders that there are. New ones are made on All Hosts. */
+function FolderField({ saved = "" }: { saved?: string }) {
+  const [folders, setFolders] = useState<string[]>();
+  useEffect(() => {
+    let hasLeft = false;
+    void loadFolders().then((result) => {
+      if (hasLeft) return;
+      if (result?.error) toast.error(result.error);
+      // The saved one stays, also when the list could not be read.
+      setFolders(result?.data ?? (saved ? [saved] : []));
+    });
+    return () => { hasLeft = true; };
+  }, [saved]);
+  return (
+    <FormField name="folder" label="Folder" hint="For a new folder, use New folder on All Hosts">
+      {/* Keyed: a select takes its value only when it is made. */}
+      <NativeSelect key={folders ? "ready" : "loading"} defaultValue={saved} className="w-full">
+        <NativeSelectOption value="">No folder</NativeSelectOption>
+        {(folders ?? (saved ? [saved] : [])).map((path) => <NativeSelectOption key={path} value={path}>{path.replaceAll("/", " / ")}</NativeSelectOption>)}
+      </NativeSelect>
+    </FormField>
+  );
+}
+
+/** `folder`: where a new host goes unless another is chosen. */
+export function HostFields({ host, folder, onDone }: { host?: HostDetails; folder?: string; onDone: () => void }) {
   const [protocol, setProtocol] = useState<HostProtocol>(host?.protocol ?? "ssh");
   const browser = isBrowser(protocol);
   return (
@@ -25,9 +50,7 @@ export function HostFields({ host, onDone }: { host?: HostDetails; onDone: () =>
       <FormField name="name" label="Name">
         <Input defaultValue={host?.name} />
       </FormField>
-      <FormField name="folder" label="Folder" hint="Optional. A slash makes a folder in a folder: Jakarta/Switches">
-        <Input defaultValue={host?.folder} />
-      </FormField>
+      <FolderField saved={host?.folder ?? folder} />
       <FormField name="protocol" label="Protocol" hint={protocol === "browser-public" ? "One browser for everyone, on until it is disabled" : protocol === "browser-private" ? "A new browser for each tab, removed when it closes" : undefined}>
         <NativeSelect defaultValue={protocol} onChange={(event) => setProtocol(event.target.value as HostProtocol)} className="w-full">
           {HOST_PROTOCOLS.map((value) => <NativeSelectOption key={value} value={value}>{PROTOCOL_NAMES[value]}</NativeSelectOption>)}
@@ -98,11 +121,11 @@ function EditFields({ id, onDone }: { id: string; onDone: () => void }) {
 }
 
 /** The one place where hosts are added, changed and deleted. `change` is the host, or "new". */
-export function HostForms({ change, remove, onClose }: { change?: HostInfo | "new"; remove?: HostInfo; onClose: () => void }) {
+export function HostForms({ change, remove, folder, onClose }: { change?: HostInfo | "new"; remove?: HostInfo; folder?: string; onClose: () => void }) {
   return (
     <>
       <SidePanel open={change !== undefined} onOpenChange={(open) => { if (!open) onClose(); }} title={change === "new" || !change ? "Add host" : `Edit ${change.label}`}>
-        {change === "new" && <HostFields onDone={onClose} />}
+        {change === "new" && <HostFields folder={folder} onDone={onClose} />}
         {change && change !== "new" && <EditFields key={change.id} id={change.id} onDone={onClose} />}
       </SidePanel>
       <ConfirmDialog
@@ -126,12 +149,12 @@ export function HostForms({ change, remove, onClose }: { change?: HostInfo | "ne
   );
 }
 
-export function AddHostButton() {
+export function AddHostButton({ folder }: { folder?: string }) {
   const [change, setChange] = useState<"new">();
   return (
     <>
       <Button onClick={() => setChange("new")}><Plus />Add host</Button>
-      <HostForms change={change} onClose={() => setChange(undefined)} />
+      <HostForms change={change} folder={folder} onClose={() => setChange(undefined)} />
     </>
   );
 }

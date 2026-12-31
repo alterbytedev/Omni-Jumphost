@@ -89,10 +89,13 @@ Sessions start only when the page is open at `PUBLIC_URL`. A second name that le
 
 ## Hosts
 
-An admin of the tenant adds them with **Add** above the tree, or **Add host** on the Hosts page, and changes or deletes
-them with a right-click on the host or in the table. A connection uses a change at once.
+An admin of the tenant adds them with **Add** above the tree, or **Add host** on All Hosts, and changes or deletes
+them with a right-click on the host or in the list. A connection uses a change at once.
 
-- **Folder** is a text: a slash makes a folder in a folder, such as `Jakarta/Switches`.
+- **Folders:** All Hosts shows them like files. **New folder** makes one in the folder on show, the pencil renames it,
+  and only an empty one can be deleted. The form of a host chooses from them.
+- **Notes:** before every connect the page asks for them, such as a ticket number. They go into the activity log.
+- **SSH private key:** paste it in the form of the host, with its passphrase when it has one.
 - **The password** is saved encrypted with `VAULT_KEY`, and is never shown again. Another protocol, address, port or
   username asks for it again, so a saved password cannot be sent to another machine.
 - **Old algorithms:** does the page say "No common …" and that an admin can allow them? Then edit the host and tick

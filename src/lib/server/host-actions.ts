@@ -9,12 +9,18 @@ import { getPermissions } from "@/lib/server/permissions";
 import { reportError } from "@/lib/server/report-error";
 import { logActivity } from "@/lib/server/services/activity.service";
 import { seesAllHosts } from "@/lib/server/services/grant.service";
+import * as folderService from "@/lib/server/services/host-folder.service";
 import * as service from "@/lib/server/services/host.service";
 import { getActiveTenant } from "@/lib/server/tenant";
 import { hasVault } from "@/lib/server/vault";
-import { hostSchema, isBrowser, type HostDetails } from "@/lib/validation/host";
+import { folderSchema, hostSchema, isBrowser, type HostDetails } from "@/lib/validation/host";
 import type { AuthUser } from "./auth";
 
+const FOLDER_PROBLEMS = {
+  taken: "A folder with this name is here already",
+  missing: "This folder does not exist any more",
+  long: "The path of the folder gets longer than 200 characters",
+} as const;
 const MISSING = "This host does not exist any more.";
 const NO_VAULT = "VAULT_KEY is not set, so a password cannot be saved. See docs/guide/getting-started.md.";
 
@@ -82,6 +88,43 @@ export async function importHosts(): Promise<ActionResult> {
   return withActionPermission(["hosts:manage"], async (user) => {
     if (!hasVault()) return { error: NO_VAULT };
     await service.importHosts(await context(user), env.targets);
+    refresh();
+    return { success: true };
+  });
+}
+
+/** For the list of folders in the form of a host. */
+export async function loadFolders(): Promise<ActionResult<string[]>> {
+  return withActionPermission(["hosts:manage"], async (user) => ({ success: true, data: await folderService.listFolders((await getActiveTenant(user)).id) }));
+}
+
+/** Used with `bind(null, parent)`: "" is the top. */
+export async function addFolder(parent: string, formData: FormData): Promise<ActionResult> {
+  return withActionPermission(["hosts:manage"], async (user) => {
+    const parsed = parseForm(folderSchema, formData);
+    if (!parsed.success) return parsed;
+    const result = await folderService.createFolder(await context(user), parent, parsed.data.name);
+    if (result !== "saved") return fieldError("name", FOLDER_PROBLEMS[result]);
+    refresh();
+    return { success: true };
+  });
+}
+
+/** Used with `bind(null, path)`. */
+export async function renameFolder(path: string, formData: FormData): Promise<ActionResult> {
+  return withActionPermission(["hosts:manage"], async (user) => {
+    const parsed = parseForm(folderSchema, formData);
+    if (!parsed.success) return parsed;
+    const result = await folderService.renameFolder(await context(user), path, parsed.data.name);
+    if (result !== "saved") return fieldError("name", FOLDER_PROBLEMS[result]);
+    refresh();
+    return { success: true };
+  });
+}
+
+export async function deleteFolder(path: string): Promise<ActionResult> {
+  return withActionPermission(["hosts:manage"], async (user) => {
+    if (!(await folderService.deleteFolder(await context(user), path))) return { error: "Move or delete what is in this folder first." };
     refresh();
     return { success: true };
   });

@@ -64,3 +64,8 @@ export interface HostDetails {
   /** A private key is saved. The key itself never comes back. */
   hasKey: boolean;
 }
+
+/** The name of one folder, not a path. */
+export const folderSchema = z.object({
+  name: z.string().trim().min(1, "Enter a name").max(60, "Use at most 60 characters").regex(/^[^/\\]*$/, "Leave out / and \\"),
+});

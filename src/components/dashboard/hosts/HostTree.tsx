@@ -19,7 +19,7 @@ const HOSTS_PATH = "/dashboard/hosts";
 const folderId = (path: string) => `folder/${path}`;
 
 /** Folders first, then hosts, both in the order of the settings. Works through each host once. */
-function toTree(hosts: readonly HostInfo[], isLive: (id: string) => boolean) {
+function toTree(hosts: readonly HostInfo[], empty: readonly string[], isLive: (id: string) => boolean) {
   const top: TreeNode[] = [];
   const folders = new Map<string, TreeNode[]>([["", top]]);
   const open = (path: string): TreeNode[] => {
@@ -34,6 +34,7 @@ function toTree(hosts: readonly HostInfo[], isLive: (id: string) => boolean) {
     parent.splice(firstHost === -1 ? parent.length : firstHost, 0, { id: folderId(path), label: path.slice(cut + 1), children });
     return children;
   };
+  for (const path of empty) open(path);
   for (const { id, label, folder, type, running } of hosts) {
     const end = running ? (
       <span role="img" aria-label="Public browser on" title="Public browser on" className="block size-2 rounded-full bg-primary" />
@@ -53,7 +54,7 @@ function toTree(hosts: readonly HostInfo[], isLive: (id: string) => boolean) {
 }
 
 /** The hosts in the sidebar. A click opens a session; a right-click has the rest. */
-export function HostTree({ hosts, canManage, canGrant }: { hosts: readonly HostInfo[]; canManage: boolean; canGrant: boolean }) {
+export function HostTree({ hosts, folders = [], canManage, canGrant }: { hosts: readonly HostInfo[]; folders?: readonly string[]; canManage: boolean; canGrant: boolean }) {
   const [access, setAccess] = useState<{ target: GrantTarget; name: string }>();
   const router = useRouter();
   const pathname = usePathname();
@@ -65,7 +66,7 @@ export function HostTree({ hosts, canManage, canGrant }: { hosts: readonly HostI
   const sessions = useSessions();
   const shown = word ? hosts.filter(({ label, folder }) => `${folder}/${label}`.toLowerCase().includes(word)) : hosts;
   const live = new Set([...sessions].filter(([, { state }]) => state === "connected").map(([tab]) => hostOf(tab)));
-  const { nodes, folderIds } = toTree(shown, (id) => live.has(id));
+  const { nodes, folderIds } = toTree(shown, word ? [] : folders, (id) => live.has(id));
   const [settingsOf, setSettingsOf] = useState<HostInfo>();
   const [change, setChange] = useState<HostInfo | "new">();
   const [remove, setRemove] = useState<HostInfo>();

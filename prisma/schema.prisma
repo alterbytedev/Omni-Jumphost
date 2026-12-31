@@ -253,6 +253,7 @@ model Tenant {
   members       TenantMember[]
   invites       TenantInvite[]
   hosts         Host[]
+  hostFolders   HostFolder[]
   peopleGroups  PeopleGroup[]
   hostGrants    HostGrant[]
   activity      ActivityLog[]
@@ -550,4 +551,14 @@ model RecordingPart {
   recording   SessionRecording @relation(fields: [recordingId], references: [id], onDelete: Cascade)
 
   @@id([recordingId, seq])
+}
+
+/// A folder of hosts, also an empty one. `Host.folder` and `HostGrant.folder` name it by its path.
+model HostFolder {
+  tenantId String
+  /// Names with a slash between them: `Jakarta/Switches`.
+  path     String
+  tenant   Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@id([tenantId, path])
 }

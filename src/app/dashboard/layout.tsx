@@ -14,6 +14,7 @@ import { listNotifications } from "@/lib/server/services/notification.service";
 import { listInvitesFor } from "@/lib/server/services/tenant.service";
 import { markRunning } from "@/lib/server/browser-runner";
 import { seesAllHosts } from "@/lib/server/services/grant.service";
+import { listFolders } from "@/lib/server/services/host-folder.service";
 import { listHosts } from "@/lib/server/services/host.service";
 import { isMultiTenant } from "@/lib/server/site-config";
 import { findTenant } from "@/lib/server/tenant";
@@ -43,6 +44,8 @@ export default async function DashboardLayout({
   const hosts = tenant && userPermissions.includes("hosts:connect")
     ? await markRunning(await listHosts(tenant.id, { userId: user.id, seesAll: seesAllHosts(userPermissions) }), { tenantId: tenant.id, userId: user.id, canManage: userPermissions.includes("hosts:manage") })
     : [];
+  // Empty folders are for who fills them.
+  const folders = tenant && userPermissions.includes("hosts:manage") ? await listFolders(tenant.id) : [];
   const hasNotice = needsSecondStep(user) && !impersonated && (await takeSecondStepNotice(user.id, user.sessionId));
 
   return (
@@ -59,11 +62,13 @@ export default async function DashboardLayout({
           <Sidebar
             userPermissions={userPermissions}
             hosts={hosts}
+            folders={folders}
             header={
               <Navbar
                 user={user}
                 userPermissions={userPermissions}
                 hosts={hosts}
+                folders={folders}
                 tenant={tenant}
                 // Dates as text, the same as from the API.
                 notifications={notifications.map((row) => ({ ...row, createdAt: row.createdAt.toISOString() }))}

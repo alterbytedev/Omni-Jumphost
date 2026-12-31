@@ -35,24 +35,27 @@ const STATUS = {
 /** The notes of the last connect, offered again: Enter connects. */
 let lastNotes = "";
 
-/** Asked before every connect. It goes into the activity log with the session. */
-function ConnectForm({ onConnect }: { onConnect: (notes: string) => void }) {
+/** Asked before every connect, in the middle of the empty screen. It goes into the activity log with the session. */
+function ConnectForm({ name, onConnect }: { name: string; onConnect: (notes: string) => void }) {
   return (
-    <div className="shrink-0 p-2">
-      <Form
-        schema={notesSchema}
-        action={async (form) => {
-          const parsed = parseForm(notesSchema, form);
-          if (!parsed.success) return parsed;
-          onConnect(parsed.data.notes ?? "");
-        }}
-        className="flex flex-wrap items-end gap-2"
-      >
-        <FormField name="notes" label="Notes" hint="Ticket number or what you are doing. Saved in the activity log" className="min-w-64 flex-1">
-          <Input defaultValue={lastNotes} autoFocus autoComplete="off" placeholder="e.g. Database migration, or INC-1234" />
-        </FormField>
-        <SubmitButton><Plug />Connect</SubmitButton>
-      </Form>
+    <div className="absolute inset-0 z-10 flex overflow-y-auto bg-background p-4">
+      <section aria-label={`Connect to ${name}`} className="m-auto w-full space-y-3 rounded-lg border border-border bg-card p-4 shadow-sm sm:w-96">
+        <h3 className="text-center text-sm font-semibold wrap-anywhere">Connect to {name}</h3>
+        <Form
+          schema={notesSchema}
+          action={async (form) => {
+            const parsed = parseForm(notesSchema, form);
+            if (!parsed.success) return parsed;
+            onConnect(parsed.data.notes ?? "");
+          }}
+          className="space-y-3"
+        >
+          <FormField name="notes" label="Notes" hint="Ticket number or what you are doing. Saved in the activity log">
+            <Input defaultValue={lastNotes} autoFocus autoComplete="off" placeholder="e.g. Database migration, or INC-1234" />
+          </FormField>
+          <SubmitButton className="w-full"><Plug />Connect</SubmitButton>
+        </Form>
+      </section>
     </div>
   );
 }
@@ -225,15 +228,6 @@ export function HostSession({ tab, host, isActive, onMoved }: { tab: string; hos
         </div>
       </div>
       {state.name === "closed" && <div role="alert" className="shrink-0 p-2"><Callout variant="warning">{state.reason}</Callout></div>}
-      {state.name === "asking" && (
-        <ConnectForm
-          onConnect={(text) => {
-            lastNotes = text;
-            setNotes(text);
-            setState({ name: "connecting" });
-          }}
-        />
-      )}
       <div className="relative flex min-h-0 flex-1 flex-col">
         <div
           ref={screen}
@@ -243,6 +237,16 @@ export function HostSession({ tab, host, isActive, onMoved }: { tab: string; hos
           onDragOver={(event) => { if (event.dataTransfer.types.includes("Files")) event.preventDefault(); }}
           onDrop={(event) => void dropOnScreen(event)}
         />
+        {state.name === "asking" && (
+          <ConnectForm
+            name={tabName([host], tab)}
+            onConnect={(text) => {
+              lastNotes = text;
+              setNotes(text);
+              setState({ name: "connecting" });
+            }}
+          />
+        )}
         {isActive && isShowingFiles && (
           <FileManager
             isDesktop={isDesktop}

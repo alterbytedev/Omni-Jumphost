@@ -11,11 +11,12 @@ interface SidebarProps {
   /** Brand, search and the user. On a phone only this shows, with the menu behind a button. */
   header: ReactNode;
   hosts: readonly HostInfo[];
+  folders: readonly string[];
   userPermissions: readonly Permission[];
 }
 
 /** The column left of every page. It holds all that leads somewhere: the dashboard has no other bar. */
-export function Sidebar({ userPermissions, hosts, header }: SidebarProps) {
+export function Sidebar({ userPermissions, hosts, folders, header }: SidebarProps) {
   const [collapsed, setCollapsed] = useState(false);
 
   return (
@@ -26,7 +27,7 @@ export function Sidebar({ userPermissions, hosts, header }: SidebarProps) {
     >
       {header}
       <div className="flex min-h-0 flex-1 flex-col max-md:hidden">
-        <SidebarNav userPermissions={userPermissions} hosts={hosts} collapsed={collapsed} withSessions />
+        <SidebarNav userPermissions={userPermissions} hosts={hosts} folders={folders} collapsed={collapsed} withSessions />
         <Button
           variant="ghost"
           size="icon-sm"

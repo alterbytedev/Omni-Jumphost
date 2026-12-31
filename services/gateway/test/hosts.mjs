@@ -18,7 +18,7 @@ const database = () => compose("exec", "-T", "db", "psql", "-U", "postgres", "-d
 
 console.log("== add");
 await page.getByRole("button", { name: "Add", exact: true }).click();
-await fill({ Name: name, Folder: "Test folder", Address: env.TARGET_TEST_HOST, Username: env.TARGET_TEST_USERNAME, Password: env.TARGET_TEST_PASSWORD });
+await fill({ Name: name, Address: env.TARGET_TEST_HOST, Username: env.TARGET_TEST_USERNAME, Password: env.TARGET_TEST_PASSWORD });
 await picture("add");
 await panel.getByRole("button", { name: "Add host" }).click();
 await row(name).waitFor({ timeout: 10_000 }).catch(() => {});

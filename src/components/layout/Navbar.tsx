@@ -29,12 +29,13 @@ interface NavbarProps {
   user: { id: string; email: string; superAdmin: boolean };
   userPermissions: readonly Permission[];
   hosts: readonly HostInfo[];
+  folders: readonly string[];
   /** Missing for a super admin who is in no tenant. */
   tenant: ActiveTenant | null;
   notifications: NotificationsProps["initial"];
 }
 
-export function Navbar({ user, userPermissions, hosts, tenant, notifications }: NavbarProps) {
+export function Navbar({ user, userPermissions, hosts, folders, tenant, notifications }: NavbarProps) {
   const { signOut, isPending } = useSignOut();
   const { multiTenant, roles } = useTenantWords();
   const appName = useAppName();
@@ -50,7 +51,7 @@ export function Navbar({ user, userPermissions, hosts, tenant, notifications }: 
         {isPending && <LoadingBar />}
         <div className="flex min-w-0 items-center gap-1 md:flex-1 md:group-data-collapsed/side:[&_span]:sr-only">
           <MobileMenu title={appName}>
-            <SidebarNav userPermissions={userPermissions} hosts={hosts} />
+            <SidebarNav userPermissions={userPermissions} hosts={hosts} folders={folders} />
           </MobileMenu>
           <Brand href="/dashboard" />
         </div>
