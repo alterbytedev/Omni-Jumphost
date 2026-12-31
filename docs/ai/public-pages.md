@@ -46,5 +46,5 @@ show English text until they are moved to the dictionary.
 - `src/app/sitemap.ts` lists the public pages. Add a page to its list when it should be found.
 - Full addresses come from `APP_URL`, read when the page is asked for, not at build time.
 - `src/app/manifest.ts` makes the site installable (name, colours, icons in `public/icons`).
-  Another brand: replace those PNG files and `src/app/apple-icon.png` too; `maskable` keeps the mark away from the edge.
+  Another brand: change `Brand.tsx`, replace those PNG files, `src/app/favicon.ico`, `src/app/icon.svg` and `src/app/apple-icon.png`; `maskable` keeps the mark away from the edge.
   There is no offline cache yet; a service worker is a separate change.
