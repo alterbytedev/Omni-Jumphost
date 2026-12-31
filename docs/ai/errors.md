@@ -24,6 +24,7 @@ Errors nobody catches are saved in the database by themselves and shown at
 - Wrapping an error: `throw new Error("Could not charge", { cause: error })`. The log keeps the cause.
 - Put ids in messages, never personal data or secrets. `redact` in `src/lib/server/redact.ts` removes email addresses, passwords and tokens, but it only knows common forms.
 - Never throw for control flow in event handlers: it ends up in the log.
+- The session page shows how far a failed connection got (`diagnose` in `src/lib/diagnosis.ts`): a new or changed reason of the gateway goes there too.
 
 ## When you get a report
 

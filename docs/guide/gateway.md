@@ -205,6 +205,11 @@ The files are in the volume `files`, not encrypted by the app, and in no backup 
 both mount it. The log of the gateway names each file with its size, the person and the host:
 `docker compose logs gateway | grep " file "`.
 
+## When a connection fails
+
+Under the reason, the page shows the steps: name found, port open, host identity, sign-in, with what to check.
+It reads the step from the reason of the gateway: a new or changed message has to be in `src/lib/diagnosis.ts` too.
+
 ## Host keys and certificates
 
 The first connection saves the SSH key of the host, or the certificate of an RDP server. Compare it with the device itself the first time. When the key changes later, the

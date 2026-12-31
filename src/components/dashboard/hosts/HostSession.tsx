@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Button, Callout, ConfirmDialog, Form, FormField, Input, Status, SubmitButton } from "@/components/ui";
 import { apiFetch } from "@/lib/api";
+import { diagnose } from "@/lib/diagnosis";
 import { parseForm } from "@/lib/forms";
 import type { HostInfo } from "@/lib/types";
 import { PROTOCOL_NAMES, isBrowser, type HostProtocol } from "@/lib/validation/host";
@@ -67,6 +68,28 @@ function Fact({ label, children, className }: { label: string; children: ReactNo
     <div className={cn("flex items-center gap-1", className)} title={label}>
       <dt className="sr-only">{label}:</dt>
       <dd className="tabular-nums">{children}</dd>
+    </div>
+  );
+}
+
+const RESULTS = { passed: "success", failed: "destructive", "not tried": "neutral" } as const;
+
+/** Why the session is closed, and for a failed connect: how far it got. */
+function ClosedNote({ reason, type }: { reason: string; type: string }) {
+  const found = diagnose(reason, type);
+  return (
+    <div role="alert" className="shrink-0 p-2">
+      <Callout variant="warning">
+        <p>{reason}</p>
+        {found && (
+          <>
+            <ul aria-label="Steps of the connection" className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
+              {found.steps.map(({ label, result }) => <li key={label}><Status tone={RESULTS[result]}>{label}: {result}</Status></li>)}
+            </ul>
+            <p className="mt-1">{found.hint}</p>
+          </>
+        )}
+      </Callout>
     </div>
   );
 }
@@ -228,7 +251,7 @@ export function HostSession({ tab, host, isActive, onMoved }: { tab: string; hos
           />
         </div>
       </div>
-      {state.name === "closed" && <div role="alert" className="shrink-0 p-2"><Callout variant="warning">{state.reason}</Callout></div>}
+      {state.name === "closed" && <ClosedNote reason={state.reason} type={host.type} />}
       <div className="relative flex min-h-0 flex-1 flex-col">
         <div
           ref={screen}

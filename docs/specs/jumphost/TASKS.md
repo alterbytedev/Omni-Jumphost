@@ -49,7 +49,7 @@ Dikerjakan berurutan. Spec dulu, karena ada tabel baru.
 - [~] 2.4 Admin melihat sesi berjalan dan memutusnya (FR-22, FR-23): sudah dibuat ([live-sessions](../live-sessions/SPEC.md)), unit test lulus, belum dicoba di browser
 - [~] 2.5 Satu isian Notes sebelum connect (boleh kosong), masuk audit log (FR-25): unit test lulus, belum dicoba di browser
 - [ ] 2.6 Preview paste lebih dari satu baris (FR-26)
-- [ ] 2.7 Diagnosa gagal connect: DNS, port, login, sertifikat (FR-27)
+- [~] 2.7 Diagnosa gagal connect: DNS, port, sertifikat, login ditampilkan sebagai langkah di bawah pesan (FR-27): unit test lulus, belum dicoba di browser
 - [~] 2.8 Batas idle dan durasi sesi (FR-9): sudah dibuat ([live-sessions](../live-sessions/SPEC.md)), unit test lulus, belum dicoba di browser
 - [x] 2.9 Buang fitur kit yang tidak dipakai: `payments`, `automation`
 
