@@ -37,7 +37,7 @@ company or team. One with an admin from `ADMIN_EMAIL` starts with many customers
 | Public sign-up | Closed at first | Closed at first |
 | Their role | The one in the invitation | The invitation, else **Role of new people** in Site settings: Viewer or Operator |
 | Tenants page, leaving | There | Gone |
-| Name in emails, notifications and on the Overview | The one of the tenant | The one of the app, from Site settings |
+| Name in emails and notifications | The one of the tenant | The one of the app, from Site settings |
 | Names on screen | Tenant, Tenant admin | User management, Admin |
 
 > **With one tenant and open sign-up, anyone on the internet can make an account

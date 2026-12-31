@@ -8,7 +8,8 @@ import { describe, expect, it } from "vitest";
  * to get past a check: use `Page` as it is meant, or ask.
  */
 const read = (path: string) => ({ path: path.replaceAll("\\", "/"), source: readFileSync(path, "utf8") });
-const pages = globSync("src/app/dashboard/**/page.tsx").map(read);
+// `/dashboard` itself only sends on to another page.
+const pages = globSync("src/app/dashboard/*/**/page.tsx").map(read);
 const screens = [...globSync("src/app/dashboard/**/*.tsx"), ...globSync("src/components/dashboard/**/*.tsx")].map(read);
 
 const find = (files: typeof screens, pattern: RegExp) =>

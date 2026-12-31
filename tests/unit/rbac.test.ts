@@ -40,11 +40,11 @@ describe("roles in a tenant", () => {
     const saved = getRoleLevels([
       { permission: "tenant:read", role: "operator" },
       { permission: "tenant:manage", role: "viewer" },
-      { permission: "app:dashboard", role: "king" },
+      { permission: "app:account", role: "king" },
       { permission: "made:up", role: "viewer" },
     ]);
     expect(saved["tenant:manage"]).toBe("operator");
-    expect(saved["app:dashboard"]).toBe("viewer");
+    expect(saved["app:account"]).toBe("viewer");
     expect(saved).not.toHaveProperty("made:up");
   });
 
@@ -79,7 +79,7 @@ describe("getPermissions", () => {
     db.tenantMember.findUnique.mockResolvedValue(null);
     expect(await getPermissions({ id: "c", superAdmin: false })).toEqual([]);
     const open = await getPermissions({ id: "e", superAdmin: true });
-    expect([...open].sort()).toEqual([...PLATFORM_PERMISSIONS, "app:account", "app:dashboard"].sort());
+    expect([...open].sort()).toEqual([...PLATFORM_PERMISSIONS, "app:account"].sort());
   });
 
   it("does not guess when the database fails", async () => {

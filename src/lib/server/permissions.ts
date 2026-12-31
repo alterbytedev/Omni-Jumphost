@@ -6,7 +6,7 @@ import { isMultiTenant } from "./site-config";
 import { findTenant } from "./tenant";
 
 /** What a super admin can open without being in a tenant. Neither page shows data of one. */
-const SUPER_ADMIN: readonly Permission[] = [...PLATFORM_PERMISSIONS, "app:dashboard", "app:account"];
+const SUPER_ADMIN: readonly Permission[] = [...PLATFORM_PERMISSIONS, "app:account"];
 
 /**
  * Everything someone may do: what their role in the tenant allows, and the

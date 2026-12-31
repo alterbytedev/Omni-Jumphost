@@ -6,7 +6,6 @@ import {
   Building2,
   History,
   KeyRound,
-  LayoutDashboard,
   Server,
   SlidersHorizontal,
   UserRound,
@@ -65,18 +64,6 @@ const sections = [
         permission: "tenant:activity",
         from: "admin",
         note: "Who connected where, the recorded sessions, and who changed what.",
-      },
-    ],
-  },
-  {
-    settings: true,
-    items: [
-      {
-        href: "/dashboard",
-        label: "Overview",
-        icon: LayoutDashboard,
-        permission: "app:dashboard",
-        from: "viewer",
       },
     ],
   },
@@ -185,10 +172,7 @@ export function getVisibleNav(
 export const getSettingsItems = (sections: readonly NavSection[]): NavItem[] =>
   sections.filter(({ settings }) => settings).flatMap(({ items }) => items);
 
-/**
- * The current page: the item with the longest matching href, so "Overview"
- * is not the current page on "/dashboard/platform/users".
- */
+/** The current page: the item with the longest matching href, so a page inside another one wins. */
 export function getCurrentNav(
   sections: readonly NavSection[],
   pathname: string

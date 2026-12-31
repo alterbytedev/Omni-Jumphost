@@ -27,7 +27,7 @@ const baseUser = {
 describe("api-helpers auth wrappers", () => {
   beforeEach(() => {
     vi.mocked(getAuthUser).mockReset();
-    getPermissions.mockReset().mockResolvedValue(["app:dashboard"]);
+    getPermissions.mockReset().mockResolvedValue(["app:account"]);
   });
 
   it("withAuthUser returns 401 when unauthenticated", async () => {
@@ -92,7 +92,7 @@ describe("api-helpers auth wrappers", () => {
     const user = baseUser;
     vi.mocked(getAuthUser).mockResolvedValue(user);
     const handler = vi.fn(async () => new Response("ok"));
-    const wrapped = withPermission(["platform:users", "app:dashboard"], handler, {
+    const wrapped = withPermission(["platform:users", "app:account"], handler, {
       mode: "any",
     });
     const req = new NextRequest("http://localhost/api/x");

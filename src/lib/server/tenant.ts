@@ -11,7 +11,7 @@ export const findTenant = cache(readTenantOf);
 /**
  * The tenant this request works in. Put its id in the `where` of every
  * query. There always is one after a guard that asks for a permission of a role;
- * only Overview and Account settings also open for a super admin without a tenant.
+ * only Account settings also opens for a super admin without a tenant.
  */
 export async function getActiveTenant(user: { id: string }): Promise<ActiveTenant> {
   const tenant = await findTenant(user.id);

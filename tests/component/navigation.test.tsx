@@ -64,7 +64,7 @@ afterEach(() => {
 describe("nav helpers", () => {
   it("finds the most specific current page", () => {
     const current = (path: string) => getCurrentNav(dashboardNav, path);
-    expect(current("/dashboard")?.item.label).toBe("Overview");
+    expect(current("/dashboard")).toBeUndefined();
     expect(current("/dashboard/platform/users")?.item.label).toBe("Users");
     expect(current("/dashboard/platform/roles/x")).toMatchObject({
       section: "Settings",

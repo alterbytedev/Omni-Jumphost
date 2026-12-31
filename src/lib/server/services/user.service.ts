@@ -10,7 +10,7 @@ import { addMember, leaveBeforeDeletion } from "./tenant.service";
 import type { TenantRole } from "@/lib/rbac";
 import { MAX_NAME } from "@/lib/validation/user";
 import { daysFromNow } from "@/lib/utils";
-import type { UserOverview, UserSummary } from "@/lib/types";
+import type { UserSummary } from "@/lib/types";
 
 const userSummarySelect = {
   id: true,
@@ -48,26 +48,6 @@ export async function listUserPage({ skip, take, sort, order, search, role, supe
     prisma.user.count({ where }),
   ]);
   return { items, total };
-}
-
-/** Figures and newest accounts for the dashboard overview. */
-export async function getUserOverview(newestCount = 8): Promise<UserOverview> {
-  const since = daysFromNow(-30);
-  const [total, pending, recent, tenants, superAdmins, byRole, newest] = await Promise.all([
-    prisma.user.count(),
-    prisma.user.count({ where: { emailVerified: false } }),
-    prisma.user.count({ where: { createdAt: { gte: since } } }),
-    prisma.tenant.count(),
-    prisma.user.count({ where: { superAdmin: true } }),
-    prisma.tenantMember.groupBy({ by: ["role"], where: { user: { superAdmin: false } }, _count: true }),
-    prisma.user.findMany({
-      orderBy: { createdAt: "desc" },
-      take: newestCount,
-      select: userSummarySelect,
-    }),
-  ]);
-  const ranks = { ...Object.fromEntries(byRole.map(({ role, _count }) => [role, _count])), "super-admin": superAdmins };
-  return { total, pending, recent, tenants, ranks, newest };
 }
 
 /** Without a password: nobody can sign in until the person chose one with their link. */

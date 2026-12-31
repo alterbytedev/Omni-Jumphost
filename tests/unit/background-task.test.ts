@@ -51,7 +51,7 @@ vi.mock("next/server", async (original) => ({ ...(await original<object>()), aft
 vi.mock("@/lib/server/services/notification.service", () => ({ notify, removeNotifications }));
 vi.mock("@/lib/server/report-error", () => ({ reportError: vi.fn() }));
 vi.mock("@/config/background-tasks", () => {
-  const shared = { permission: "app:dashboard", href: "/dashboard/here" };
+  const shared = { permission: "app:account", href: "/dashboard/here" };
   return {
     taskKinds: {
       own: { ...shared, title: "Report", steps: 4, input: z.object({ month: z.string("Choose a month") }), run: steps },

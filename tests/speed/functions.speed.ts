@@ -13,7 +13,7 @@ import { makeReport } from "./report";
 
 /** The kind of the tasks in fill.sql. The real ones come and go. */
 vi.mock("@/config/background-tasks", () => ({
-  taskKinds: { nothing: { title: "Nothing", href: "/dashboard", permission: "app:dashboard", steps: 10, input: z.any(), run: async () => {} } },
+  taskKinds: { nothing: { title: "Nothing", href: "/dashboard", permission: "app:account", steps: 10, input: z.any(), run: async () => {} } },
 }));
 
 // payments:start
@@ -166,7 +166,6 @@ const CALLS: Record<string, ReturnType<typeof read>> = {
   "tenant.declineInvite": change((n) => [`i${n + 50}`, `new${n + 50}@example.com`]),
   // Totals and a search, for super admins. The last super admin is looked for among everyone.
   "user.listUserPage": read(() => [{ ...list, sort: "createdAt", search: "person1" }], { scans: ["User"] }),
-  "user.getUserOverview": read(() => [], { queries: 10, scans: ["User", "Tenant", "TenantMember"] }),
   "user.addUser": change((n) => [`added${n}@example.com`]),
   "user.findUser": read(() => ["u1"]),
   "user.setSuperAdmin": change((n) => [`u${n + 1}`, true], { scans: ["User"] }),

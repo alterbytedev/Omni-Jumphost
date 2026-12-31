@@ -40,10 +40,9 @@ export function SidebarNav({
   const sections = getVisibleNav(dashboardNav, userPermissions);
   const currentHref = getCurrentNav(sections, pathname)?.item.href;
 
-  // The settings pages are one entry here; their tabs are above the page. It leads
-  // to what people manage, not back to the overview they land on after signing in.
+  // The settings pages are one entry here; their tabs are above the page.
   const settings = getSettingsItems(sections);
-  const target = settings.find(({ href }) => href !== "/dashboard") ?? settings[0];
+  const target = settings[0];
   const settingsLink = target && { ...target, label: "Settings", icon: Settings, permission: undefined };
 
   const renderItem = (item: NavItem, current: boolean) => {

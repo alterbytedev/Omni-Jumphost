@@ -1,56 +1,13 @@
 import { redirect } from "next/navigation";
-import type { Metadata } from "next";
-import { PlatformOverview } from "@/components/dashboard/platform/PlatformOverview";
-import { ContentSection } from "@/components/layout/ContentSection";
-import { Page } from "@/components/layout/Page";
-import { ButtonLink } from "@/components/ui/button-link";
-import { DescriptionList } from "@/components/ui/description-list";
-import { requirePageAccess } from "@/lib/server/auth";
+import { requireVerifiedAuth } from "@/lib/server/auth";
 import { getPermissions } from "@/lib/server/permissions";
-import { getUserOverview } from "@/lib/server/services/user.service";
-import { getSiteConfig, readTenantWords } from "@/lib/server/site-config";
-import { getActiveTenant } from "@/lib/server/tenant";
-import { RANK_DESCRIPTIONS } from "@/lib/rbac";
+import { findTenant } from "@/lib/server/tenant";
 
-export const metadata: Metadata = { title: "Overview" };
-
-export default async function DashboardPage(
-) {
-  const user = await requirePageAccess("/dashboard");
-
-  if (user.superAdmin) {
-    const [users, site] = await Promise.all([getUserOverview(), getSiteConfig()]);
-    return (
-      <Page width="full" title="Overview" description="Who uses the platform and how the site is set up.">
-        <PlatformOverview users={users} site={site} />
-      </Page>
-    );
-  }
-
-  const [tenant, permissions, words] = await Promise.all([getActiveTenant(user), getPermissions(user), readTenantWords()]);
-
-  return (
-    <Page
-      title="Overview"
-      description={`You work in ${tenant.name}.`}
-      actions={
-        permissions.includes("tenant:read") && (
-          <ButtonLink href="/dashboard/tenant" variant="outline">
-            {permissions.includes("tenant:manage") ? "Invite and manage people" : "See who is in it"}
-          </ButtonLink>
-        )
-      }
-    >
-      <ContentSection title="Your access">
-        <DescriptionList
-          items={[
-            { label: "Email", value: user.email },
-            ...(words.multiTenant ? [{ label: "Tenant", value: tenant.name }] : []),
-            { label: "Role", value: words.roles[tenant.rank] },
-            { label: "What it is for", value: RANK_DESCRIPTIONS[tenant.rank] },
-          ]}
-        />
-      </ContentSection>
-    </Page>
-  );
+/** No page of its own: goes on to the hosts, or to the account for who cannot connect. Keeps what is in the address. */
+export default async function DashboardPage({ searchParams }: PageProps<"/dashboard">) {
+  const user = await requireVerifiedAuth();
+  const [tenant, permissions, query] = await Promise.all([findTenant(user.id), getPermissions(user), searchParams]);
+  const rest = new URLSearchParams(query as Record<string, string>).toString();
+  const target = tenant && permissions.includes("hosts:connect") ? "/dashboard/hosts" : "/dashboard/settings";
+  redirect(rest ? `${target}?${rest}` : target);
 }

@@ -119,7 +119,8 @@ on the right. On a phone they stand below each other.
 
 ## Overview page
 
-Used by the dashboard home. One `StatGroup`, then a wide table beside narrower
+For a page that sums something up. The dashboard has none: `/dashboard` goes on to the hosts.
+One `StatGroup`, then a wide table beside narrower
 summaries (`lg:grid-cols-[3fr_2fr]`). Show only figures someone acts on, and
 link each block to the page where they do it.
 

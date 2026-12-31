@@ -33,18 +33,6 @@ export type UserSummary = Prisma.UserGetPayload<{
   };
 }>;
 
-/** Figures and newest accounts shown on the dashboard overview. */
-export interface UserOverview {
-  total: number;
-  pending: number;
-  /** Accounts created in the last 30 days. */
-  recent: number;
-  tenants: number;
-  /** How many people there are of each. One that nobody has is missing or 0. */
-  ranks: Partial<Record<Rank, number>>;
-  newest: UserSummary[];
-}
-
 /** One line of the error list. Built by `listErrorPage`, shown by `ErrorTable`. */
 export interface ErrorIssueRow {
   id: string;
