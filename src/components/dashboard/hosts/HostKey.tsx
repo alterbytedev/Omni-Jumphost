@@ -9,7 +9,7 @@ import { formatDateTime } from "@/lib/utils";
 
 const Fingerprint = ({ label, type, fingerprint, at }: { label: string; type: string; fingerprint: string; at: string }) => (
   <div>
-    <dt className="text-muted-foreground">{label}: {type}, {formatDateTime(new Date(at))} (UTC)</dt>
+    <dt className="text-muted-foreground">{label}: {type}, {formatDateTime(at)}</dt>
     <dd className="font-mono text-xs wrap-anywhere">{fingerprint}</dd>
   </div>
 );
