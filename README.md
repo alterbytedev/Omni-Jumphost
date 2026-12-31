@@ -114,7 +114,7 @@ opens**; answers come back on the same connection, so a stateful firewall needs 
 | Area | Included |
 | --- | --- |
 | **Hosts** | SSH (also old devices, when allowed), Telnet, RDP, and public or private browsers on the jump host, in folders and tabs |
-| **Sessions** | Several at once, in a new window, and always-on for SSH and Telnet |
+| **Sessions** | Several at once, in a new window, and always-on for SSH and Telnet, an admin sees what runs and ends it, idle and duration limits |
 | **Files** | File Explorer over SCP, SFTP and SMB, and a drive in Windows |
 | **Access** | Grants per person or group, for a host or a folder, with a last day |
 | **Accounts** | Set up in the browser. A new person gets a one-time link to choose a password, without email. [Second step and passkeys](./docs/guide/sign-in-security.md) |

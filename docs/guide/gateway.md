@@ -144,6 +144,22 @@ Two of the test servers are for RDP: `rdp-test` has NLA and keeps its own screen
 
 The server must offer TLS or NLA. The gateway must reach its port 3389.
 
+## Running sessions and limits
+
+**Audit log → Running now** lists the sessions that are open, also always-on ones that nobody looks at. **End** closes
+one at once; the person reads that an administrator ended it, and the log has who did it and the reason.
+
+A session also ends by itself:
+
+- within 10 seconds after its person lost access to the host: a grant removed or past its date, out of the group, a
+  lower role, removed, or the host deleted;
+- at the limits under **Settings → Logs**: idle (no key or mouse, default 30 minutes) and longest (default 480 minutes).
+  0 is no limit. A new limit counts for sessions that start after it, and always-on terminals have none.
+
+The gateway holds the list (`live.ts`), so a restart ends every session. The app asks it under `/sessions`, and it asks
+the app under `/api/sessions/check`. Both requests are signed with `GATEWAY_SECRET`, and neither is reachable from
+outside. While the app does not answer, running sessions go on.
+
 ## Always-on sessions
 
 Right-click a session under **Open sessions**, or use **Always-on** above it, for SSH and Telnet. The gateway then keeps

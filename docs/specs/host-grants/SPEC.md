@@ -28,7 +28,7 @@ FR-55 of the PRD.
 
 - The level "Details only", where people use their own login (FR-47, item 3.6): a grant means connect with the saved login.
 - Sharing by operators, personal hosts, notifications about a grant (items 3.5 and 3.6).
-- Ending a session that is open when its grant goes (FR-23, item 2.4).
+- Ending a session that is open when its grant goes: built later, see [running sessions](../live-sessions/SPEC.md).
 - Settings of a folder, and renaming a folder.
 
 ## Users & scenarios

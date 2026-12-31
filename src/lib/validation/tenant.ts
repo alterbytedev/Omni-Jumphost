@@ -30,3 +30,9 @@ export const memberRoleSchema = z.object({ role: z.enum(TENANT_ROLES, "Choose a 
 export const logRetentionSchema = z.object({
   days: z.number("Enter a number").int("Use a whole number").min(1, "Use 1 to 3650").max(3650, "Use 1 to 3650"),
 });
+
+const minutes = z.number("Enter a number").int("Use a whole number").min(0, "Use 0 to 10080").max(10_080, "Use 0 to 10080");
+
+/** 0 is no limit. 10080 is a week. */
+export const sessionLimitsSchema = z.object({ idleMinutes: minutes, maxMinutes: minutes });
+export type SessionLimits = z.infer<typeof sessionLimitsSchema>;

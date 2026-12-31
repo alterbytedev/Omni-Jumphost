@@ -7,6 +7,7 @@ import type { FileStore } from "./files.ts";
 import { hostSessions } from "./host-files.ts";
 import { keepAlive } from "./heartbeat.ts";
 import type { Audit } from "./audit.ts";
+import { track } from "./live.ts";
 import { refuseHostKey, saveHostKey } from "./host-keys.ts";
 import { relay, UPSTREAM_ERROR, recordingValues } from "./guac.ts";
 import { encode } from "./protocol.ts";
@@ -88,6 +89,7 @@ export async function startRdp(ws: WebSocket, session: Session, { address, guacd
     if (closed) return;
     closed = true;
     stopHeartbeat();
+    tracked.gone();
     transfers.close();
     hostSessions.delete(id);
     log(`closed: ${why}`);
@@ -99,6 +101,7 @@ export async function startRdp(ws: WebSocket, session: Session, { address, guacd
     if (drive) leave(drive);
   };
   const stopHeartbeat = keepAlive(ws, () => close("the browser stopped answering"));
+  const tracked = track(session, (reason) => close(reason, reason, UPSTREAM_ERROR));
   ws.on("error", (error) => log(`browser: ${error.message}`));
   ws.on("close", () => close("the browser left"));
 
@@ -120,6 +123,7 @@ export async function startRdp(ws: WebSocket, session: Session, { address, guacd
   if (closed) return;
   relay(ws, {
     guacd, protocol: "rdp", screen: session.screen, transfers, log, close, isClosed: () => closed,
+    input: tracked.input,
     values: { ...parameters(session, address, server, drive), ...recordingValues(screenId) }, reasons: REASONS, name: "RDP",
     opened: (toGuacd) => { socket = toGuacd; },
     ready: () => {

@@ -1,11 +1,14 @@
 import type { Metadata } from "next";
 import { Link } from "@/components/ui/link";
+import { RunningSessions } from "@/components/dashboard/activity/RunningSessions";
 import { Page } from "@/components/layout/Page";
 import { ButtonLink, EmptyState } from "@/components/ui";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Download, History } from "lucide-react";
 import { requirePageAccess, requireVerifiedAllPermissions } from "@/lib/server/auth";
 import { listActivity, readLogRetention } from "@/lib/server/services/activity.service";
+import { listRunning } from "@/lib/server/services/live-session.service";
+import { getPermissions } from "@/lib/server/permissions";
 import { readCopyErrors } from "@/lib/server/services/recording-copy.service";
 import { getActiveTenant } from "@/lib/server/tenant";
 import { buttonVariants } from "@/lib/button-variants";
@@ -23,9 +26,11 @@ export default async function ActivityPage({
   const tenant = await getActiveTenant(user);
 
   const { before, after } = await searchParams;
-  const [{ items, olderCursor, newerCursor }, retention] = await Promise.all([
+  const [{ items, olderCursor, newerCursor }, retention, running, permissions] = await Promise.all([
     listActivity(tenant.id, { before, after }),
     readLogRetention(tenant.id),
+    listRunning(tenant.id),
+    getPermissions(user),
   ]);
 
   const copyErrors = await readCopyErrors(tenant.id, items.flatMap((entry) => entry.recordingId ?? []));
@@ -36,6 +41,7 @@ export default async function ActivityPage({
       description={`Who connected where and who changed what in ${tenant.name}. Entries are kept for ${retention} days.`}
       actions={items.length > 0 && <a className={buttonVariants({ variant: "outline", size: "sm" })} href="/api/activity/export" download><Download />Export CSV</a>}
     >
+      <RunningSessions sessions={running} canEnd={permissions.includes("sessions:end")} />
       {items.length === 0 ? (
         <EmptyState icon={History} title="Nothing yet" description="Connections and changes show up here." />
       ) : (

@@ -8,9 +8,11 @@ import { hostSessions } from "./host-files.ts";
 import { startRdp } from "./rdp.ts";
 import { encode } from "./protocol.ts";
 import { keptHosts, openTerminal } from "./keep.ts";
+import { endRunning, listRunning } from "./live.ts";
+import { liveApi, SESSIONS_PATH } from "./live-api.ts";
 import { createAudit } from "./audit.ts";
 import { createRecorder } from "./record.ts";
-import { redeemTicket, sendEvent, type Session } from "./session.ts";
+import { checkAccess, redeemTicket, sendEvent, type Session } from "./session.ts";
 import { startSsh } from "./ssh.ts";
 import { storageApi, STORAGE_PATH } from "./storage.ts";
 import { startTelnet } from "./telnet.ts";
@@ -55,8 +57,29 @@ const files = fileApi({
 });
 // For the app only: the proxy in front passes on nothing but /gateway.
 const storage = storageApi({ secret: SECRET, log: (text) => console.log(`${new Date().toISOString()} ${text}`) });
+const sessions = liveApi({ secret: SECRET, log: (text) => console.log(`${new Date().toISOString()} ${text}`) });
+
+/** Access that was taken away ends the session. While the app does not answer, sessions go on. */
+const ACCESS_MS = 10_000;
+async function endWithoutAccess(): Promise<void> {
+  const running = listRunning();
+  if (!running.length) return;
+  const asked = running.map(({ id, tenantId, userId, hostId }) => ({ id, tenantId, userId, hostId }));
+  for (const id of await checkAccess(APP_URL, SECRET, asked)) {
+    const found = asked.find((one) => one.id === id);
+    if (found) endRunning(found.tenantId, id, "Your access to this host was taken away.");
+  }
+}
+const watchAccess = (): void => {
+  setTimeout(() => {
+    void endWithoutAccess().catch((error: Error) => console.log(`${new Date().toISOString()} access not checked: ${error.message}`)).finally(watchAccess);
+  }, ACCESS_MS).unref();
+};
+watchAccess();
+
 const server = createServer((request, response) => {
   if (request.url === STORAGE_PATH) void storage(request, response);
+  else if (request.url === SESSIONS_PATH) sessions(request, response);
   else if (request.url === FILES_PATH || request.url?.startsWith(`${FILES_PATH}?`)) void files(request, response);
   else response.writeHead(404).end();
 });

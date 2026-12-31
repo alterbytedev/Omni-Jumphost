@@ -43,3 +43,11 @@ export const recordingPartSchema = z.object({
 });
 export type RecordingPartInput = z.infer<typeof recordingPartSchema>;
 export type RecordedEvent = RecordingPartInput["events"][number];
+
+/** Running sessions, as the gateway asks which of them may go on. */
+export const sessionCheckSchema = z.object({
+  sessions: z.array(z.object({ id: z.uuid(), tenantId: z.string().max(60), userId: z.string().max(60), hostId: z.string().max(60) })).max(10_000),
+});
+export type CheckedSession = z.infer<typeof sessionCheckSchema>["sessions"][number];
+
+export const endSessionSchema = z.object({ reason: z.string().trim().max(200, "Use at most 200 characters").optional() });

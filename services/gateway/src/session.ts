@@ -11,6 +11,8 @@ export type Session = {
   notes?: string;
   /** The app says whether this session is recorded. */
   record?: boolean;
+  /** Minutes, 0 for none. */
+  limits?: { idleMinutes: number; maxMinutes: number };
   target: { id: string; type: "ssh" | "telnet" | "rdp" | "browser-public" | "browser-private"; host: string; port: number; username: string; password: string; privateKey?: string; passphrase?: string; oldAlgorithms: boolean };
 };
 
@@ -33,6 +35,19 @@ export async function sendEvent(appUrl: string, secret: string, event: object, p
     signal: AbortSignal.timeout(10_000),
   });
   if (!response.ok) throw new Error(`the app answered ${response.status}`);
+}
+
+/** Which of these may not go on, because their person lost the host. */
+export async function checkAccess(appUrl: string, secret: string, sessions: { id: string; tenantId: string; userId: string; hostId: string }[]): Promise<string[]> {
+  const body = JSON.stringify({ sessions });
+  const response = await fetch(`${appUrl}/api/sessions/check`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...signBody(secret, body) },
+    body,
+    signal: AbortSignal.timeout(10_000),
+  });
+  if (!response.ok) throw new Error(`the app answered ${response.status}`);
+  return ((await response.json()) as { data: { end: string[] } }).data.end;
 }
 
 /** Trades the ticket for what it opens. Undefined when the app refuses it. */

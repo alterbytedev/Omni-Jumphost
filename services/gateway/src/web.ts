@@ -5,6 +5,7 @@ import type { WebSocket } from "ws";
 import type { Audit } from "./audit.ts";
 import { recordingValues, relay, UPSTREAM_ERROR } from "./guac.ts";
 import { keepAlive } from "./heartbeat.ts";
+import { track } from "./live.ts";
 import { encode } from "./protocol.ts";
 import { RunnerError, type Runner, type Screen } from "./runner.ts";
 import type { Session } from "./session.ts";
@@ -35,6 +36,7 @@ export async function startBrowser(ws: WebSocket, session: Session, { guacd, run
     closed = true;
     clearInterval(waiting);
     stopHeartbeat();
+    tracked.gone();
     socket?.destroy();
     const id = browser?.id;
     remove();
@@ -47,6 +49,7 @@ export async function startBrowser(ws: WebSocket, session: Session, { guacd, run
     } else end(why, reason, status);
   };
   const stopHeartbeat = keepAlive(ws, () => close("the browser stopped answering"));
+  const tracked = track(session, (reason) => close(reason, reason, UPSTREAM_ERROR));
   const waiting = setInterval(() => { if (ws.readyState === ws.OPEN) ws.send(encode("nop")); }, WAITING_MS);
   ws.on("error", (error) => log(`browser: ${error.message}`));
   ws.on("close", () => close("the browser left"));
@@ -61,7 +64,7 @@ export async function startBrowser(ws: WebSocket, session: Session, { guacd, run
   }
   clearInterval(waiting);
   relay(ws, {
-    guacd, protocol: "vnc", name: "browser", screen, log, close, isClosed: () => closed,
+    guacd, protocol: "vnc", name: "browser", screen, log, close, input: tracked.input, isClosed: () => closed,
     values: {
       hostname: browser.vncHost, port: String(browser.vncPort), password: browser.password,
       "color-depth": "24", "clipboard-encoding": "UTF-8",

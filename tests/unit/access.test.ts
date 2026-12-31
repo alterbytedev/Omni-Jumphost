@@ -69,6 +69,7 @@ describe("API routes", () => {
     "src/app/api/sessions/redeem/route.ts",
     "src/app/api/sessions/events/route.ts",
     "src/app/api/sessions/record/route.ts",
+    "src/app/api/sessions/check/route.ts",
     "src/app/api/tasks/[id]/callback/route.ts",
     "src/app/api/webhooks/[sender]/route.ts",
     "src/app/sso/route.ts",

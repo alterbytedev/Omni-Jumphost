@@ -147,3 +147,16 @@ export interface SshKeyInfo {
   publicKey: string;
   hosts: number;
 }
+
+/** A session that the gateway holds open now, as an admin sees it. */
+export interface RunningSession {
+  id: string;
+  who: string;
+  host: string;
+  type: string;
+  notes: string;
+  since: Date;
+  idleSeconds: number;
+  /** Always-on: it stays when its person leaves. */
+  kept: boolean;
+}

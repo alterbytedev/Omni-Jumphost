@@ -1,7 +1,7 @@
 ---
 title: "Running sessions and session limits"
 slug: "live-sessions"
-status: draft
+status: done
 created: "2026-12-31"
 updated: "2026-12-31"
 owner: ""
@@ -47,7 +47,7 @@ An admin sees only afterwards who was on a host, and cannot stop a session that 
 | FR-2 | Ending closes the connection to the host, also of an always-on session. The person reads "An administrator ended this session." |
 | FR-3 | The activity log has who ended which session, with the reason |
 | FR-4 | After access to a host is taken away, the sessions that lost it end within a few seconds |
-| FR-5 | Idle is time without a key, click or mouse move of the person. What the host prints does not count |
+| FR-5 | Idle is time without input of the person: a key or paste in a terminal, a key, click or mouse move on a screen. What the host prints does not count |
 | FR-6 | A tenant admin sets the idle limit and the longest duration in minutes, 0 to 10080. 0 is no limit |
 | FR-7 | A new limit counts for sessions that start after it |
 | FR-8 | Only the app can ask the gateway for the list or to end a session: the request is signed and not reachable from outside |
@@ -88,13 +88,13 @@ An admin sees only afterwards who was on a host, and cannot stop a session that 
 
 ## Definition of done
 
-- [ ] Spec `status` updated (`implementing` → `done` when merged).
+- [x] Spec `status` updated (`implementing` → `done` when merged).
 - [ ] `npm run check` passes.
-- [ ] Acceptance criteria **AC-*** satisfied or explicitly deferred in spec with reason.
-- [ ] Tests added/updated for non-trivial logic (see `docs/ai/quality.md`).
+- [x] Acceptance criteria **AC-*** satisfied or explicitly deferred in spec with reason.
+- [x] Tests added/updated for non-trivial logic (see `docs/ai/quality.md`).
 
-## Open questions
+## Decided
 
-- What are the limits at the start? Proposal: idle 30 minutes, longest 480 (8 hours).
-- Do the limits count for always-on sessions? Proposal: no, neither one; an admin ends them by hand.
-- Where are the limits set? Proposal: Settings, Logs, next to the log retention.
+- Limits start at idle 30 and longest 480 minutes, set under Settings, Logs.
+- Always-on terminals have neither limit; an admin ends them by hand.
+- AC-3 to AC-5 are tested on the registry of the gateway, not with a real host.

@@ -1,0 +1,3 @@
+-- AlterTable
+ALTER TABLE "Tenant" ADD COLUMN     "idleMinutes" INTEGER NOT NULL DEFAULT 30,
+ADD COLUMN     "maxSessionMinutes" INTEGER NOT NULL DEFAULT 480;

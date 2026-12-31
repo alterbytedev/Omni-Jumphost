@@ -31,6 +31,8 @@ export type Relay = {
   /** The connection to guacd, to end it with the session. */
   opened: (socket: Socket) => void;
   ready?: () => void;
+  /** The person pressed a key or used the mouse. */
+  input?: () => void;
   transfers?: ReturnType<typeof watchTransfers>;
 };
 
@@ -40,7 +42,7 @@ export type Relay = {
  */
 export const recordingValues = (id: string | undefined): Record<string, string> => (id ? { "recording-path": "/recordings", "recording-name": id } : {});
 
-export function relay(ws: WebSocket, { guacd, protocol, name, values, screen, reasons, id, log, close, isClosed, opened, ready: whenReady, transfers }: Relay): void {
+export function relay(ws: WebSocket, { guacd, protocol, name, values, screen, reasons, id, log, close, isClosed, opened, ready: whenReady, transfers, input }: Relay): void {
   const toGuacd = connect(guacd).setNoDelay(true).setEncoding("utf8");
   opened(toGuacd);
   const fromGuacd = new InstructionReader();
@@ -98,6 +100,7 @@ export function relay(ws: WebSocket, { guacd, protocol, name, values, screen, re
         // An empty opcode is between browser and relay only. A ping gets the same answer back.
         if (opcode === "") { if (args[0] === "ping") toBrowser(raw); }
         else if (ready && toGuacd.writable) {
+          if (opcode === "key" || opcode === "mouse") input?.();
           transfers?.fromBrowser(opcode, args);
           if (!toGuacd.write(raw)) ws.pause();
         }

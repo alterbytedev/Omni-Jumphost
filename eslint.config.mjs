@@ -25,6 +25,8 @@ const forbiddenServerOnlyImports = [
   "@/lib/server/services/recording-settings.service",
   "@/lib/server/services/recording-storage.service",
   "@/lib/server/services/recording-copy.service",
+  "@/lib/server/services/session-limit.service",
+  "@/lib/server/services/live-session.service",
   "@/lib/server/services/screen-recordings",
   "@/lib/server/services/grant.service",
   "@/lib/server/browser-runner",

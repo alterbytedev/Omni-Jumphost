@@ -64,6 +64,9 @@ const sections = [
         permission: "tenant:activity",
         from: "admin",
         note: "Who connected where, the recorded sessions, and who changed what.",
+        actions: {
+          "sessions:end": { label: "End the running session of someone", from: "admin" },
+        },
       },
     ],
   },

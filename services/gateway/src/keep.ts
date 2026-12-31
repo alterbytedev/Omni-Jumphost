@@ -7,6 +7,7 @@ import { EventEmitter } from "node:events";
 import type { WebSocket } from "ws";
 import type { Audit } from "./audit.ts";
 import { keepAlive } from "./heartbeat.ts";
+import { track, type Tracked } from "./live.ts";
 import type { Session } from "./session.ts";
 
 const MOST_OUTPUT = 512 * 1024;
@@ -36,6 +37,7 @@ class Screen extends EventEmitter {
   #ready: string | undefined;
   #closed: string | undefined;
   #forget: NodeJS.Timeout | undefined;
+  #tracked: Tracked;
 
   constructor(session: Session, log: Log, audit: Audit) {
     super();
@@ -43,6 +45,7 @@ class Screen extends EventEmitter {
     this.#log = log;
     this.#audit = audit;
     this.login = loginOf(session);
+    this.#tracked = track(session, (reason) => this.stop(reason), () => this.isKept);
   }
 
   get isKept(): boolean { return screens.get(keyOf(this.#session)) === this; }
@@ -74,6 +77,7 @@ class Screen extends EventEmitter {
     // The newest window has the keyboard.
     const before = this.#browser;
     this.#browser = browser;
+    this.#tracked.input();
     if (before) {
       before.send(JSON.stringify({ type: "closed", reason: "This session was opened in another window.", isError: false }));
       before.close(1000);
@@ -96,6 +100,7 @@ class Screen extends EventEmitter {
         if (text === '{"type":"end"}') return this.end();
         if (text.startsWith('{"type":"keep"')) return this.#keep(text === '{"type":"keep","on":true}');
       }
+      if (isBinary) this.#tracked.input();
       this.#record(data, isBinary);
       this.emit("message", data, isBinary);
     });
@@ -152,14 +157,24 @@ class Screen extends EventEmitter {
     this.#forget.unref();
   }
 
+  /** Ended from outside: the person reads why. */
+  stop(reason: string): void {
+    this.send(JSON.stringify({ type: "closed", reason, isError: true }));
+    const browser = this.#browser;
+    this.end();
+    browser?.close(1000);
+  }
+
   /** Ends the terminal too, which then calls `close`. */
   end(): void {
+    this.#tracked.gone();
     this.#drop();
     if (this.readyState === this.OPEN) this.emit("close");
   }
 
   close(code?: number): void {
     this.readyState = 3;
+    this.#tracked.gone();
     // Ended while nobody looked: what it printed waits for the next look.
     if (!this.#browser && this.isKept) return this.#expire();
     this.#drop();
