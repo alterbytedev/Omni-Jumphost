@@ -30,6 +30,8 @@ services:
       RUNNER_URL: http://runner:3000
       RUNNER_SECRET: ${RUNNER_SECRET:?make one, see .env.example}
       RECORDINGS_DIR: /recordings
+      # Copies recordings to the remote storage, which the app cannot reach itself.
+      GATEWAY_URL: http://gateway:3000
     networks: [web, data, runner]
     # The app plays and deletes the screen recordings that guacd writes.
     volumes: ["recordings:/recordings"]

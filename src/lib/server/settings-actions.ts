@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import type { z } from "zod";
 import { fieldError, parseForm } from "@/lib/forms";
-import { recordingSettingSchema } from "@/lib/validation/recording";
+import { recordingSettingSchema, storageSchema } from "@/lib/validation/recording";
 import { appNameSchema, emailChangeSchema, storageChangeSchema } from "@/lib/validation/settings";
 import { passwordConfirmSchema } from "@/lib/validation/user";
 import { withActionPermission, type ActionResult } from "./action-helpers";
@@ -14,6 +14,8 @@ import type { AuthUser } from "./auth";
 import { sendTestEmail } from "./email";
 import { checkRateLimit } from "./rate-limit";
 import { saveRecordingSetting } from "./services/recording-settings.service";
+import { readStorage, saveStorage, testStorage } from "./services/recording-storage.service";
+import { RuleError } from "./rules";
 import { logSecurity } from "./services/security-log.service";
 import * as settings from "./settings";
 
@@ -114,5 +116,39 @@ export async function sendTestEmailToMe(): Promise<ActionResult> {
     if (!(await checkRateLimit("test-email", actor.id)).allowed) return { error: "Too many test emails. Try again in 15 minutes." };
     const reason = await sendTestEmail(actor.email, email);
     return reason ? { error: reason } : { success: true };
+  });
+}
+
+/** Tests the storage and saves it only when that works. */
+export async function saveRecordingStorage(formData: FormData): Promise<ActionResult> {
+  return withActionPermission(["platform:site"], async (actor) => {
+    const parsed = parseForm(storageSchema, formData);
+    if (!parsed.success) return parsed;
+    const refused = await confirmOwnPassword(parsed.data.password);
+    if (refused) return refused;
+    try {
+      await saveStorage(parsed.data);
+    } catch (error) {
+      if (!(error instanceof RuleError)) throw error;
+      return { error: error.message };
+    }
+    await logSecurity("settings.changed", actor, { detail: "Recording storage" });
+    revalidatePath("/dashboard/tenant/logs");
+    return { success: true };
+  });
+}
+
+/** Writes and removes a small file on the saved storage. */
+export async function testRecordingStorage(): Promise<ActionResult> {
+  return withActionPermission(["platform:site"], async () => {
+    const storage = await readStorage();
+    if (!storage) return { error: "No storage is set." };
+    try {
+      await testStorage(storage);
+    } catch (error) {
+      if (!(error instanceof RuleError)) throw error;
+      return { error: error.message };
+    }
+    return { success: true };
   });
 }

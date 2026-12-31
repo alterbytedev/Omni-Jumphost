@@ -29,7 +29,8 @@ async function deleteOldLogs(tenantId: string): Promise<void> {
   // All: the file of every screen recording whose time is over has to go with its row.
   const screens = await prisma.sessionRecording.findMany({ where: { tenantId, startedAt: { lt: cutoff }, screen: true }, select: { id: true } });
   await removeScreenRecordings(screens.map(({ id }) => id));
-  await prisma.sessionRecording.deleteMany({ where: { tenantId, startedAt: { lt: cutoff } } });
+  // A row with a copy on the storage goes with that copy, see recording-copy.service.ts.
+  await prisma.sessionRecording.deleteMany({ where: { tenantId, startedAt: { lt: cutoff }, copiedAt: null } });
 }
 
 /** A shorter time takes effect at once. */

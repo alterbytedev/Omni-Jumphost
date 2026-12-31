@@ -12,6 +12,7 @@ import { createAudit } from "./audit.ts";
 import { createRecorder } from "./record.ts";
 import { redeemTicket, sendEvent, type Session } from "./session.ts";
 import { startSsh } from "./ssh.ts";
+import { storageApi, STORAGE_PATH } from "./storage.ts";
 import { startTelnet } from "./telnet.ts";
 import { browserRunner } from "./runner.ts";
 import { startBrowser } from "./web.ts";
@@ -52,8 +53,11 @@ const files = fileApi({
   kept: keptHosts,
   log: (text) => console.log(`${new Date().toISOString()} ${text}`),
 });
+// For the app only: the proxy in front passes on nothing but /gateway.
+const storage = storageApi({ secret: SECRET, log: (text) => console.log(`${new Date().toISOString()} ${text}`) });
 const server = createServer((request, response) => {
-  if (request.url === FILES_PATH || request.url?.startsWith(`${FILES_PATH}?`)) void files(request, response);
+  if (request.url === STORAGE_PATH) void storage(request, response);
+  else if (request.url === FILES_PATH || request.url?.startsWith(`${FILES_PATH}?`)) void files(request, response);
   else response.writeHead(404).end();
 });
 // A large file over a slow line takes longer than the five minutes of Node.js.

@@ -58,6 +58,8 @@ const envSchema = z.object({
   SSO_JWKS_URL: emptyToUndefined,
   /** Shared with services/gateway: signs the request that trades a ticket for the settings of a session. */
   GATEWAY_SECRET: z.preprocess((v) => (v === "" ? undefined : v), z.string().regex(/^whsec_[A-Za-z0-9+/]{32,}={0,2}$/, "Make one: echo \"whsec_$(openssl rand -base64 32)\"").optional()),
+  /** The gateway on the internal network, which copies recordings to the remote storage. */
+  GATEWAY_URL: emptyToUndefined,
   /** Where guacd writes the screen recordings, shared with it. Without it they cannot be watched. */
   RECORDINGS_DIR: emptyToUndefined,
   /** More addresses of this site at which sessions may start, besides APP_URL. Separated by commas. */
@@ -133,6 +135,7 @@ function loadEnv() {
     SSO_PUBLIC_KEY: process.env.SSO_PUBLIC_KEY,
     SSO_JWKS_URL: process.env.SSO_JWKS_URL,
     GATEWAY_SECRET: process.env.GATEWAY_SECRET,
+    GATEWAY_URL: process.env.GATEWAY_URL,
     RECORDINGS_DIR: process.env.RECORDINGS_DIR,
     MORE_URLS: process.env.MORE_URLS,
     RUNNER_URL: process.env.RUNNER_URL,

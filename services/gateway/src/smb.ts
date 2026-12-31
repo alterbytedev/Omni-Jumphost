@@ -182,5 +182,18 @@ export function smbFiles(login: SmbLogin) {
     }
   }
 
-  return { list, fetch, send };
+  async function size(path: string): Promise<number> {
+    const [share, ...inside] = parsePath(path);
+    const [found] = parseListing(await command(share!, `ls ${inShare(inside)}`));
+    if (!found) throw new ScpError("No such file or folder on the host.");
+    return found.size;
+  }
+
+  /** A file that is not there is removed. */
+  async function remove(path: string): Promise<void> {
+    const [share, ...inside] = parsePath(path);
+    await command(share!, `del ${inShare(inside)}`, {}, /OBJECT_NAME_NOT_FOUND|OBJECT_PATH_NOT_FOUND|NO_SUCH_FILE/);
+  }
+
+  return { list, fetch, send, size, remove };
 }

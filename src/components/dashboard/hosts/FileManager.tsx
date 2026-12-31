@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, ArrowUp, Download, FolderUp, HardDriveDownload, RefreshCw, Trash2, Upload, X } from "lucide-react";
 import { Button, ConfirmDialog, Input } from "@/components/ui";
 import { FileList, FileSide } from "./FileList";
+import { inTurn } from "@/lib/utils";
 import {
   addFiles, dropped, fetchFromHost, FILE_DRAG, picked, HOST_DRAG, keepFile, listFiles, listHost, PLACES, removeFile, saveFile, sendToHost,
   type HostListing, type Place, type StoredFile, type Upload as Added,
@@ -41,9 +42,6 @@ function useList<T>(of: string | undefined, version: number, load: () => Promise
 const none: ReadonlySet<string> = new Set();
 const join = (folder: string, name: string) => (folder ? `${folder.replace(/\/$/, "")}/${name}` : name);
 const parent = (path: string) => path.replace(/\/[^/]*\/?$/, "") || "/";
-
-/** One after the other: a switch may take one copy at a time. */
-const inTurn = <T,>(items: T[], work: (item: T) => Promise<unknown>) => items.reduce<Promise<unknown>>((before, item) => before.then(() => work(item)), Promise.resolve());
 
 function Note({ error, isLoading, isEmpty }: { error?: string; isLoading: boolean; isEmpty: string }) {
   if (error) return <p role="alert" className="p-3 text-sm text-destructive">{error}</p>;

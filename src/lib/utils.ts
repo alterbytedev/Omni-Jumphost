@@ -48,3 +48,7 @@ export function formatAgo(date: Date | string, now = new Date()): string {
   const days = Math.floor(minutes / (24 * 60));
   return days <= 7 ? agoFormat.format(-days, "day") : formatDate(date);
 }
+
+/** One after the other, each after the one before is done: for work that may not happen all at once. */
+export const inTurn = <T,>(items: T[], work: (item: T) => Promise<unknown>): Promise<unknown> =>
+  items.reduce<Promise<unknown>>((before, item) => before.then(() => work(item)), Promise.resolve());

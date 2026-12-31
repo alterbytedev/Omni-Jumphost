@@ -112,6 +112,14 @@ them with a right-click on the host or in the list. A connection uses a change a
   **Settings → Logs** what is recorded: SSH and Telnet (on at first), RDP and browsers (off). Who connects is
   told. Keys typed in a desktop or browser are not recorded. The screens are films in the volume `recordings`: **not
   encrypted**, without a limit of size, in no backup of the database, and deleted when the time of the log is over.
+- **Remote storage:** under **Settings → Logs** a super admin can have each finished recording copied to an
+  S3-compatible bucket, or an SFTP, SMB or WebDAV server, with a short how-to behind **?**. Screens go as `.guac`,
+  terminals as [asciinema](https://docs.asciinema.org/manual/asciicast/v2/) `.cast` files, **not encrypted** there.
+  The gateway sends them, once a minute; what fails is tried again, and the audit log says why. Only recordings made
+  after the storage was set are copied, and a session without a written end only after two days. The local screen
+  file is kept unless the switch to delete it is on. The time of the log also removes the copies. An S3 or WebDAV
+  file is sent in one piece, so the limit of the provider for one upload counts. For a folder on the server of the
+  jump host, or on a share mounted there, choose SFTP and the network address of that server.
 - **SSH keys:** one list for all hosts, under **SSH keys** on All Hosts. **New key** makes one (Ed25519, or RSA for old
   devices) or takes yours, uploaded or pasted. Choose it in the form of a host and put its public key on the server, in
   `~/.ssh/authorized_keys`. A private key is never shown again. A key that a host uses cannot be deleted.

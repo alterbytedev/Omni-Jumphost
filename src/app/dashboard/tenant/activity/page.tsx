@@ -6,6 +6,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Download, History } from "lucide-react";
 import { requirePageAccess, requireVerifiedAllPermissions } from "@/lib/server/auth";
 import { listActivity, readLogRetention } from "@/lib/server/services/activity.service";
+import { readCopyErrors } from "@/lib/server/services/recording-copy.service";
 import { getActiveTenant } from "@/lib/server/tenant";
 import { buttonVariants } from "@/lib/button-variants";
 import { formatDateTime } from "@/lib/utils";
@@ -26,6 +27,8 @@ export default async function ActivityPage({
     listActivity(tenant.id, { before, after }),
     readLogRetention(tenant.id),
   ]);
+
+  const copyErrors = await readCopyErrors(tenant.id, items.flatMap((entry) => entry.recordingId ?? []));
 
   return (
     <Page
@@ -58,6 +61,9 @@ export default async function ActivityPage({
                   {entry.summary}
                   {entry.recordingId && (
                     <Link href={`/dashboard/tenant/activity/${entry.recordingId}`} className="ml-2 font-medium text-primary hover:underline">View session</Link>
+                  )}
+                  {entry.recordingId && copyErrors.has(entry.recordingId) && (
+                    <span className="block text-warning">Not copied to the remote storage yet: {copyErrors.get(entry.recordingId)}</span>
                   )}
                 </TableCell>
                 <TableCell label="Notes" className="wrap-anywhere text-muted-foreground">

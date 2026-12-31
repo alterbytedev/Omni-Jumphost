@@ -1,7 +1,7 @@
 ---
 title: "Recording Storage"
 slug: "recording-storage"
-status: draft
+status: implementing
 created: "2026-12-31"
 updated: "2026-12-31"
 owner: ""
@@ -17,7 +17,7 @@ Recordings pile up on the disk of the jump host. A super admin wants them copied
 
 **In scope**
 
-- One remote storage for the whole site, set under Site settings, of one kind: S3-compatible, SFTP, SMB or WebDAV.
+- One remote storage for the whole site, set under Settings, Logs, of one kind: S3-compatible, SFTP, SMB or WebDAV.
 - Screen recordings (RDP, browsers) and terminal recordings (SSH, Telnet) are copied there when a session ends.
 - A choice to delete the local copy of a screen recording after a copy that was checked.
 - A "?" next to each kind with a short how-to, also for a folder on this host or a mount of another computer.
@@ -60,8 +60,8 @@ Recordings pile up on the disk of the jump host. A super admin wants them copied
 - **Validation:** `src/lib/validation/recording.ts`
 - **Services:** one for the settings and one for the copying, with a background task.
 - **API:** the existing recording route also reads from the storage.
-- **UI:** a block under Session recording in Site settings.
-- **Start:** by hand, because this is no list of a tenant. S3 uses the package that is here already, SFTP and SMB what the gateway has, WebDAV plain `fetch`. No new package.
+- **UI:** a block under Session recording in Settings, Logs.
+- **Start:** by hand, because this is no list of a tenant. The app has no way out of its network, so the gateway sends the files for all four kinds: S3 and WebDAV with `fetch` (S3 signed by hand, tested against the example of AWS), SFTP and SMB with what it had. No new package.
 
 ## Security & access
 
@@ -81,7 +81,7 @@ Recordings pile up on the disk of the jump host. A super admin wants them copied
 - [ ] Acceptance criteria **AC-*** satisfied or explicitly deferred in spec with reason.
 - [ ] Tests added/updated for non-trivial logic (see `docs/ai/quality.md`).
 
-## Open questions
+## Decided
 
-- Which kinds: proposal S3, SFTP, SMB and WebDAV, without plain FTP.
-- After a copy, keep the local file? Proposal: keep it, with a switch to delete it.
+- Kinds: S3, SFTP, SMB and WebDAV, without plain FTP.
+- The local file is kept, with a switch to delete it after a checked copy.

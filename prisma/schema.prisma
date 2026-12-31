@@ -518,10 +518,17 @@ model SessionRecording {
   truncated Boolean  @default(false)
   /// Of a desktop or browser: a file of guacd in RECORDINGS_DIR, named after the id, and no parts.
   screen    Boolean  @default(false)
+  /// When it arrived on the remote storage, and under which name there. See recording-copy.service.ts.
+  copiedAt    DateTime?
+  copyName    String?
+  copyTriedAt DateTime?
+  /// Why the last try failed, in words for people.
+  copyError   String?
   tenant    Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   parts     RecordingPart[]
 
   @@index([tenantId, startedAt])
+  @@index([copiedAt, startedAt])
 }
 
 model RecordingPart {
