@@ -1,7 +1,7 @@
 # Features
 
 A jump host in the browser. People open servers, switches, desktops and websites from one place, and never see the
-passwords. All pictures come from a demo install with stand-in test servers. In the pictures of the install script,
+passwords. The pictures come from a demo install with stand-in test servers, except the RDP one. In those of the install script,
 the address and the folder are replaced with examples.
 
 1. [Hosts and folders](#hosts-and-folders)
@@ -34,7 +34,7 @@ Several sessions stay open beside each other.
 
 ![A Telnet terminal](images/telnet.png)
 
-**RDP**, a remote desktop in the browser. The stand-in here is a Linux server with xrdp, not Windows.
+**RDP**, a remote desktop in the browser, here a Windows machine.
 
 ![An RDP desktop](images/rdp.png)
 
