@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useEffectEvent, useState } from "react";
-import { Plus } from "lucide-react";
 import { toast } from "sonner";
 import { Button, Checkbox, ConfirmDialog, Form, FormField, Input, ModalActions, NativeSelect, NativeSelectOption, PasswordInput, SidePanel, Spinner, SubmitButton, Textarea } from "@/components/ui";
 import { addHost, deleteHost, importHosts, loadFolders, loadHost, updateHost } from "@/lib/server/host-actions";
@@ -145,16 +144,6 @@ export function HostForms({ change, remove, folder, onClose }: { change?: HostIn
           return result;
         }}
       />
-    </>
-  );
-}
-
-export function AddHostButton({ folder }: { folder?: string }) {
-  const [change, setChange] = useState<"new">();
-  return (
-    <>
-      <Button onClick={() => setChange("new")}><Plus />Add host</Button>
-      <HostForms change={change} folder={folder} onClose={() => setChange(undefined)} />
     </>
   );
 }
