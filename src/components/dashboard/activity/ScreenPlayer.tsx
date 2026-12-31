@@ -25,9 +25,9 @@ export function ScreenPlayer({ src }: { src: string }) {
       const opened = new Guacamole.SessionRecording(new Guacamole.StaticHTTPTunnel(src));
       recording.current = opened;
       const display = opened.getDisplay();
-      /** As wide as the room, never larger than it was. */
+      /** Whole on the screen: as wide as the room and no taller than most of the window, never larger than it was. */
       const fit = () => {
-        if (display.getWidth()) display.scale(Math.min(1, element.clientWidth / display.getWidth()));
+        if (display.getWidth()) display.scale(Math.min(1, element.clientWidth / display.getWidth(), (window.innerHeight * 0.7) / display.getHeight()));
       };
       display.onresize = fit;
       observer = new ResizeObserver(fit);
@@ -77,7 +77,7 @@ export function ScreenPlayer({ src }: { src: string }) {
         />
         <span className="text-xs whitespace-nowrap text-muted-foreground tabular-nums">{`${clock(position)} / ${clock(duration)}`}</span>
       </div>
-      <div ref={room} className="overflow-hidden rounded-md border border-border bg-black" />
+      <div ref={room} className="flex justify-center overflow-hidden rounded-md border border-border bg-black" />
     </div>
   );
 }

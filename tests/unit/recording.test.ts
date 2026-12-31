@@ -90,6 +90,12 @@ describe("a screen recording", () => {
     expect(logActivity.mock.calls[0][3]).toMatchObject({ recordingId: undefined });
   });
 
+  it("is not linked either when a terminal never started", async () => {
+    const body = JSON.stringify({ ...event, screen: undefined, event: "failed" });
+    await POST(new NextRequest("http://app/api/sessions/events", { method: "POST", body, headers: signBody(SECRET, body) }));
+    expect(logActivity.mock.calls[0][3]).toMatchObject({ recordingId: undefined });
+  });
+
   it("is streamed to who may read the log, only of the own tenant", async () => {
     await writeFile(join(DIR.path, ID), "4.sync,1.0;");
     db.sessionRecording.findFirst.mockResolvedValue({ id: ID });

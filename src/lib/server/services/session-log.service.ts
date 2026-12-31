@@ -33,8 +33,8 @@ export async function logSessionEvent({ tenantId, userId, hostId, event, reason,
     await prisma.sessionRecording.upsert({ where: { id }, create: { id, tenantId, actor: user.email, hostName, notes: notes || null, screen: true }, update: {} });
   }
   // A session that never started has nothing to watch.
-  if (screen && id && event === "failed") {
-    await removeScreenRecordings([id]);
+  if (event === "failed") {
+    if (screen && id) await removeScreenRecordings([id]);
     recordingId = undefined;
   }
   const summary = {
