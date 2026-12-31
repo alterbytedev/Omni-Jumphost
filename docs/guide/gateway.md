@@ -109,7 +109,7 @@ them with a right-click on the host or in the list. A connection uses a change a
   and only an empty one can be deleted. The form of a host chooses from them.
 - **Notes:** before every connect the page asks for them, such as a ticket number. They go into the activity log.
 - **Recordings:** **Audit log** in the menu has **View session** beside a recorded session. A super admin chooses in
-  **Settings → Site settings** what is recorded: SSH and Telnet (on at first), RDP and browsers (off). Who connects is
+  **Settings → Logs** what is recorded: SSH and Telnet (on at first), RDP and browsers (off). Who connects is
   told. Keys typed in a desktop or browser are not recorded. The screens are films in the volume `recordings`: **not
   encrypted**, without a limit of size, in no backup of the database, and deleted when the time of the log is over.
 - **SSH keys:** one list for all hosts, under **SSH keys** on All Hosts. **New key** makes one (Ed25519, or RSA for old

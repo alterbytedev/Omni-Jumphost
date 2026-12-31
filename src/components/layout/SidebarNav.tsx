@@ -41,7 +41,7 @@ export function SidebarNav({
   const currentHref = getCurrentNav(sections, pathname)?.item.href;
 
   // The settings pages are one entry here; their tabs are above the page.
-  const settings = getSettingsItems(sections);
+  const settings = getSettingsItems(sections, words.multiTenant);
   const target = settings[0];
   const settingsLink = target && { ...target, label: "Settings", icon: Settings, permission: undefined };
 

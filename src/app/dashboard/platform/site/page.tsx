@@ -1,12 +1,10 @@
 import type { Metadata } from "next";
 import { ConnectionSettings } from "@/components/dashboard/platform/ConnectionSettings";
-import { RecordingSettings } from "@/components/dashboard/platform/RecordingSettings";
 import { SiteSettings } from "@/components/dashboard/platform/SiteSettings";
 import { TenancySetting } from "@/components/dashboard/platform/TenancySetting";
 import { Page } from "@/components/layout/Page";
 import { requirePageAccess } from "@/lib/server/auth";
 import { countPeopleWithoutTenant } from "@/lib/server/services/tenancy.service";
-import { readRecordingSettings } from "@/lib/server/services/recording-settings.service";
 import { getSettingsStatus } from "@/lib/server/settings";
 import { getSiteConfig } from "@/lib/server/site-config";
 
@@ -14,16 +12,15 @@ export const metadata: Metadata = { title: "Site settings" };
 
 export default async function SiteSettingsPage() {
   await requirePageAccess("/dashboard/platform/site");
-  const [siteConfig, waiting, settings, recording] = await Promise.all([getSiteConfig(), countPeopleWithoutTenant(), getSettingsStatus(), readRecordingSettings()]);
+  const [siteConfig, waiting, settings] = await Promise.all([getSiteConfig(), countPeopleWithoutTenant(), getSettingsStatus()]);
 
   return (
     <Page
       title="Site settings"
       description="Changes apply to everyone right away."
     >
-      <TenancySetting multiTenant={siteConfig.multiTenant} signupEnabled={siteConfig.signupEnabled} waiting={waiting} />
+      {siteConfig.multiTenant && <TenancySetting multiTenant signupEnabled={siteConfig.signupEnabled} waiting={waiting} />}
       <SiteSettings siteConfig={siteConfig} />
-      <RecordingSettings settings={recording} />
       <ConnectionSettings settings={settings} />
     </Page>
   );

@@ -21,7 +21,7 @@ vi.mock("@/lib/server/action-helpers", async (original) => ({
   withActionPermission: (_permissions: string[], run: (user: object) => unknown) => run({ id: "admin" }),
 }));
 
-import { addUser, deleteUser, setSuperAdmin, updateRoleLevels, updateSiteConfig } from "@/lib/server/platform-actions";
+import { addUser, deleteUser, setSuperAdmin, updateSiteConfig } from "@/lib/server/platform-actions";
 
 const refuse = (code: string) => new Prisma.PrismaClientKnownRequestError("no", { code, clientVersion: "7" });
 const form = (values: Record<string, string>) => {
@@ -46,6 +46,7 @@ describe("two admins at the same moment", () => {
 
   it("get a message for an email that was just taken", async () => {
     prisma.$transaction.mockImplementationOnce((run: (tx: typeof prisma) => unknown) => run(prisma));
+    prisma.siteConfig.findFirst.mockResolvedValue({ id: "site", multiTenant: true });
     prisma.user.create.mockRejectedValue(refuse("P2002"));
     expect(await addUser(form({ email: "a@b.co" }))).toMatchObject({ fieldErrors: { email: expect.any(String) } });
   });
@@ -55,15 +56,5 @@ describe("a super admin", () => {
   it("cannot step down or remove themselves", async () => {
     expect(await setSuperAdmin("admin", false)).toHaveProperty("error");
     expect(await deleteUser("admin")).toHaveProperty("error");
-  });
-
-  it("saves only what differs from the defaults, and nothing that is not a permission", async () => {
-    const data = new FormData();
-    for (const level of ["app:dashboard=viewer", "tenant:manage=operator", "platform:users=viewer", "made:up=viewer"]) data.append("levels", level);
-    expect(await updateRoleLevels(data)).toEqual({ success: true });
-    expect(prisma.roleAccess.createMany).toHaveBeenCalledWith({ data: [{ permission: "tenant:manage", role: "operator" }] });
-
-    data.append("levels", "tenant:manage=everyone");
-    expect(await updateRoleLevels(data)).toHaveProperty("error");
   });
 });

@@ -12,8 +12,11 @@ import { cn } from "@/lib/utils";
 export function SettingsTabs({ userPermissions }: { userPermissions: readonly Permission[] }) {
   const words = useTenantWords();
   const pathname = usePathname();
-  const items = getSettingsItems(getVisibleNav(dashboardNav, userPermissions));
-  const currentHref = getCurrentNav(dashboardNav, pathname)?.item.href;
+  const items = getSettingsItems(getVisibleNav(dashboardNav, userPermissions), words.multiTenant);
+  const found = getCurrentNav(dashboardNav, pathname)?.item;
+  // A page under the hidden tab of the team, such as Groups, belongs to Users then.
+  const isHidden = found?.permission === "tenant:read" && !items.some(({ href }) => href === found.href);
+  const currentHref = isHidden ? "/dashboard/platform/users" : found?.href;
   if (!items.some(({ href }) => href === currentHref)) return null;
 
   return (

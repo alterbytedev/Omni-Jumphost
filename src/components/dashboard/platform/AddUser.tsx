@@ -98,7 +98,13 @@ export function AddUser() {
             <FormField name="email" label="Email">
               <Input type="email" placeholder="name@company.com" />
             </FormField>
-            {multiTenant && <TenantAndRole />}
+            {multiTenant ? <TenantAndRole /> : <RoleChoices roles={getRolesBelow("super-admin")} defaultValue="operator" />}
+            <Choice
+              type="checkbox"
+              name="superAdmin"
+              label="Super admin"
+              description="Can do everything, also manage users, the site and other super admins."
+            />
             <Choice
               type="checkbox"
               name="verified"

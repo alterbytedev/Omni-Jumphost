@@ -13,10 +13,10 @@ export type Rank = (typeof RANKS)[number];
 
 /** What each one is meant for. The Roles page decides the details. The names are in `tenant-words.ts`. */
 export const RANK_DESCRIPTIONS: Record<Rank, string> = {
-  "super-admin": "Runs the platform and chooses who is admin. Sees data only where they are a member.",
-  admin: "Adds and manages operators and viewers. Can do everything with the data.",
-  operator: "Works with the data: adds, changes and deletes.",
-  viewer: "Looks at the data and changes nothing.",
+  "super-admin": "Can do everything, also manage users, the site and other super admins.",
+  admin: "Manages hosts, groups and users, and reads the audit log.",
+  operator: "Connects to the hosts they were given.",
+  viewer: "Signs in, but connects to no host.",
 };
 
 /** Has everything in a tenant. No setting changes that. */

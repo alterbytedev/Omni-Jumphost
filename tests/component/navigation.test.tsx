@@ -66,9 +66,9 @@ describe("nav helpers", () => {
     const current = (path: string) => getCurrentNav(dashboardNav, path);
     expect(current("/dashboard")).toBeUndefined();
     expect(current("/dashboard/platform/users")?.item.label).toBe("Users");
-    expect(current("/dashboard/platform/roles/x")).toMatchObject({
+    expect(current("/dashboard/platform/errors/x")).toMatchObject({
       section: "Settings",
-      item: { label: "Roles" },
+      item: { label: "Errors" },
     });
   });
 
@@ -82,8 +82,7 @@ describe("nav helpers", () => {
     expect(labels(["app:account"])).toContain("Account settings");
     expect(labels([])).not.toContain("Account settings");
     expect(labels(["platform:users"])).toContain("Users");
-    expect(labels(["platform:users"])).not.toContain("Roles");
-    expect(labels(PERMISSIONS)).toContain("Roles");
+    expect(labels(["platform:users"])).not.toContain("Errors");
   });
 });
 

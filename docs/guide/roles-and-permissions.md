@@ -18,7 +18,7 @@ and there are no others. **And everyone manages only the people below them.**
 In an app for [one team](./tenants.md#one-tenant-or-many), Tenant admin is called
 **Admin** and the Tenant page is called **User management**. The rest is the same.
 
-A **super admin** runs the platform and opens Tenants, Users, Roles, Site settings
+A **super admin** runs the platform and opens Tenants, Users, Site settings, the
 Errors and the Security log. It is no role that someone in a tenant can give, and it gives no access
 to the data of other tenants.
 
@@ -26,26 +26,18 @@ to the data of other tenants.
 | --- | --- | --- |
 | Operator or Viewer | What someone can do in their own tenant | Tenant admins, on the **Tenant** page |
 | Tenant admin | Who manages a tenant | Super admins, on the **Tenants** and **Users** pages |
-| What a role can do | The same for every tenant | Super admins, on the **Roles** page |
+| What a role can do | The same for every tenant | Developers, in `src/config/nav.ts` |
 | Super admin | Who runs the platform | Super admins, on the **Users** page |
 
 ## Change what a role can do
 
-1. Open **Settings** in the menu, then the **Roles** tab (`/dashboard/platform/roles`).
-2. Search the page or action, then tick the roles that need it. Ticks follow each other: a tick for Viewer also ticks Operator, and an action ticks its page.
-3. Save. It applies at once in every tenant, without a deploy.
-
-**Changed** marks what differs from the code. **Reset to default** brings the
-defaults back, once you save. Super admins and tenant admins always have
-everything, so their ticks are fixed. A role that may manage people still only
-manages the roles below it.
-
-Give a role only what it needs. It is easier to open something later than to find
-out who should not have had it.
+In `src/config/nav.ts`: `from` is the lowest role that has a page or an action. There is no screen for it.
+Super admins and tenant admins always have everything. A role that may manage people still only manages the
+roles below it.
 
 ## Super admins and users
 
-- The first super admin is made [in the browser](./getting-started.md#set-up-a-new-app), or is the account from `ADMIN_EMAIL`. Make another one on the Users page: open the person and choose **Make super admin**. Give it to as few people as possible.
+- The first super admin is made [in the browser](./getting-started.md#set-up-a-new-app), or is the account from `ADMIN_EMAIL`. Make another one on the Users page: tick **Super admin** in **Add user**, or open a person and choose **Make super admin**. Give it to as few people as possible.
 - Nobody can change this for themselves or remove their own account, and at least one super admin always stays.
 - **Add user** makes an account at once. Choose a tenant and a role to put the person in it, or leave the tenant empty, for example for another super admin. They get an email with a link to choose a password, valid for 7 days.
 - **Set as verified** in that form sends no email, so it also works without email set up. The account is verified at once, and you see the link once, to pass on yourself. Whoever opens it first chooses the password, so send it only to that person, and only when you know that the address is theirs. Lost it, or did it expire? Remove the user and add them again, or use **Send reset link**.
@@ -87,14 +79,14 @@ This example protects an invoices area.
    ```
 
 3. Protect the actions and the API routes, as shown below.
-4. Deploy. The page is in the menu, on the Roles page and in the explanation of the roles on the Tenant page.
+4. Deploy. The page is in the menu.
 
 People without the permission do not see the link, and the address leads them to
 `/forbidden`. A page below it, such as `/dashboard/invoices/[id]`, uses the same
 line with `"/dashboard/invoices"`. `npm test` fails when a dashboard page is not
 in the list or does not start with the check.
 
-Do not rename a permission later: what was changed for it on the Roles page would be lost.
+Do not rename a permission later: roles saved for it in the database would be lost.
 
 ## Protect an action
 
@@ -154,7 +146,7 @@ the API must answer 403.
 
 | Problem | Check |
 | --- | --- |
-| A page is missing on the Roles page | It is in `src/config/nav.ts` with a `permission`, and the app was restarted |
+| A page is missing in the menu | It is in `src/config/nav.ts` with a `permission`, and the app was restarted |
 | A role has the tick but is refused | The key in `withActionPermission` is the one in `src/config/nav.ts` |
 | Ticking one page also opens another | They share a permission. Give one its own in `src/config/nav.ts` |
 | Everything leads to `/welcome` | The person is not in a tenant yet |

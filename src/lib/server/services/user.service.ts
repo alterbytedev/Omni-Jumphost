@@ -53,12 +53,12 @@ export async function listUserPage({ skip, take, sort, order, search, role, supe
 /** Without a password: nobody can sign in until the person chose one with their link. */
 export async function addUser(
   email: string,
-  { verified = false, tenant }: { verified?: boolean; tenant?: { id: string; role: TenantRole } } = {}
+  { verified = false, superAdmin = false, tenant }: { verified?: boolean; superAdmin?: boolean; tenant?: { id: string; role: TenantRole } } = {}
 ): Promise<UserSummary> {
   const name = email.split("@")[0].slice(0, MAX_NAME) || "User";
   return changeWithRules(async (tx) => {
     const user = await tx.user.create({
-      data: { id: randomUUID(), name, email, emailVerified: verified },
+      data: { id: randomUUID(), name, email, emailVerified: verified, ...(superAdmin && { superAdmin }) },
       select: userSummarySelect,
     });
     if (tenant) await addMember(tx, tenant.id, user, tenant.role);

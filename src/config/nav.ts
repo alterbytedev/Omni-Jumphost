@@ -5,7 +5,7 @@ import {
   Building,
   Building2,
   History,
-  KeyRound,
+  ScrollText,
   Server,
   SlidersHorizontal,
   UserRound,
@@ -82,6 +82,13 @@ const sections = [
         },
       },
       {
+        href: "/dashboard/tenant/logs",
+        label: "Logs",
+        icon: ScrollText,
+        permission: "tenant:activity",
+        from: "admin",
+      },
+      {
         href: "/dashboard/settings",
         label: "Account settings",
         icon: UserRound,
@@ -107,13 +114,6 @@ const sections = [
         label: "Users",
         icon: Users,
         permission: "platform:users",
-        platform: true,
-      },
-      {
-        href: "/dashboard/platform/roles",
-        label: "Roles",
-        icon: KeyRound,
-        permission: "platform:site",
         platform: true,
       },
       {
@@ -168,9 +168,15 @@ export function getVisibleNav(
     .filter((section) => section.items.length > 0);
 }
 
-/** The pages behind Settings, in the order of their tabs. */
-export const getSettingsItems = (sections: readonly NavSection[]): NavItem[] =>
-  sections.filter(({ settings }) => settings).flatMap(({ items }) => items);
+/**
+ * The pages behind Settings, in the order of their tabs. With one team, who manages every user
+ * has no use for the tab of the team: Users shows the same people.
+ */
+export const getSettingsItems = (sections: readonly NavSection[], multiTenant = true): NavItem[] => {
+  const items = sections.filter(({ settings }) => settings).flatMap(({ items }) => items);
+  const seesAll = items.some(({ permission }) => permission === "platform:users");
+  return !multiTenant && seesAll ? items.filter(({ permission }) => permission !== "tenant:read") : items;
+};
 
 /** The current page: the item with the longest matching href, so a page inside another one wins. */
 export function getCurrentNav(

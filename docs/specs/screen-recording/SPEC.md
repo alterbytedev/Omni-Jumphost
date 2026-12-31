@@ -35,7 +35,7 @@ An admin sees afterwards what a person did in a remote desktop or a browser, in 
 
 | Actor | Scenario |
 | --- | --- |
-| Super admin | Turns on the recording of RDP in the site settings |
+| Super admin | Turns on the recording of RDP under Settings → Logs |
 | Operator | Reads that the session is recorded, then connects |
 | Tenant admin | Opens Audit log, chooses View session and plays it |
 

@@ -35,7 +35,8 @@ export const addUserSchema = z.object({
   email: emailSchema,
   /** Left empty: an account without a tenant, such as a future super admin. */
   tenantId: z.string().max(50).optional(),
-  /** Only used with a tenant. */
+  superAdmin: z.boolean(),
+  /** Only used with a tenant, and with one team. */
   role: z.enum(TENANT_ROLES, "Choose a role").default("viewer"),
   /** The admin vouches for the address, so no email goes out and they pass on the link themselves. */
   verified: z.boolean(),

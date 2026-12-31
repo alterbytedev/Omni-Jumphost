@@ -72,8 +72,8 @@ export function SuperAdminButton({ user, disabled }: { user: UserRow; disabled: 
         title={user.superAdmin ? "Remove as super admin" : "Make super admin"}
         description={
           user.superAdmin
-            ? `${user.email} can no longer open the pages under Platform. Their role stays the same.`
-            : `${user.email} can then manage every user, what roles can do, and the site settings, just like you.`
+            ? `${user.email} can no longer manage users and the site. Their role stays the same.`
+            : `${user.email} can then do everything you can, also manage users, the site and super admins.`
         }
         confirmLabel={user.superAdmin ? "Remove" : "Make super admin"}
         onConfirm={async () => {

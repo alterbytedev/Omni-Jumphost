@@ -79,7 +79,7 @@ What the generator cannot make goes in this order, so types exist before they ar
 | 1. Model | `prisma/schema.prisma` | `tenantId`, see [backend.md](./backend.md). [Change the database](./backend.md#change-the-database) |
 | 2. Validation | `src/lib/validation/<resource>.ts` | Zod schema, inferred types |
 | 3. Service | `src/lib/server/services/<resource>.service.ts` | All queries. List it in `forbiddenServerOnlyImports` in `eslint.config.mjs` |
-| 4. Menu and permissions | `src/config/nav.ts` | Menu and Roles page follow. See [backend.md](./backend.md) |
+| 4. Menu and permissions | `src/config/nav.ts` | The menu follows. See [backend.md](./backend.md) |
 | 5. Action or route | `src/lib/server/<resource>-actions.ts` for forms and buttons, `src/app/api/<resources>/` for a list with paging | Thin, guarded |
 | 6. Page | `src/app/dashboard/<feature>/page.tsx` | Guard, `metadata`, data, then components. See [page-patterns.md](./page-patterns.md) |
 | 7. Components | `src/components/dashboard/<feature>/` | Never import from `src/app`. See [components.md](./components.md) and [forms.md](./forms.md) |

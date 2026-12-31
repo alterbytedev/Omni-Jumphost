@@ -115,7 +115,7 @@ An error with a code or a report from the error log: see [errors.md](./errors.md
 | Hydration mismatch | `Date`, `Intl`, `Math.random` or `window` while rendering; a `div` inside a `p`. Use `formatDate` from `src/lib/utils.ts` |
 | Field is empty, then fills in | Form values only set in the browser: also pass `defaultValue` |
 | Route answers 500 | Missing `await`, `params` not awaited, Zod `parse` instead of `parseBody` |
-| A role is refused | `from` in `src/config/nav.ts`, the ticks on the Roles page, or code that checks the role name |
+| A role is refused | `from` in `src/config/nav.ts`, or code that checks the role name |
 | "server-only" build error | Server code reached a client component. Pass props instead |
 | Page is slow, or `npm run speed` fails | [speed.md](./speed.md) |
 | Page scrolls sideways | A child wider than the screen. Add `min-w-0` to the flex or grid child |

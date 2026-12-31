@@ -61,7 +61,7 @@ It comes with sign-in, roles, user management, site settings and
    },
    ```
 
-The sidebar, the phone menu, the breadcrumb and the Roles page pick it up. `from`
+The sidebar, the phone menu, the breadcrumb pick it up. `from`
 is the lowest role that can open it; super admins can change that under **Roles**. See
 [Roles and permissions](./roles-and-permissions.md).
 

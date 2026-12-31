@@ -29,7 +29,3 @@ export function getTenantWords(multiTenant: boolean): TenantWords {
 /** Name of a page in the menu, or of its permission. Use it wherever a label from `nav.ts` is shown. */
 export const getPageName = (page: { label: string; permission?: string }, words: TenantWords): string =>
   page.permission === "tenant:read" ? words.page : page.label;
-
-/** Name of an action on the Roles page. With one team nobody can change its name. */
-export const getActionName = (action: { label: string; permission: string }, words: TenantWords): string =>
-  action.permission === "tenant:manage" && !words.multiTenant ? "Manage people with a lower role" : action.label;

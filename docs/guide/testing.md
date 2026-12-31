@@ -95,7 +95,7 @@ processor core:
 | Every dashboard page is protected and listed | `tests/unit/pages.test.ts` |
 | Every action and API route asks who it is, every query of a table with tenants names the tenant | `tests/unit/access.test.ts` |
 | What `npm run generate:feature` writes still fits the app | `tests/unit/generate-feature.test.ts` |
-| What each role can do, super admins, the Roles page | `tests/unit/rbac.test.ts`, `tests/component/role-matrix.test.tsx` |
+| What each role can do, super admins | `tests/unit/rbac.test.ts` |
 | Limits on attempts, security headers, who may read the API | `tests/unit/rate-limit.test.ts`, `security-headers.test.ts`, `middleware.test.ts` |
 | Where people go after signing in, two super admins at once, links to files | `tests/unit/path-after-login.test.ts`, `platform-actions.test.ts`, `r2.test.ts` |
 | Reading and checking forms, the error log | `tests/unit/forms.test.ts`, `error-log.test.ts`, `errors-route.test.ts`, `browser-errors.test.ts` |

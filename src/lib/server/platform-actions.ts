@@ -9,15 +9,13 @@ import { logActivity } from "./services/activity.service";
 import { findTenantById } from "./services/tenant.service";
 import { checkRateLimit } from "./rate-limit";
 import { logSecurity } from "./services/security-log.service";
-import { readTenantWords, saveSiteConfig } from "./site-config";
+import { isMultiTenant, readTenantWords, saveSiteConfig } from "./site-config";
+import { findTenant } from "./tenant";
 import { showRules, withActionPermission, type ActionResult } from "./action-helpers";
 import * as tenancy from "./services/tenancy.service";
 import * as users from "./services/user.service";
-import { saveRoleLevels } from "./services/role.service";
-import { getRoleLevels } from "@/lib/rbac";
 import { fieldError, parseForm } from "@/lib/forms";
 import { updateSiteConfigSchema } from "@/lib/validation/site-config";
-import { roleLevelsSchema } from "@/lib/validation/role-levels";
 import { addUserSchema } from "@/lib/validation/user";
 import { revalidatePath } from "next/cache";
 
@@ -60,21 +58,23 @@ export async function addUser(formData: FormData): Promise<ActionResult<{ email:
   return withActionPermission(["platform:users"], async (actor) => {
     const parsed = parseForm(addUserSchema, formData);
     if (!parsed.success) return parsed;
-    const { email, tenantId, role, verified } = parsed.data;
+    const { email, tenantId, role, verified, superAdmin } = parsed.data;
     if (!verified && !(await isEmailReady())) {
       return { error: "This site cannot send email yet. Choose “Set as verified” to get a link that you pass on yourself." };
     }
-    const tenant = tenantId ? await findTenantById(tenantId) : null;
+    // With one team everyone is in it, so the chosen role counts there.
+    const tenant = tenantId ? await findTenantById(tenantId) : (await isMultiTenant()) ? null : await findTenant(actor.id);
     if (tenantId && !tenant) return fieldError("tenantId", "This tenant does not exist any more");
 
     let user: UserSummary;
     try {
-      user = await users.addUser(email, { verified, tenant: tenant ? { id: tenant.id, role } : undefined });
+      user = await users.addUser(email, { verified, superAdmin, tenant: tenant ? { id: tenant.id, role } : undefined });
     } catch (error) {
       if (isDuplicate(error)) return fieldError("email", "This email already has an account");
       throw error;
     }
     await logSecurity("user.added", actor, { detail: verified ? `${user.email}, set as verified` : user.email });
+    if (superAdmin) await logSecurity("super-admin.given", actor, { detail: user.email });
     if (tenant) {
       await logActivity({ tenant, user: actor }, "member.added", `added ${user.email} as ${(await readTenantWords()).roles[role]}`);
       await notifyManagers(tenant.id, actor.id, {
@@ -101,8 +101,8 @@ export async function setSuperAdmin(userId: string, superAdmin: boolean): Promis
       await logSecurity(superAdmin ? "super-admin.given" : "super-admin.removed", actor, { detail: (await users.findUser(userId))?.email });
       revalidatePath("/dashboard/platform", "layout");
       await notify([userId], superAdmin
-        ? { title: "You are now a super admin", text: "You can open the pages under Platform.", href: "/dashboard" }
-        : { title: "You are no longer a super admin", text: "The pages under Platform are closed for you.", href: "/dashboard" });
+        ? { title: "You are now a super admin", text: "You can manage users, the site and the logs.", href: "/dashboard" }
+        : { title: "You are no longer a super admin", text: "Managing users and the site is closed for you.", href: "/dashboard" });
     });
   });
 }
@@ -134,18 +134,6 @@ export async function sendPasswordReset(userId: string): Promise<ActionResult> {
     if (!user) return { error: "User not found" };
     if (!(await sendResetLink(user))) return { error: "The email could not be sent. Look under Errors." };
     await logSecurity("user.reset-link", actor, { detail: user.email });
-    return { success: true };
-  });
-}
-
-/** What the roles in every tenant can do. Anything the form leaves out keeps its default. */
-export async function updateRoleLevels(formData: FormData): Promise<ActionResult> {
-  return withActionPermission(["platform:site"], async (actor) => {
-    const parsed = parseForm(roleLevelsSchema, formData);
-    if (!parsed.success) return parsed;
-    await saveRoleLevels(getRoleLevels(parsed.data.levels));
-    await logSecurity("roles.changed", actor);
-    revalidatePath("/dashboard", "layout");
     return { success: true };
   });
 }

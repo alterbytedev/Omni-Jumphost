@@ -9,7 +9,7 @@ can do without: see [One tenant or many](#one-tenant-or-many).
 
 | | Works in | Can |
 | --- | --- | --- |
-| **Super admin** | The platform | Create and delete tenants, choose tenant admins, manage all users, decide what each role can do, change site settings, read the error log |
+| **Super admin** | The platform | Create and delete tenants, choose tenant admins, manage all users, change site settings, read the error log |
 | **Tenant admin** | One tenant | Add, change and remove operators and viewers, change the name of the tenant, and everything below |
 | **Operator** | One tenant | Add, change and delete data, and everything below |
 | **Viewer** | One tenant | Look at the data |
@@ -18,16 +18,16 @@ can do without: see [One tenant or many](#one-tenant-or-many).
 remove another tenant admin, and cannot add or delete a tenant: a super admin does.
 Nobody in a tenant can change a super admin.
 
-The Tenant page shows them under **What each role can do**, always as it
-is set now. See [Roles and permissions](./roles-and-permissions.md) to change it.
+`src/config/nav.ts` says which role can do what, see [Roles and permissions](./roles-and-permissions.md).
 
 A super admin sees the name of every tenant and who is in it, and **not** its data.
 In the one tenant they can be a member of themselves, they can do everything.
 
 ## One tenant or many
 
-The app serves many customers, or one company or community. A super admin switches
-it under **Site settings**, with **Who is this app for?** An app whose admin is made in the browser starts at one
+The app serves many customers, or one company or community. While it serves many
+customers, a super admin can switch it to one under **Site settings**, with **Who is this app for?** For one team
+the question is not shown. An app whose admin is made in the browser starts at one
 company or team. One with an admin from `ADMIN_EMAIL` starts with many customers.
 
 | | Many customers | One company or team |

@@ -102,7 +102,7 @@ the next one opens and keep what was typed when going back.
 
 ## Settings page
 
-Used by Site settings, Account settings and the end of the Tenant page. One
+Used by Site settings, Account settings and Logs. One
 `SettingsSection` per subject: what it is about on the left, the settings in a frame
 on the right. On a phone they stand below each other.
 
@@ -137,7 +137,7 @@ stands right below it; every other block names its own period. Use the blocks of
 ## Adding a page to the menu
 
 Add it to a section in `src/config/nav.ts` with its `permission`, `from` and `actions`.
-The sidebar, phone menu, breadcrumb, Ctrl+K search and Roles page read from there.
+The sidebar, phone menu, breadcrumb, Ctrl+K search read from there.
 The hosts have the top of the sidebar. Every other page gets `settings: true`: the sidebar has one Settings
 link for all of them, and each is a tab above the page.
 Hiding a link is not access control: the page must also call a guard from

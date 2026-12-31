@@ -123,7 +123,6 @@ describe("account made by an admin", () => {
   const form = (extra: Record<string, string> = {}) => {
     const data = new FormData();
     data.set("email", "new@example.com");
-    data.set("superAdmin", "true");
     for (const [name, value] of Object.entries(extra)) data.set(name, value);
     return data;
   };
@@ -176,6 +175,11 @@ describe("account made by an admin", () => {
   it("never shows the link when the address is not set as verified", async () => {
     expect(await addUser(form())).toEqual({ success: true });
     expect(db.user.find((row) => row.email === "new@example.com")).toMatchObject({ emailVerified: false });
+  });
+
+  it("is a super admin only when that is chosen", async () => {
+    await addUser(form({ superAdmin: "on" }));
+    expect(prisma.user.create).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ superAdmin: true }) }));
   });
 
   it("starts in the chosen tenant with the chosen role, which its admins see", async () => {
