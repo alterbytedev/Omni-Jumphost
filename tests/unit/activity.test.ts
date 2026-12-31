@@ -13,6 +13,7 @@ vi.mock("@/lib/server/prisma", () => ({ prisma: db }));
 vi.mock("@/lib/server/report-error", () => ({ reportError }));
 
 import { ACTIVITY_PAGE_SIZE, listActivity, logActivity, setLogRetention } from "@/lib/server/services/activity.service";
+import { activityParamsSchema, toActivityFilter } from "@/lib/validation/activity";
 
 const user = { id: "u1", email: "ana@example.com" };
 const company = { tenant: { id: "c" }, user };
@@ -120,5 +121,31 @@ describe("listActivity", () => {
     db.$queryRaw.mockResolvedValueOnce([]);
     expect((await listActivity("c", { before: cursor(99) })).items).toHaveLength(2);
     expect(db.activityLog.findMany).toHaveBeenCalledTimes(2);
+  });
+
+  it("filters by kind and period, on the first page and past a cursor", async () => {
+    const from = new Date("2026-12-01T00:00:00Z");
+    db.activityLog.findMany.mockResolvedValue(entries(2));
+    await listActivity("c", {}, { type: "recorded", from });
+    expect(first().where).toEqual({ tenantId: "c", createdAt: { gte: from, lt: undefined }, action: "session.connected", recordingId: { not: null } });
+
+    db.$queryRaw.mockResolvedValue(entries(2, 30));
+    await listActivity("c", { before: cursor(29) }, { type: "changes", from });
+    expect(sql().sql).toContain("action NOT LIKE 'session.%'");
+    expect(sql().values).toContain(from.toISOString());
+  });
+});
+
+describe("the filter in the address", () => {
+  const now = new Date("2026-12-30T12:00:00Z");
+  const filter = (params: Record<string, string>) => toActivityFilter(activityParamsSchema.parse(params), now);
+
+  it("counts the last hours from now, and reads a chosen time as UTC with its whole last minute", () => {
+    expect(filter({ range: "24h" }).from).toEqual(new Date("2026-12-29T12:00:00Z"));
+    expect(filter({ range: "custom", from: "2026-12-01T08:00", to: "2026-12-01T09:30" })).toEqual({ type: "all", from: new Date("2026-12-01T08:00:00Z"), to: new Date("2026-12-01T09:31:00Z") });
+  });
+
+  it("leaves out what makes no sense", () => {
+    expect(filter({ type: "x", range: "custom", from: "yesterday", to: "2026-13-99T99:99" })).toEqual({ type: "all", from: undefined, to: undefined });
   });
 });

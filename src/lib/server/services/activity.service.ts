@@ -6,6 +6,7 @@ import { reportError } from "@/lib/server/report-error";
 import { removeScreenRecordings } from "@/lib/server/services/screen-recordings";
 import { daysFromNow } from "@/lib/utils";
 import type { ActiveTenant } from "@/lib/types";
+import type { ActivityFilter } from "@/lib/validation/activity";
 
 export const ACTIVITY_PAGE_SIZE = 25;
 const DEFAULT_RETENTION_DAYS = 90;
@@ -92,15 +93,33 @@ type Entry = { id: string; actor: string; summary: string; notes: string | null;
  * boundary the index can jump to, so it costs the same on page 1 and page 4000.
  * Prisma's `where` would make it an OR that scans from the start. Values are parameters.
  */
-function nextTo(tenantId: string, edge: { createdAt: Date; id: string }, direction: "older" | "newer") {
+function nextTo(tenantId: string, edge: { createdAt: Date; id: string }, direction: "older" | "newer", filter: ActivityFilter) {
   const when = Prisma.sql`(${edge.createdAt.toISOString()}::timestamp(3), ${edge.id}::text)`;
-  return direction === "older"
-    ? Prisma.sql`SELECT id, actor, summary, notes, "recordingId", "createdAt" FROM "ActivityLog"
-        WHERE "tenantId" = ${tenantId} AND ("createdAt", id) < ${when}
-        ORDER BY "createdAt" DESC, id DESC LIMIT ${ACTIVITY_PAGE_SIZE + 1}`
-    : Prisma.sql`SELECT id, actor, summary, notes, "recordingId", "createdAt" FROM "ActivityLog"
-        WHERE "tenantId" = ${tenantId} AND ("createdAt", id) > ${when}
-        ORDER BY "createdAt" ASC, id ASC LIMIT ${ACTIVITY_PAGE_SIZE + 1}`;
+  const conditions = [
+    Prisma.sql`"tenantId" = ${tenantId}`,
+    direction === "older" ? Prisma.sql`("createdAt", id) < ${when}` : Prisma.sql`("createdAt", id) > ${when}`,
+    ...(filter.from ? [Prisma.sql`"createdAt" >= ${filter.from.toISOString()}::timestamp(3)`] : []),
+    ...(filter.to ? [Prisma.sql`"createdAt" < ${filter.to.toISOString()}::timestamp(3)`] : []),
+    ...(filter.type === "sessions" ? [Prisma.sql`action LIKE 'session.%'`] : []),
+    ...(filter.type === "changes" ? [Prisma.sql`action NOT LIKE 'session.%'`] : []),
+    ...(filter.type === "recorded" ? [Prisma.sql`action = 'session.connected' AND "recordingId" IS NOT NULL`] : []),
+  ];
+  const order = direction === "older" ? Prisma.sql`"createdAt" DESC, id DESC` : Prisma.sql`"createdAt" ASC, id ASC`;
+  return Prisma.sql`SELECT id, actor, summary, notes, "recordingId", "createdAt" FROM "ActivityLog"
+    WHERE ${Prisma.join(conditions, " AND ")} ORDER BY ${order} LIMIT ${ACTIVITY_PAGE_SIZE + 1}`;
+}
+
+/** The same filter as in `nextTo`, for a query of Prisma. */
+function matching(tenantId: string, { type, from, to }: ActivityFilter): Prisma.ActivityLogWhereInput {
+  const session = { action: { startsWith: "session." } };
+  return {
+    tenantId,
+    ...((from || to) && { createdAt: { gte: from, lt: to } }),
+    ...(type === "sessions" && session),
+    ...(type === "changes" && { NOT: session }),
+    // One line for each recording: the one of its start.
+    ...(type === "recorded" && { action: "session.connected", recordingId: { not: null } }),
+  };
 }
 
 /**
@@ -111,7 +130,8 @@ function nextTo(tenantId: string, edge: { createdAt: Date; id: string }, directi
  */
 export async function listActivity(
   tenantId: string,
-  { before, after }: { before?: string; after?: string } = {}
+  { before, after }: { before?: string; after?: string } = {},
+  filter: ActivityFilter = { type: "all" }
 ) {
   const from = parseCursor(before);
   const to = parseCursor(after);
@@ -119,14 +139,14 @@ export async function listActivity(
   const toNewer = Boolean(to && !from);
   // One more than a page tells whether there is another page, without counting.
   const rows: Entry[] = edge
-    ? await prisma.$queryRaw<Entry[]>(nextTo(tenantId, edge, toNewer ? "newer" : "older"))
+    ? await prisma.$queryRaw<Entry[]>(nextTo(tenantId, edge, toNewer ? "newer" : "older", filter))
     : await prisma.activityLog.findMany({
-        where: { tenantId },
+        where: matching(tenantId, filter),
         orderBy: [{ createdAt: "desc" }, { id: "desc" }],
         take: ACTIVITY_PAGE_SIZE + 1,
         select,
       });
-  if (rows.length === 0 && edge) return listActivity(tenantId);
+  if (rows.length === 0 && edge) return listActivity(tenantId, {}, filter);
 
   const more = rows.length > ACTIVITY_PAGE_SIZE;
   const page = rows.slice(0, ACTIVITY_PAGE_SIZE);
@@ -142,9 +162,9 @@ export async function listActivity(
 /** A file for an audit: the newest entries, at most this many. */
 export const ACTIVITY_EXPORT_SIZE = 10_000;
 
-export function exportActivity(tenantId: string) {
+export function exportActivity(tenantId: string, filter: ActivityFilter = { type: "all" }) {
   return prisma.activityLog.findMany({
-    where: { tenantId },
+    where: matching(tenantId, filter),
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     take: ACTIVITY_EXPORT_SIZE,
     select: { createdAt: true, actor: true, action: true, summary: true, notes: true },

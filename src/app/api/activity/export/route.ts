@@ -3,10 +3,12 @@ import { toCsvFile } from "@/lib/csv";
 import { withPermissionAndRateLimit } from "@/lib/server/api-helpers";
 import { exportActivity } from "@/lib/server/services/activity.service";
 import { getActiveTenant } from "@/lib/server/tenant";
+import { activityParamsSchema, toActivityFilter } from "@/lib/validation/activity";
 
 /** The activity log of the own tenant as a CSV file. */
-export const GET = withPermissionAndRateLimit(["tenant:activity"], async (_request, user) => {
-  const entries = await exportActivity((await getActiveTenant(user)).id);
+export const GET = withPermissionAndRateLimit(["tenant:activity"], async (request, user) => {
+  const params = activityParamsSchema.parse(Object.fromEntries(request.nextUrl.searchParams));
+  const entries = await exportActivity((await getActiveTenant(user)).id, toActivityFilter(params));
   const file = toCsvFile([
     ["When (UTC)", "Who", "Action", "What", "Notes"],
     ...entries.map(({ createdAt, actor, action, summary, notes }) => [createdAt.toISOString(), actor, action, summary, notes]),

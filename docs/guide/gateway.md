@@ -146,6 +146,8 @@ The server must offer TLS or NLA. The gateway must reach its port 3389.
 
 ## Running sessions and limits
 
+Below it the log is filtered by kind (all, changes, sessions, recorded sessions) and period (24 hours, 7 days, 30 days, or a from and to in UTC); the CSV export takes the same filter.
+
 **Audit log → Running now** lists the sessions that are open, also always-on ones that nobody looks at. **End** closes
 one at once; the person reads that an administrator ended it, and the log has who did it and the reason.
 
