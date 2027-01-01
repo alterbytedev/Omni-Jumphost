@@ -4,10 +4,12 @@ import { useState } from "react";
 import { Plus, Search } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Button, DropdownMenuItem, Input, Tree, type TreeNode } from "@/components/ui";
+import { markOf, type FolderMark } from "@/lib/host-folders";
 import type { HostInfo } from "@/lib/types";
 import type { GrantTarget } from "@/lib/validation/grant";
 import type { HostProtocol } from "@/lib/validation/host";
 import { AccessPanel } from "../access/AccessPanel";
+import { ColorDot } from "./FolderMarks";
 import { DisableBrowserDialog } from "./DisableBrowserDialog";
 import { HostForms } from "./HostForms";
 import { HostMenuItems } from "./HostMenu";
@@ -20,7 +22,7 @@ const HOSTS_PATH = "/dashboard/hosts";
 const folderId = (path: string) => `folder/${path}`;
 
 /** Folders first, then hosts, both in the order of the settings. Works through each host once. */
-function toTree(hosts: readonly HostInfo[], empty: readonly string[], isLive: (id: string) => boolean) {
+function toTree(hosts: readonly HostInfo[], empty: readonly string[], marks: Readonly<Record<string, FolderMark>>, isLive: (id: string) => boolean) {
   const top: TreeNode[] = [];
   const folders = new Map<string, TreeNode[]>([["", top]]);
   const open = (path: string): TreeNode[] => {
@@ -51,7 +53,8 @@ function toTree(hosts: readonly HostInfo[], empty: readonly string[], isLive: (i
     nodes.reduce((sum, node) => {
       if (!node.children) return sum + 1;
       const inside = count(node.children);
-      node.end = inside;
+      const { color } = markOf(node.id.slice(folderId("").length), marks);
+      node.end = color ? <span className="flex items-center gap-1.5"><ColorDot color={color} />{inside}</span> : inside;
       return sum + inside;
     }, 0);
   count(top);
@@ -60,7 +63,7 @@ function toTree(hosts: readonly HostInfo[], empty: readonly string[], isLive: (i
 }
 
 /** The hosts in the sidebar, everywhere but on the list of All Hosts. A click opens a session; a right-click has the rest. */
-export function HostTree({ hosts, folders = [], canManage, canGrant }: { hosts: readonly HostInfo[]; folders?: readonly string[]; canManage: boolean; canGrant: boolean }) {
+export function HostTree({ hosts, folders = [], marks = {}, canManage, canGrant }: { hosts: readonly HostInfo[]; folders?: readonly string[]; marks?: Readonly<Record<string, FolderMark>>; canManage: boolean; canGrant: boolean }) {
   const [access, setAccess] = useState<{ target: GrantTarget; name: string }>();
   const router = useRouter();
   const pathname = usePathname();
@@ -72,7 +75,7 @@ export function HostTree({ hosts, folders = [], canManage, canGrant }: { hosts: 
   const sessions = useSessions();
   const shown = word ? hosts.filter(({ label, folder }) => `${folder}/${label}`.toLowerCase().includes(word)) : hosts;
   const live = new Set([...sessions].filter(([, { state }]) => state === "connected").map(([tab]) => hostOf(tab)));
-  const { nodes, folderIds } = toTree(shown, word ? [] : folders, (id) => live.has(id));
+  const { nodes, folderIds } = toTree(shown, word ? [] : folders, marks, (id) => live.has(id));
   const [settingsOf, setSettingsOf] = useState<HostInfo>();
   const [change, setChange] = useState<HostInfo | "new">();
   const [remove, setRemove] = useState<HostInfo>();

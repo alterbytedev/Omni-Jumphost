@@ -12,6 +12,25 @@ export function allFolders(paths: readonly string[]): string[] {
   return [...found].sort((a, b) => a.localeCompare(b));
 }
 
+export const FOLDER_COLORS = ["red", "orange", "yellow", "green", "blue", "purple"] as const;
+export type FolderColor = (typeof FOLDER_COLORS)[number];
+/** What a folder is marked with. */
+export interface FolderMark {
+  color?: FolderColor;
+  isProduction?: boolean;
+}
+
+/** The marks that hold in a folder: the color of the nearest one that has one, and production when any is. */
+export function markOf(folder: string, marks: Readonly<Record<string, FolderMark>>): FolderMark {
+  const held: FolderMark = {};
+  for (let path = folder; path; path = parentFolder(path)) {
+    const mark = Object.hasOwn(marks, path) ? marks[path]! : undefined;
+    if (mark?.color) held.color ??= mark.color;
+    if (mark?.isProduction) held.isProduction = true;
+  }
+  return held;
+}
+
 /** A row of the tree of hosts: a folder, or a host in one. */
 export type FolderRow<H> = { depth: number } & ({ folder: string; host?: undefined } | { folder?: undefined; host: H });
 

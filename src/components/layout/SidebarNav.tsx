@@ -1,5 +1,6 @@
 "use client";
 
+import type { FolderMark } from "@/lib/host-folders";
 import type { ReactNode } from "react";
 import { Settings } from "lucide-react";
 import { usePathname } from "next/navigation";
@@ -19,6 +20,8 @@ interface SidebarNavProps {
   hosts?: readonly HostInfo[];
   /** All folders, also empty ones, for who manages hosts. */
   folders?: readonly string[];
+  /** The color and production marks of folders, by path. */
+  marks?: Readonly<Record<string, FolderMark>>;
   /** Icons only. Labels stay available to screen readers and as tooltips. */
   collapsed?: boolean;
   /** Lists the open sessions. On a phone the tabs above the session do that. */
@@ -35,6 +38,7 @@ export function SidebarNav({
   userPermissions,
   hosts = [],
   folders,
+  marks,
   collapsed = false,
   withSessions = false,
   footer,
@@ -94,7 +98,7 @@ export function SidebarNav({
         {sections.map((section, index) => !section.settings && renderSection(section, index > 0))}
         {withSessions && <OpenSessions hosts={hosts} collapsed={collapsed} />}
         {!collapsed && (hosts.length > 0 || userPermissions.includes("hosts:manage")) && (
-          <HostTree hosts={hosts} folders={folders} canManage={userPermissions.includes("hosts:manage")} canGrant={userPermissions.includes("hosts:grant")} />
+          <HostTree hosts={hosts} folders={folders} marks={marks} canManage={userPermissions.includes("hosts:manage")} canGrant={userPermissions.includes("hosts:grant")} />
         )}
       </div>
       {(settingsLink || footer) && (

@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const { db, logActivity } = vi.hoisted(() => ({
   db: {
-    hostFolder: { findMany: vi.fn(), createMany: vi.fn(), deleteMany: vi.fn() },
+    hostFolder: { findMany: vi.fn(), createMany: vi.fn(), deleteMany: vi.fn(), upsert: vi.fn() },
     host: { findMany: vi.fn(), updateMany: vi.fn(), deleteMany: vi.fn() },
     hostGrant: { updateMany: vi.fn(), deleteMany: vi.fn() },
     $transaction: vi.fn(),
@@ -13,7 +13,7 @@ vi.mock("@/lib/server/prisma", () => ({ prisma: db }));
 vi.mock("@/lib/server/services/activity.service", () => ({ logActivity }));
 
 import { allFolders, folderName, folderRows, parentFolder } from "@/lib/host-folders";
-import { createFolder, deleteFolder, listFolders, renameFolder } from "@/lib/server/services/host-folder.service";
+import { createFolder, deleteFolder, listFolders, markFolder, markHosts, renameFolder } from "@/lib/server/services/host-folder.service";
 
 const ctx = { tenant: { id: "mine" }, user: { id: "me", email: "me@example.com" } };
 
@@ -54,6 +54,26 @@ describe("folders", () => {
     expect(await renameFolder(ctx, "Jakarta", "Bandung")).toBe("saved");
     expect(db.host.updateMany).toHaveBeenCalledWith({ where: { tenantId: "mine", folder: "Jakarta/Switches" }, data: { folder: "Bandung/Switches" } });
     expect(db.hostGrant.updateMany).toHaveBeenCalledWith({ where: { tenantId: "mine", folder: "Jakarta" }, data: { folder: "Bandung" } });
+  });
+
+  it("keep their marks under a new name", async () => {
+    db.hostFolder.findMany.mockImplementation(async ({ where }) => (where.OR ? [{ path: "Lab", color: "red", production: true }] : [{ path: "Lab" }]));
+    expect(await renameFolder(ctx, "Lab", "Test")).toBe("saved");
+    expect(db.hostFolder.createMany.mock.calls[0][0].data).toEqual([{ tenantId: "mine", path: "Test", color: "red", production: true }]);
+  });
+
+  it("are marked only when they are there", async () => {
+    expect(await markFolder(ctx, "Nowhere", { color: "red", isProduction: true })).toBe("missing");
+    expect(await markFolder(ctx, "Jakarta", { color: "", isProduction: true })).toBe("saved");
+    expect(db.hostFolder.upsert.mock.calls[0][0].where).toEqual({ tenantId_path: { tenantId: "mine", path: "Jakarta" } });
+  });
+
+  it("hand their marks down to hosts, the nearest color first", async () => {
+    db.hostFolder.findMany.mockResolvedValue([{ path: "a", color: "blue", production: true }, { path: "a/b", color: "red", production: false }]);
+    const { hosts } = await markHosts("mine", [{ folder: "a/b/c" }, { folder: "a" }, { folder: "" }], false);
+    expect(hosts).toEqual([{ folder: "a/b/c", color: "red", isProduction: true }, { folder: "a", color: "blue", isProduction: true }, { folder: "" }]);
+    // Who does not manage hosts gets no name of a folder that holds none of theirs.
+    expect(db.hostFolder.findMany.mock.calls[0][0].where.path).toEqual({ in: ["a", "a/b", "a/b/c"] });
   });
 
   it("are deleted with all in them: folders, hosts and grants", async () => {

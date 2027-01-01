@@ -1,5 +1,6 @@
 "use client";
 
+import type { FolderMark } from "@/lib/host-folders";
 import { useState, type ReactNode } from "react";
 import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { Button } from "@/components/ui";
@@ -12,11 +13,13 @@ interface SidebarProps {
   header: ReactNode;
   hosts: readonly HostInfo[];
   folders: readonly string[];
+  /** The color and production marks of folders, by path. */
+  marks?: Readonly<Record<string, FolderMark>>;
   userPermissions: readonly Permission[];
 }
 
 /** The column left of every page. It holds all that leads somewhere: the dashboard has no other bar. */
-export function Sidebar({ userPermissions, hosts, folders, header }: SidebarProps) {
+export function Sidebar({ userPermissions, hosts, folders, marks, header }: SidebarProps) {
   const [collapsed, setCollapsed] = useState(false);
 
   return (
@@ -31,6 +34,7 @@ export function Sidebar({ userPermissions, hosts, folders, header }: SidebarProp
           userPermissions={userPermissions}
           hosts={hosts}
           folders={folders}
+          marks={marks}
           collapsed={collapsed}
           withSessions
           footer={

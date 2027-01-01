@@ -1,5 +1,6 @@
 "use client";
 
+import type { FolderMark } from "@/lib/host-folders";
 import {
   Button,
   DropdownMenu,
@@ -30,12 +31,14 @@ interface NavbarProps {
   userPermissions: readonly Permission[];
   hosts: readonly HostInfo[];
   folders: readonly string[];
+  /** The color and production marks of folders, by path. */
+  marks?: Readonly<Record<string, FolderMark>>;
   /** Missing for a super admin who is in no tenant. */
   tenant: ActiveTenant | null;
   notifications: NotificationsProps["initial"];
 }
 
-export function Navbar({ user, userPermissions, hosts, folders, tenant, notifications }: NavbarProps) {
+export function Navbar({ user, userPermissions, hosts, folders, marks, tenant, notifications }: NavbarProps) {
   const { signOut, isPending } = useSignOut();
   const { multiTenant, roles } = useTenantWords();
   const appName = useAppName();
@@ -51,7 +54,7 @@ export function Navbar({ user, userPermissions, hosts, folders, tenant, notifica
         {isPending && <LoadingBar />}
         <div className="flex min-w-0 items-center gap-1 md:flex-1 md:group-data-collapsed/side:[&_span]:sr-only">
           <MobileMenu title={appName}>
-            <SidebarNav userPermissions={userPermissions} hosts={hosts} folders={folders} />
+            <SidebarNav userPermissions={userPermissions} hosts={hosts} folders={folders} marks={marks} />
           </MobileMenu>
           <Brand href="/dashboard" />
         </div>

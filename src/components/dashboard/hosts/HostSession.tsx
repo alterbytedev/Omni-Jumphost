@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type DragEvent, type ReactNode } from "rea
 import { FolderTree, Pin, PinOff, Plug, PowerOff, SlidersHorizontal, SquareArrowOutUpRight, SquareTerminal, Unplug } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Button, Callout, ConfirmDialog, Form, FormField, Input, PasswordInput, Status, SubmitButton, Textarea } from "@/components/ui";
+import { Badge, Button, Callout, ConfirmDialog, Form, FormField, Input, PasswordInput, Status, SubmitButton, Textarea } from "@/components/ui";
 import { apiFetch } from "@/lib/api";
 import { diagnose } from "@/lib/diagnosis";
 import { parseForm } from "@/lib/forms";
@@ -15,6 +15,7 @@ import { cn } from "@/lib/utils";
 import { DisableBrowserDialog } from "./DisableBrowserDialog";
 import { FileManager } from "./FileManager";
 import { addFiles, dropped, sendToHost } from "./files-api";
+import { ColorDot, FOLDER_COLOR_CLASSES } from "./FolderMarks";
 import { HostSettings } from "./HostSettings";
 import { openDesktop } from "./open-desktop";
 import { openSession, type OpenSession } from "./open-session";
@@ -238,8 +239,10 @@ export function HostSession({ tab, host, isActive, onMoved }: { tab: string; hos
 
   return (
     <>
-      <div className="flex shrink-0 flex-wrap items-center gap-x-3 border-b border-border py-px pr-1 pl-2">
+      <div className={cn("flex shrink-0 flex-wrap items-center gap-x-3 border-b border-border py-px pr-1 pl-2", host.color && `border-t-4 ${FOLDER_COLOR_CLASSES[host.color].border}`)}>
         <h2 className="truncate text-sm font-semibold">{tabName([host], tab)}</h2>
+        <ColorDot color={host.color} />
+        {host.isProduction && <Badge variant="destructive">Production</Badge>}
         <div role="status">
           <dl className="flex flex-wrap items-center gap-x-3 text-xs text-muted-foreground">
             <Fact label="Status"><Status tone={tone}>{text}</Status></Fact>

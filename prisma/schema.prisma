@@ -553,11 +553,15 @@ model RecordingPart {
   @@id([recordingId, seq])
 }
 
-/// A folder of hosts, also an empty one. `Host.folder` and `HostGrant.folder` name it by its path.
+/// A folder of hosts, also an empty one, and its marks. `Host.folder` and `HostGrant.folder` name it by its path.
 model HostFolder {
   tenantId String
   /// Names with a slash between them: `Jakarta/Switches`.
   path     String
+  /// One of `FOLDER_COLORS`, or "" for none. It holds for the folders in it too.
+  color      String  @default("")
+  /// Hosts in it are production: a terminal asks before a dangerous command.
+  production Boolean @default(false)
   tenant   Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
 
   @@id([tenantId, path])

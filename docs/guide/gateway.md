@@ -130,6 +130,9 @@ them with a right-click on the host or in the list. A connection uses a change a
 - **Folders:** All Hosts shows them as one tree that opens and closes. Each folder has buttons to add a host or a folder
   in it, to give access, to rename and to delete. Deleting a folder deletes all in it, hosts too, with a warning; with
   hosts in it, the person also enters their password. Deleting one host asks only to confirm.
+- **Marks of a folder:** **Color and production** in the menu of a folder (who may manage hosts). The color shows on the
+  folder, in the menu, and as a line above a session; a folder without one takes it from the folder around it. **Production**
+  marks all below it, and a session there says so. Marks keep with the folder through a new name.
 - **Notes:** before every connect the page asks for them, such as a ticket number. They go into the activity log.
 - **Recordings:** **Recordings & logs** in the menu lists the recorded sessions, filtered by kind (SSH, Telnet, RDP,
   browser), period, person, host or notes, with **View** or **Play**. Its tab **Activity log** has every line. A super admin chooses in

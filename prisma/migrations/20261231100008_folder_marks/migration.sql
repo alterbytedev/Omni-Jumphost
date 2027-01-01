@@ -1,0 +1,3 @@
+-- AlterTable
+ALTER TABLE "HostFolder" ADD COLUMN "color" TEXT NOT NULL DEFAULT '',
+ADD COLUMN "production" BOOLEAN NOT NULL DEFAULT false;

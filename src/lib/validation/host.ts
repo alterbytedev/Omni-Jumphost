@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { FOLDER_COLORS } from "@/lib/host-folders";
 
 export const HOST_PROTOCOLS = ["ssh", "telnet", "rdp", "browser-public", "browser-private"] as const;
 export type HostProtocol = (typeof HOST_PROTOCOLS)[number];
@@ -68,6 +69,13 @@ export interface HostDetails {
 export const folderSchema = z.object({
   name: z.string().trim().min(1, "Enter a name").max(60, "Use at most 60 characters").regex(/^[^/\\]*$/, "Leave out / and \\"),
 });
+
+/** How a folder is marked. "" is no color. */
+export const folderMarkSchema = z.object({
+  color: z.enum(["", ...FOLDER_COLORS], "Choose one"),
+  isProduction: z.boolean(),
+});
+export type FolderMarkInput = z.infer<typeof folderMarkSchema>;
 
 /** A new SSH key: made here, or one that someone brings. */
 export const sshKeySchema = z

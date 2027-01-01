@@ -3,18 +3,20 @@
 import { useState } from "react";
 import { toast } from "sonner";
 import { ChevronDown, ChevronRight, ChevronsDownUp, ChevronsUpDown, Download, Folder, FolderOpen, FolderPlus, MoreHorizontal, Plug, Plus, Search, Upload } from "lucide-react";
-import { Button, Callout, ConfirmDialog, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, Form, FormField, Input, Modal, ModalActions, PasswordInput, Status, SubmitButton } from "@/components/ui";
+import { Badge, Button, Callout, ConfirmDialog, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, Form, FormField, Input, Modal, ModalActions, PasswordInput, Status, SubmitButton } from "@/components/ui";
 import { ButtonLink } from "@/components/ui/button-link";
 import { Link } from "@/components/ui/link";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { allFolders, folderName, folderRows, inFolder } from "@/lib/host-folders";
+import { allFolders, folderName, folderRows, inFolder, markOf, type FolderMark } from "@/lib/host-folders";
 import { addFolder, deleteFolder, renameFolder } from "@/lib/server/host-actions";
 import type { HostInfo } from "@/lib/types";
 import type { GrantTarget } from "@/lib/validation/grant";
 import { PROTOCOL_NAMES, folderSchema, type HostProtocol } from "@/lib/validation/host";
+import { cn } from "@/lib/utils";
 import { passwordConfirmSchema } from "@/lib/validation/user";
 import { AccessPanel } from "../access/AccessPanel";
 import { DisableBrowserDialog } from "./DisableBrowserDialog";
+import { ColorDot, FOLDER_COLOR_CLASSES, FolderMarkDialog } from "./FolderMarks";
 import { HostForms } from "./HostForms";
 import { HostMenuItems, RowMenu, type HostActions } from "./HostMenu";
 import { ImportCsvDialog } from "./ImportCsv";
@@ -102,12 +104,13 @@ function DeleteFolderDialog({ path, hosts, folders, onClose }: { path?: string; 
 const indent = (depth: number) => ({ paddingLeft: `${depth * 1.25}rem` });
 
 /** All hosts as one tree of folders. A search shows what matches, with the folders that it is in. */
-export function HostExplorer({ hosts, folders, canManage, canGrant }: { hosts: HostInfo[]; folders: string[]; canManage: boolean; canGrant: boolean }) {
+export function HostExplorer({ hosts, folders, marks = {}, canManage, canGrant }: { hosts: HostInfo[]; folders: string[]; marks?: Readonly<Record<string, FolderMark>>; canManage: boolean; canGrant: boolean }) {
   const [query, setQuery] = useState("");
   const [closed, setClosed] = useState<ReadonlySet<string>>(new Set());
   const [access, setAccess] = useState<{ target: GrantTarget; name: string }>();
   const [folderChange, setFolderChange] = useState<{ parent: string } | { path: string }>();
   const [doomed, setDoomed] = useState<string>();
+  const [marking, setMarking] = useState<string>();
   const [settingsOf, setSettingsOf] = useState<HostInfo>();
   const [change, setChange] = useState<HostInfo | "new">();
   const [addIn, setAddIn] = useState("");
@@ -190,14 +193,18 @@ export function HostExplorer({ hosts, folders, canManage, canGrant }: { hosts: H
               if (path !== undefined) {
                 const count = hostsIn(path);
                 const isOpen = Boolean(word) || !closed.has(path);
+                const { color, isProduction } = markOf(path, marks);
+                const tint = color ? FOLDER_COLOR_CLASSES[color].text : "text-primary";
                 return (
                   <TableRow key={`folder ${path}`} className="bg-muted/40">
                     <TableCell>
                       <button type="button" aria-expanded={isOpen} onClick={() => toggle(path)} style={indent(depth)} className="flex items-center gap-1.5 text-left font-semibold hover:underline">
                         {isOpen ? <ChevronDown className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" /> : <ChevronRight className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />}
-                        {isOpen ? <FolderOpen className="size-4 shrink-0 text-primary" aria-hidden="true" /> : <Folder className="size-4 shrink-0 text-primary" aria-hidden="true" />}
+                        {isOpen ? <FolderOpen className={cn("size-4 shrink-0", tint)} aria-hidden="true" /> : <Folder className={cn("size-4 shrink-0", tint)} aria-hidden="true" />}
                         {folderName(path)}
+                        <ColorDot color={color} />
                       </button>
+                      {isProduction && <Badge variant="outline" className="ml-2 align-middle">Production</Badge>}
                     </TableCell>
                     <TableCell className="whitespace-nowrap text-muted-foreground max-sm:hidden">{count === 1 ? "1 host" : `${count} hosts`}</TableCell>
                     <TableCell>
@@ -208,6 +215,7 @@ export function HostExplorer({ hosts, folders, canManage, canGrant }: { hosts: H
                             {canManage && <DropdownMenuItem onClick={() => setFolderChange({ parent: path })}>New folder inside</DropdownMenuItem>}
                             {canGrant && <DropdownMenuItem onClick={() => setAccess({ target: { folder: path }, name: path })}>Access</DropdownMenuItem>}
                             {canManage && <DropdownMenuItem onClick={() => setFolderChange({ path })}>Rename</DropdownMenuItem>}
+                            {canManage && <DropdownMenuItem onClick={() => setMarking(path)}>Color and production</DropdownMenuItem>}
                             {canManage && <DropdownMenuItem variant="destructive" onClick={() => setDoomed(path)}>Delete with all in it</DropdownMenuItem>}
                           </RowMenu>
                         )}
@@ -245,6 +253,7 @@ export function HostExplorer({ hosts, folders, canManage, canGrant }: { hosts: H
         </Table>
       )}
 
+      <FolderMarkDialog path={marking} mark={marking ? marks[marking] : undefined} onClose={() => setMarking(undefined)} />
       <FolderDialog change={folderChange} onClose={() => setFolderChange(undefined)} />
       <DeleteFolderDialog
         path={doomed}

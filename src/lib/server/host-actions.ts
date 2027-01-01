@@ -17,7 +17,7 @@ import * as service from "@/lib/server/services/host.service";
 import * as keyService from "@/lib/server/services/ssh-key.service";
 import { getActiveTenant } from "@/lib/server/tenant";
 import { hasVault } from "@/lib/server/vault";
-import { canAskLogin, folderSchema, hostSchema, isBrowser, sshKeySchema, type HostDetails } from "@/lib/validation/host";
+import { canAskLogin, folderMarkSchema, folderSchema, hostSchema, isBrowser, sshKeySchema, type HostDetails } from "@/lib/validation/host";
 import { importHostsSchema } from "@/lib/validation/host-import";
 import { passwordConfirmSchema } from "@/lib/validation/user";
 import type { KnownHostKey, SshKeyInfo } from "@/lib/types";
@@ -162,6 +162,17 @@ export async function renameFolder(path: string, formData: FormData): Promise<Ac
     if (!parsed.success) return parsed;
     const result = await folderService.renameFolder(await context(user), path, parsed.data.name);
     if (result !== "saved") return fieldError("name", FOLDER_PROBLEMS[result]);
+    refresh();
+    return { success: true };
+  });
+}
+
+/** Used with `bind(null, path)`. */
+export async function markFolder(path: string, formData: FormData): Promise<ActionResult> {
+  return withActionPermission(["hosts:manage"], async (user) => {
+    const parsed = parseForm(folderMarkSchema, formData);
+    if (!parsed.success) return parsed;
+    if ((await folderService.markFolder(await context(user), path, parsed.data)) !== "saved") return { error: FOLDER_PROBLEMS.missing };
     refresh();
     return { success: true };
   });

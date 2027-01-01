@@ -70,6 +70,8 @@ const CALLS: Record<string, ReturnType<typeof read>> = {
   "security-log.listSecurityEvents": read(() => []),
   "host-folder.countHostsIn": read(() => ["t0", "folder 1"]),
   "host-folder.listFolders": read(() => ["t0"]),
+  "host-folder.markHosts": read((n) => ["t0", Array.from({ length: n }, (_, i) => ({ folder: `folder ${i}` })), true]),
+  "host-folder.markFolder": change((n) => [context, `folder ${n}`, { color: "red", isProduction: true }]),
   "host-folder.createFolder": change((n) => [context, "", `folder ${n}`]),
   "host-folder.renameFolder": change((n) => [context, `folder ${n}`, `renamed ${n}`]),
   "host-folder.deleteFolder": change((n) => [context, `renamed ${n}`]),

@@ -1,8 +1,9 @@
 import "server-only";
 
-import { allFolders, inFolder, parentFolder } from "@/lib/host-folders";
+import { allFolders, inFolder, markOf, parentFolder, type FolderColor, type FolderMark } from "@/lib/host-folders";
 import { prisma } from "@/lib/server/prisma";
 import { logActivity, type ActivityContext } from "@/lib/server/services/activity.service";
+import type { FolderMarkInput } from "@/lib/validation/host";
 
 /** Folders of hosts. A host and a grant name their folder by its path, so a new name is written in all three. */
 
@@ -30,6 +31,31 @@ export async function createFolder(ctx: ActivityContext, parent: string, name: s
   return "saved";
 }
 
+/** The marks of folders that have any. */
+async function readMarks(tenantId: string, paths?: string[]): Promise<Record<string, FolderMark>> {
+  // All: one row a folder, as in `listFolders`.
+  const rows = await prisma.hostFolder.findMany({ where: { tenantId, ...(paths && { path: { in: paths } }), OR: [{ color: { not: "" } }, { production: true }] }, select: { path: true, color: true, production: true } });
+  return Object.fromEntries(rows.map(({ path, color, production }) => [path, { ...(color && { color: color as FolderColor }), ...(production && { isProduction: true }) }]));
+}
+
+/**
+ * Each host with the marks of its folders, and the marks by folder. Who does not manage hosts gets only those
+ * on the way to a host of theirs: a name of a folder is not for everyone.
+ */
+export async function markHosts<H extends { folder: string }>(tenantId: string, hosts: readonly H[], canManage: boolean) {
+  const marks = await readMarks(tenantId, canManage ? undefined : allFolders(hosts.map(({ folder }) => folder)));
+  return { marks, hosts: hosts.map((host): H & FolderMark => ({ ...host, ...markOf(host.folder, marks) })) };
+}
+
+export async function markFolder(ctx: ActivityContext, path: string, { color, isProduction }: FolderMarkInput): Promise<"saved" | "missing"> {
+  const tenantId = ctx.tenant.id;
+  if (!(await listFolders(tenantId)).includes(path)) return "missing";
+  const data = { color, production: isProduction };
+  await prisma.hostFolder.upsert({ where: { tenantId_path: { tenantId, path } }, create: { tenantId, path, ...data }, update: data });
+  await logActivity(ctx, "folder.marked", `marked the folder “${path}”: ${color || "no color"}, ${isProduction ? "production" : "not production"}`);
+  return "saved";
+}
+
 /** With all that is in it, and its grants. */
 export async function renameFolder(ctx: ActivityContext, path: string, name: string): Promise<"saved" | "taken" | "missing" | "long"> {
   const tenantId = ctx.tenant.id;
@@ -41,9 +67,10 @@ export async function renameFolder(ctx: ActivityContext, path: string, name: str
   if (folders.includes(next)) return "taken";
   const moved = folders.filter((folder) => inFolder(folder, path)).map((folder) => [folder, next + folder.slice(path.length)] as const);
   if (moved.some(([, to]) => to.length > MOST_PATH)) return "long";
+  const marks = await readMarks(tenantId, moved.map(([from]) => from));
   await prisma.$transaction([
     prisma.hostFolder.deleteMany({ where: { tenantId, path: { in: moved.map(([from]) => from) } } }),
-    prisma.hostFolder.createMany({ data: moved.map(([, to]) => ({ tenantId, path: to })), skipDuplicates: true }),
+    prisma.hostFolder.createMany({ data: moved.map(([from, to]) => ({ tenantId, path: to, color: marks[from]?.color ?? "", production: marks[from]?.isProduction ?? false })), skipDuplicates: true }),
     ...moved.flatMap(([from, to]) => [
       prisma.host.updateMany({ where: { tenantId, folder: from }, data: { folder: to } }),
       prisma.hostGrant.updateMany({ where: { tenantId, folder: from }, data: { folder: to } }),
