@@ -2,13 +2,11 @@
 
 import { useState } from "react";
 import { toast } from "sonner";
-import { ChevronDown, ChevronRight, ChevronsDownUp, ChevronsUpDown, Download, Folder, FolderOpen, FolderPlus, Plug, Plus, Search, Upload } from "lucide-react";
-import { Button, Callout, ConfirmDialog, DropdownMenuItem, Form, FormField, Input, Modal, ModalActions, PasswordInput, Status, SubmitButton } from "@/components/ui";
+import { ChevronDown, ChevronRight, ChevronsDownUp, ChevronsUpDown, Download, Folder, FolderOpen, FolderPlus, MoreHorizontal, Plug, Plus, Search, Upload } from "lucide-react";
+import { Button, Callout, ConfirmDialog, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, Form, FormField, Input, Modal, ModalActions, PasswordInput, Status, SubmitButton } from "@/components/ui";
 import { ButtonLink } from "@/components/ui/button-link";
 import { Link } from "@/components/ui/link";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { buttonVariants } from "@/lib/button-variants";
-import { cn } from "@/lib/utils";
 import { allFolders, folderName, folderRows, inFolder } from "@/lib/host-folders";
 import { addFolder, deleteFolder, renameFolder } from "@/lib/server/host-actions";
 import type { HostInfo } from "@/lib/types";
@@ -153,20 +151,26 @@ export function HostExplorer({ hosts, folders, canManage, canGrant }: { hosts: H
           <Search className="pointer-events-none absolute top-1/2 left-2 size-3.5 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
           <Input type="search" aria-label="Search hosts and folders" placeholder="Search hosts and folders" value={query} onChange={(event) => setQuery(event.target.value)} className="pl-7" />
         </div>
-        {all.length > 0 && (
-          <>
-            <Button variant="ghost" onClick={() => setClosed(new Set())}><ChevronsUpDown />Expand all</Button>
-            <Button variant="ghost" onClick={() => setClosed(new Set(all))}><ChevronsDownUp />Collapse all</Button>
-          </>
+        {canManage && <Button variant="outline" onClick={() => setFolderChange({ parent: "" })}><FolderPlus />New folder</Button>}
+        {/* What is needed now and then, in one place. */}
+        {(canManage || all.length > 0) && (
+          <DropdownMenu>
+            <DropdownMenuTrigger render={<Button variant="outline" size="icon" aria-label="More for the list" title="More" />}>
+              <MoreHorizontal />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-auto min-w-44">
+              {all.length > 0 && (
+                <>
+                  <DropdownMenuItem onClick={() => setClosed(new Set())}><ChevronsUpDown />Expand all</DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => setClosed(new Set(all))}><ChevronsDownUp />Collapse all</DropdownMenuItem>
+                </>
+              )}
+              {canManage && <DropdownMenuItem onClick={() => setIsImporting(true)}><Upload />Import CSV</DropdownMenuItem>}
+              {canManage && hosts.length > 0 && <DropdownMenuItem render={<a href="/api/hosts/export" download />}><Download />Export CSV</DropdownMenuItem>}
+            </DropdownMenuContent>
+          </DropdownMenu>
         )}
-        {canManage && (
-          <>
-            <Button variant="outline" onClick={() => setIsImporting(true)}><Upload />Import CSV</Button>
-            {hosts.length > 0 && <a className={cn(buttonVariants({ variant: "outline" }))} href="/api/hosts/export" download><Download />Export CSV</a>}
-            <Button variant="outline" onClick={() => setFolderChange({ parent: "" })}><FolderPlus />New folder</Button>
-            <Button onClick={() => addHostIn("")}><Plus />Add host</Button>
-          </>
-        )}
+        {canManage && <Button onClick={() => addHostIn("")}><Plus />Add host</Button>}
       </div>
 
       {rows.length === 0 ? (

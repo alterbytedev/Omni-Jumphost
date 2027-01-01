@@ -59,6 +59,24 @@ describe("A row of All Hosts", () => {
   });
 });
 
+describe("The toolbar of All Hosts", () => {
+  const named = () => [...container.querySelectorAll("button")].filter((button) => !button.closest("table, dialog")).map((button) => button.getAttribute("aria-label") ?? button.textContent);
+
+  it("shows adding, and keeps the rest in a menu", async () => {
+    show(<HostExplorer hosts={hosts} folders={["Lab"]} canManage canGrant />);
+    expect(named()).toEqual(["New folder", "More for the list", "Add host"]);
+    await open("More for the list");
+    expect(items()).toEqual(["Expand all", "Collapse all", "Import CSV", "Export CSV"]);
+    expect(document.querySelector('a[role="menuitem"]')?.getAttribute("href")).toBe("/api/hosts/export");
+  });
+
+  it("has only opening and closing for who may not change hosts", async () => {
+    show(<HostExplorer hosts={hosts} folders={["Lab"]} canManage={false} canGrant={false} />);
+    await open("More for the list");
+    expect(items()).toEqual(["Expand all", "Collapse all"]);
+  });
+});
+
 describe("The tree of the sidebar", () => {
   const tree = <HostTree hosts={hosts} folders={["Lab"]} canManage canGrant />;
 

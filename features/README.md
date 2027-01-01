@@ -39,7 +39,7 @@ Hosts show as one tree of folders, on the page and in the menu at the left.
 | --- | --- |
 | ![The form of a new host](images/host-add.png) | ![The warning before a folder is deleted](images/folder-delete.png) |
 
-**Many hosts at once:** import a CSV file or pasted lines. "Export CSV" gives the list back, without passwords.
+**Many hosts at once:** import a CSV file or pasted lines. "Export CSV" in the same **⋯** menu gives the list back, without passwords.
 
 ![Import hosts from CSV](images/import-csv.png)
 
