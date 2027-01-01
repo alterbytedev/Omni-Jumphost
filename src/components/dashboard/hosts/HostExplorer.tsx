@@ -11,7 +11,7 @@ import { allFolders, folderName, folderRows, inFolder, markOf, type FolderMark }
 import { addFolder, deleteFolder, renameFolder } from "@/lib/server/host-actions";
 import type { HostInfo } from "@/lib/types";
 import type { GrantTarget } from "@/lib/validation/grant";
-import { PROTOCOL_NAMES, folderSchema, type HostProtocol } from "@/lib/validation/host";
+import { PROTOCOL_NAMES, folderSchema, isBrowser, type HostProtocol } from "@/lib/validation/host";
 import { cn } from "@/lib/utils";
 import { passwordConfirmSchema } from "@/lib/validation/user";
 import { AccessPanel } from "../access/AccessPanel";
@@ -22,6 +22,7 @@ import { HostMenuItems, RowMenu, type HostActions } from "./HostMenu";
 import { ImportCsvDialog } from "./ImportCsv";
 import { HostSettings } from "./HostSettings";
 import { PROTOCOL_ICONS } from "./protocol-icons";
+import { useReach } from "./use-reach";
 import { connectSession, openAnother, showInAddress, useSessions } from "./session-store";
 
 const address = (id: string) => `/dashboard/hosts?host=${id}`;
@@ -118,6 +119,7 @@ export function HostExplorer({ hosts, folders, marks = {}, canManage, canGrant }
   const [isImporting, setIsImporting] = useState(false);
   const [disable, setDisable] = useState<HostInfo>();
   const sessions = useSessions();
+  const up = useReach(hosts.some(({ type }) => !isBrowser(type)));
 
   const all = allFolders([...folders, ...hosts.map(({ folder }) => folder)]);
   const word = query.trim().toLowerCase();
@@ -232,6 +234,9 @@ export function HostExplorer({ hosts, folders, marks = {}, canManage, canGrant }
                     <span className="flex flex-wrap items-center gap-2" style={indent(depth + 1)}>
                       <Icon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
                       <Link href={address(host.id)} onClick={() => connectSession(host.id)} className="truncate font-medium text-primary hover:underline">{host.label}</Link>
+                      {Object.hasOwn(up, host.id) && (
+                        <span role="img" aria-label={up[host.id] ? "Answers" : "Does not answer"} title={up[host.id] ? "The port of this host answers" : "The port of this host does not answer"} className={cn("size-2 shrink-0 rounded-full", up[host.id] ? "bg-success" : "bg-destructive")} />
+                      )}
                       {sessions.get(host.id)?.state === "connected" && <Status tone="success">Connected</Status>}
                       {host.running && <Status tone="success">Public browser on</Status>}
                       {host.oldAlgorithms && <Status tone="warning">Old algorithms</Status>}

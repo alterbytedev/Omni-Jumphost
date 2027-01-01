@@ -69,6 +69,7 @@ const CALLS: Record<string, ReturnType<typeof read>> = {
   "security-log.logSecurity": change(() => ["sign-in", { email: "a@example.com" }]),
   "security-log.listSecurityEvents": read(() => []),
   "host-folder.countHostsIn": read(() => ["t0", "folder 1"]),
+  "host-reach.readReach": read(() => ["t0", { userId: "u0", seesAll: true }]),
   "host-folder.listFolders": read(() => ["t0"]),
   "host-folder.markHosts": read((n) => ["t0", Array.from({ length: n }, (_, i) => ({ folder: `folder ${i}` })), true]),
   "host-folder.markFolder": change((n) => [context, `folder ${n}`, { color: "red", isProduction: true }]),

@@ -11,6 +11,7 @@ import { encode } from "./protocol.ts";
 import { keptHosts, openTerminal } from "./keep.ts";
 import { endRunning, listRunning } from "./live.ts";
 import { liveApi, SESSIONS_PATH } from "./live-api.ts";
+import { REACH_PATH, reachApi } from "./reach.ts";
 import { createAudit } from "./audit.ts";
 import { createRecorder } from "./record.ts";
 import { checkAccess, redeemTicket, sendEvent, type Session } from "./session.ts";
@@ -61,6 +62,7 @@ const files = fileApi({
 const storage = storageApi({ secret: SECRET, log: (text) => console.log(`${new Date().toISOString()} ${text}`) });
 const sessions = liveApi({ secret: SECRET, log: (text) => console.log(`${new Date().toISOString()} ${text}`) });
 
+const reach = reachApi({ secret: SECRET });
 const hostKeys = hostKeyApi({ secret: SECRET, log: (text) => console.log(`${new Date().toISOString()} ${text}`) });
 
 /** Access that was taken away ends the session. While the app does not answer, sessions go on. */
@@ -85,6 +87,7 @@ const server = createServer((request, response) => {
   if (request.url === STORAGE_PATH) void storage(request, response);
   else if (request.url === HOST_KEYS_PATH) hostKeys(request, response);
   else if (request.url === SESSIONS_PATH) sessions(request, response);
+  else if (request.url === REACH_PATH) reach(request, response);
   else if (request.url === FILES_PATH || request.url?.startsWith(`${FILES_PATH}?`)) void files(request, response);
   else response.writeHead(404).end();
 });

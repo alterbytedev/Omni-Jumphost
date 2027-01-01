@@ -127,6 +127,10 @@ Sessions start only when the page is open at `PUBLIC_URL`. A second name that le
 An admin of the tenant adds them with **Add** above the tree, or **Add host** on All Hosts, and changes or deletes
 them with a right-click on the host or in the list. A connection uses a change at once.
 
+- **Dots:** All Hosts shows a green or red dot when the port of a host answers or not, seen from the jump host. The
+  gateway checks with one TCP connection that closes at once; a device may log it. An answer holds for two minutes for
+  everyone, at most 8 checks run at a time, and only while someone looks at the list. A green dot says the port is open,
+  not that a sign-in works.
 - **Folders:** All Hosts shows them as one tree that opens and closes. Each folder has buttons to add a host or a folder
   in it, to give access, to rename and to delete. Deleting a folder deletes all in it, hosts too, with a warning; with
   hosts in it, the person also enters their password. Deleting one host asks only to confirm.
