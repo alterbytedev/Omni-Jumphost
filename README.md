@@ -7,8 +7,8 @@
 **SSH, Telnet, RDP and browsers on your network, from one web page.**<br>
 No client to install, no passwords to hand out, and a record of who did what.
 
-[![CI](https://github.com/alterbytedev/prisma-jumphost/actions/workflows/ci.yml/badge.svg)](https://github.com/alterbytedev/prisma-jumphost/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/github/v/release/alterbytedev/prisma-jumphost)](https://github.com/alterbytedev/prisma-jumphost/releases)
+[![CI](https://github.com/alterbytedev/Omni-Jumphost/actions/workflows/ci.yml/badge.svg)](https://github.com/alterbytedev/Omni-Jumphost/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/alterbytedev/Omni-Jumphost)](https://github.com/alterbytedev/Omni-Jumphost/releases)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE)
 ![Self-hosted](https://img.shields.io/badge/self--hosted-Docker-2496ED?logo=docker&logoColor=white)
 
@@ -40,16 +40,16 @@ flowchart LR
     U([Your browser]) -->|HTTPS| J
     subgraph J[Your jump host]
         A[Web app<br/>sign-in, access, logs] -.->|one-time ticket| G[Gateway]
+        G --> B[Browsers on the jump host]
     end
     G -->|SSH, Telnet| H[Servers and devices]
     G -->|RDP| W[Windows]
-    G --> B[Browsers on the jump host]
     B --> S[Internal websites]
 ```
 
 ## Features
 
-| | |
+| Area | What you get |
 | --- | --- |
 | 🖥️ **Every protocol in the browser** | SSH (also old devices, when allowed), Telnet, RDP, and private or shared browsers that run on the jump host |
 | 🗂️ **Hosts that stay tidy** | Folders, favorites, search with Ctrl K, reachability dots, CSV import and export |
@@ -74,7 +74,7 @@ More, with an explanation of each: [features](features/README.md).
 
 ## Requirements
 
-| | |
+| What | Needed |
 | --- | --- |
 | **Server** | Linux with `sudo`: Debian 13 (the install script also takes Ubuntu) |
 | **Size** | We suggest 2 CPU, 4 GB of memory and 20 GB of disk. The idle containers use about 400 MB; each browser on the jump host may take up to 1.25 GB more |
@@ -87,8 +87,8 @@ On a new **Debian 13** server with `sudo`, about 10 minutes with the first build
 
 ```bash
 sudo apt-get update && sudo apt-get install -y git openssl
-git clone https://github.com/alterbytedev/prisma-jumphost.git
-cd prisma-jumphost
+git clone https://github.com/alterbytedev/Omni-Jumphost.git
+cd Omni-Jumphost
 sudo ./scripts/install-jumphost.sh
 ```
 
@@ -100,8 +100,8 @@ By hand instead:
 
 ```bash
 sudo apt-get update && sudo apt-get install -y git docker.io docker-compose docker-buildx openssl
-git clone https://github.com/alterbytedev/prisma-jumphost.git
-cd prisma-jumphost/services/gateway
+git clone https://github.com/alterbytedev/Omni-Jumphost.git
+cd Omni-Jumphost/services/gateway
 cp .env.example .env      # then fill it in; it says how to make each secret
 sudo docker compose up -d --build
 ```
@@ -116,7 +116,7 @@ database is deleted too. Everything else: [the gateway guide](./docs/guide/gatew
 ## First steps
 
 1. Open the page. **The first visitor makes the super admin account**, so do this right after the install.
-2. Add a host: **All Hosts → Add**. Choose SSH, Telnet, RDP or a browser, and put it in a folder.
+2. Add a host: **All Hosts → Add host**. Choose SSH, Telnet, RDP or a browser, and put it in a folder.
 3. Add a person, and send them the one-time link to choose a password.
 4. Give them access: **Access** in the menu of a host or a folder.
 5. In **Settings → Logs**, choose what is recorded and how long it is kept.
@@ -243,8 +243,8 @@ The app is Next.js, React and TypeScript with PostgreSQL and Prisma. The session
 This starts the app alone:
 
 ```bash
-git clone https://github.com/alterbytedev/prisma-jumphost.git
-cd prisma-jumphost
+git clone https://github.com/alterbytedev/Omni-Jumphost.git
+cd Omni-Jumphost
 ./scripts/install-dev.sh     # Ubuntu or Debian: installs what is missing and starts http://localhost:3000
 ```
 

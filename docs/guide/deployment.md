@@ -38,8 +38,8 @@ docker logs -f omni-jumphost-app
 
 ```bash
 sudo apt-get update && sudo apt-get install -y git
-git clone https://github.com/alterbytedev/prisma-jumphost.git
-cd prisma-jumphost
+git clone https://github.com/alterbytedev/Omni-Jumphost.git
+cd Omni-Jumphost
 sudo ./scripts/install-production.sh
 ```
 
@@ -76,7 +76,7 @@ sign in or change the code, and starts again by itself after a crash or a restar
 
 ```bash
 # A new version. The site stays online, and keeps the old version when the new one does not work.
-cd prisma-jumphost && git pull && sudo ./scripts/install-production.sh
+cd Omni-Jumphost && git pull && sudo ./scripts/install-production.sh
 
 systemctl status alterbyte                # is it running?
 sudo journalctl -u alterbyte -f           # what it says

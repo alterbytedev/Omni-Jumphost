@@ -23,8 +23,8 @@ On a Mac, install [Node.js 26](https://nodejs.org) and
 2. The code:
 
    ```bash
-   git clone https://github.com/alterbytedev/prisma-jumphost.git
-   cd prisma-jumphost
+   git clone https://github.com/alterbytedev/Omni-Jumphost.git
+   cd Omni-Jumphost
    ```
 
 3. Your settings. These work as they are: `cp env.development .env`
