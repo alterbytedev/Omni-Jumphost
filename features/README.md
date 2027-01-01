@@ -1,8 +1,8 @@
 # Omni Jumphost features
 
 A jump host in the browser. People open servers, switches, desktops and websites from one place, and never see the
-passwords. The pictures come from a demo install with stand-in test servers, except the RDP one. In those of the install script,
-the address and the folder are replaced with examples.
+passwords. The pictures come from a demo install with stand-in test servers, made with the install script. In the pictures of
+the script, the address and the folder are replaced with examples and the long output of Docker is left out.
 
 1. [How it works](#how-it-works)
 2. [Hosts and folders](#hosts-and-folders)
@@ -31,13 +31,17 @@ flowchart LR
 
 ## Hosts and folders
 
-Hosts show like files in folders, and also in the menu at the left.
+Hosts show as one tree of folders, on the page and in the menu at the left.
 
 ![All hosts](images/hosts.png)
 
-| In a folder | Add a host |
+| Add a host | Delete a folder and all in it: asks for your password |
 | --- | --- |
-| ![Hosts of a folder](images/hosts-folder.png) | ![The form of a new host](images/host-add.png) |
+| ![The form of a new host](images/host-add.png) | ![The warning before a folder is deleted](images/folder-delete.png) |
+
+**Many hosts at once:** import a CSV file or pasted lines. "Export CSV" gives the list back, without passwords.
+
+![Import hosts from CSV](images/import-csv.png)
 
 ## SSH, Telnet and RDP
 
@@ -51,13 +55,13 @@ Several sessions stay open beside each other.
 
 ![A Telnet terminal](images/telnet.png)
 
-**RDP**, a remote desktop in the browser, here a Windows machine.
+**RDP**, a remote desktop in the browser, here a stand-in test desktop.
 
 ![An RDP desktop](images/rdp.png)
 
 ## SSH keys
 
-One list of keys for all hosts. Generate a new one, or bring your own by upload or paste. The private key is saved
+One list of keys for all hosts, on the tab **SSH keys** of All Hosts. Generate a new one, or bring your own by upload or paste. The private key is saved
 encrypted and is never shown.
 
 | Bring your own | A new key shows its public key |
@@ -105,9 +109,10 @@ Before each connection the page asks for notes: a ticket number, or what you are
 
 ![Notes before connecting](images/notes-before-connect.png)
 
-**Recordings & logs** in the menu, tab **Activity log**, shows who connected where, when, why and for how long, and who changed what. It exports to CSV.
+**Recordings & logs** in the menu lists the recorded sessions, with a search and filters. Its tab **Activity log** shows who
+connected where, when, why and for how long, and who changed what. It exports to CSV.
 
-![The audit log](images/activity.png)
+![The recordings](images/activity.png)
 
 **View session** shows the screen of an SSH or Telnet session and what was typed, line by line. What was typed at a
 question for a password is left out. How long this is kept is a setting.
@@ -115,9 +120,16 @@ question for a password is left out. How long this is kept is a setting.
 RDP and browser sessions can be recorded too, as a film of the screen that plays on the same page. A super admin turns
 each kind of recording on or off; RDP and browsers are off at first, and people are told when a session is recorded.
 
-![The recording of a browser](images/recording-browser.png)
+| A remote desktop | A browser |
+| --- | --- |
+| ![The recording of a remote desktop](images/recording-rdp.png) | ![The recording of a browser](images/recording-browser.png) |
+
+**Settings → Logs** says what is recorded, where copies go, how long it is kept, when sessions end, and the time zone of
+the screens.
 
 ![What is recorded, under Settings, Logs](images/recording-settings.png)
+
+**A terminal session:**
 
 ![The recording of a session](images/recording.png)
 

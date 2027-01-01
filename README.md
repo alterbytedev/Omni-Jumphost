@@ -6,6 +6,10 @@ computer. People sign in, and see only the hosts that were granted to them.
 [Screenshots](features/README.md) · [Install](#install) · [Behind Nginx](#behind-an-nginx-load-balancer) · [Ports](#ports-for-the-firewall) ·
 [Develop](#development) · [Tests](#tests) · [Documentation](#documentation)
 
+![All hosts of Omni Jumphost, in folders](features/images/hosts.png)
+
+All screens: [features](features/README.md).
+
 ## Install
 
 On a new **Debian 13** server with `sudo`, about 10 minutes with the first build:
@@ -113,13 +117,13 @@ opens**; answers come back on the same connection, so a stateful firewall needs 
 
 | Area | Included |
 | --- | --- |
-| **Hosts** | SSH (also old devices, when allowed), Telnet, RDP, and public or private browsers on the jump host, in folders and tabs |
+| **Hosts** | SSH (also old devices, when allowed), Telnet, RDP, and public or private browsers on the jump host, in folders and tabs, with CSV import and export |
 | **Sessions** | Several at once, in a new window, and always-on for SSH and Telnet, an admin sees what runs and ends it, idle and duration limits |
 | **Files** | File Explorer over SCP, SFTP and SMB, and a drive in Windows |
 | **Access** | Grants per person or group, for a host or a folder, with a last day |
 | **Accounts** | Set up in the browser. A new person gets a one-time link to choose a password, without email. [Second step and passkeys](./docs/guide/sign-in-security.md) |
 | **Records** | SSH and Telnet sessions are recorded, input and output, and the screens of RDP and browsers when a super admin turns that on, kept as long as the admin sets. Recordings & logs: who connected to which host, with the notes typed before connecting, who was refused and who changed what, with CSV export. Also a security log and an error log |
-| **Screen** | Light and dark, for desktop and phone |
+| **Screen** | Light and dark, for desktop and phone, times in the time zone you choose |
 
 Passwords of people are hashed with Argon2id, passwords and SSH private keys of hosts are encrypted with `VAULT_KEY`. The key of an SSH
 host and the certificate of an RDP server are saved on the first connection and checked on every next one.
