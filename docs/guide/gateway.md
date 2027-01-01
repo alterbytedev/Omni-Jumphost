@@ -146,7 +146,8 @@ them with a right-click on the host or in the list. A connection uses a change a
   jump host, or on a share mounted there, choose SFTP and the network address of that server.
 - **View** above a terminal: **Highlight words and addresses** colors `down`, `error` and the like red, `up` green and
   IPv4 addresses cyan, in new output. Text that the host colored itself and full screen programs stay as they are. The
-  choice is saved with the account of the person.
+  same menu has the theme (dark, black, Solarized, light), the font and its size. All of it is saved with the account
+  of the person.
 - **Import CSV** (`hosts:manage`, under **⋯** above the list): a file or pasted lines. The first line names the columns `name, protocol, address,
   port, username, password, folder, notes`. A line without a password becomes a host that asks for it. One wrong line
   and nothing is imported. A name that is in the folder already is left out. At most 500 hosts at once.

@@ -1,6 +1,7 @@
 import "@xterm/xterm/css/xterm.css";
 import { createHighlighter } from "@/lib/highlight";
-import { getTerminalPrefs } from "./terminal-prefs";
+import { terminalLook } from "./terminal-look";
+import { getTerminalPrefs, onTerminalPrefs } from "./terminal-prefs";
 
 /** Where the proxy sends the WebSocket on to the gateway, see services/gateway/Caddyfile. */
 export const GATEWAY_PATH = "/gateway";
@@ -37,15 +38,16 @@ type GatewayMessage =
 export async function openSession(element: HTMLElement, ticket: string, { onConnected, onClosed, onKept }: SessionEvents): Promise<OpenSession> {
   // They need a window, so they are not loaded on the server.
   const [{ Terminal }, { FitAddon }] = await Promise.all([import("@xterm/xterm"), import("@xterm/addon-fit")]);
-  const { fontFamily } = getComputedStyle(element);
+  // The font and ground of the page around it, before a theme changes them.
+  const style = getComputedStyle(element);
+  const page = { fontFamily: style.fontFamily, background: style.backgroundColor };
+  const look = () => terminalLook(getTerminalPrefs(), page);
   // The terminal measures a letter once, so the font has to be there first. This fails when a computer lacks one of
   // the spare fonts, and then the session must still open.
-  await Promise.allSettled([document.fonts.load(`12px ${fontFamily}`)]);
-  const terminal = new Terminal({
-    fontFamily, fontSize: 12, scrollback: 5000,
-    // The ground of the page around it.
-    theme: { background: getComputedStyle(element).backgroundColor },
-  });
+  const loadFont = ({ fontFamily, fontSize }: ReturnType<typeof look>) => Promise.allSettled([document.fonts.load(`${fontSize}px ${fontFamily}`)]);
+  await loadFont(look());
+  const terminal = new Terminal({ ...look(), scrollback: 5000 });
+  element.style.backgroundColor = look().theme.background;
   const fit = new FitAddon();
   terminal.loadAddon(fit);
   terminal.open(element);
@@ -60,6 +62,14 @@ export async function openSession(element: HTMLElement, ticket: string, { onConn
   const resize = new ResizeObserver(() => fit.fit());
   resize.observe(element);
   terminal.onResize(sendSize);
+  const stopFollowing = onTerminalPrefs(() => {
+    const next = look();
+    void loadFont(next).then(() => {
+      element.style.backgroundColor = next.theme.background;
+      Object.assign(terminal.options, next);
+      fit.fit();
+    });
+  });
 
   const encoder = new TextEncoder();
   terminal.onData((text) => { if (isOpen()) socket.send(encoder.encode(text)); });
@@ -98,7 +108,7 @@ export async function openSession(element: HTMLElement, ticket: string, { onConn
   return {
     close, end,
     keep: (on) => say({ type: "keep", on }),
-    dispose: () => { socket.close(); terminal.dispose(); },
+    dispose: () => { stopFollowing(); element.style.backgroundColor = ""; socket.close(); terminal.dispose(); },
     focus: () => terminal.focus(),
   };
 }
