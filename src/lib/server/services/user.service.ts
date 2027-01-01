@@ -9,7 +9,6 @@ import { addToOnlyTenant } from "./tenancy.service";
 import { addMember, leaveBeforeDeletion } from "./tenant.service";
 import type { TenantRole } from "@/lib/rbac";
 import { MAX_NAME } from "@/lib/validation/user";
-import { daysFromNow } from "@/lib/utils";
 import type { UserSummary } from "@/lib/types";
 
 const userSummarySelect = {

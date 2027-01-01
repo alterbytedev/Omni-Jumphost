@@ -13,20 +13,19 @@ import { grantSchema, type GrantTarget } from "@/lib/validation/grant";
 const lastDay = (until: Date) => formatDate(new Date(until.getTime() - 1));
 
 function Access({ target, onGone }: { target: GrantTarget; onGone: () => void }) {
-  const [access, setAccess] = useState<AccessInfo>();
+  /** With the time it was read, by which a grant has ended or not. */
+  const [access, setAccess] = useState<AccessInfo & { readAt: number }>();
   /** Goes up after a change: the list is fetched again, and the form starts empty. */
   const [version, setVersion] = useState(0);
   const key = JSON.stringify(target);
-  const load = useEffectEvent(async (isStale: () => boolean) => {
-    const result = await loadAccess(target);
-    if (isStale()) return;
-    if (result?.data) return setAccess(result.data);
+  const show = useEffectEvent((result: Awaited<ReturnType<typeof loadAccess>>) => {
+    if (result?.data) return setAccess({ ...result.data, readAt: Date.now() });
     toast.error(result?.error ?? "The access could not be read");
     onGone();
   });
   useEffect(() => {
     let hasLeft = false;
-    void load(() => hasLeft);
+    void loadAccess(JSON.parse(key) as GrantTarget).then((result) => { if (!hasLeft) show(result); });
     return () => { hasLeft = true; };
   }, [key, version]);
 
@@ -44,7 +43,7 @@ function Access({ target, onGone }: { target: GrantTarget; onGone: () => void })
               <div className="min-w-0 flex-1">
                 <p className="truncate font-medium">{who}</p>
                 <p className="text-xs text-muted-foreground">
-                  {[from && `From the folder ${from}`, until ? (until.getTime() <= Date.now() ? "Ended" : `Until ${lastDay(until)}`) : "No end date"].filter(Boolean).join(" · ")}
+                  {[from && `From the folder ${from}`, until ? (until.getTime() <= access.readAt ? "Ended" : `Until ${lastDay(until)}`) : "No end date"].filter(Boolean).join(" · ")}
                 </p>
               </div>
               {!from && (

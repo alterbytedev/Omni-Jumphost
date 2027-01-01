@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useEffectEvent, type ReactNode } from "react";
 import { useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import type { HostInfo } from "@/lib/types";
@@ -22,12 +22,13 @@ export function HostsConsole({ hosts, overview }: { hosts: readonly HostInfo[]; 
   const hasLive = [...sessions.values()].some(({ state, isKept }) => state === "connected" && !isKept);
 
   useEffect(() => closeAllSessions, []);
+  // Not the ones of a host that this person may not see any more.
+  const restore = useEffectEvent((ids: string[]) => ids.filter((id) => hosts.some((host) => host.id === id)).forEach(showSession));
   // Always-on sessions come back into the list, also after the browser was closed.
   useEffect(() => {
     let hasLeft = false;
     listKept()
-      // Not the ones of a host that this person may not see any more.
-      .then((ids) => { if (!hasLeft) ids.filter((id) => hosts.some((host) => host.id === id)).forEach(showSession); })
+      .then((ids) => { if (!hasLeft) restore(ids); })
       .catch(() => toast.error("The always-on sessions could not be listed."));
     return () => { hasLeft = true; };
   }, []);
