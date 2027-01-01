@@ -1,6 +1,6 @@
 {
-  "name": "alterbyte-saas-kit",
-  "version": "0.1.0",
+  "name": "omni-jumphost",
+  "version": "1.0.0",
   "private": true,
   "license": "MIT",
   "sideEffects": [

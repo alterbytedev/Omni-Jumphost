@@ -22,6 +22,8 @@ const ROOT: Record<string, string> = {
   "CLAUDE.md": "One line that sends Claude Code to AGENTS.md: it does not read that by itself",
   "CONTRIBUTING.md": "Shown by GitHub with a pull request",
   LICENSE: "MIT",
+  "SECURITY.md": "How to report a weak spot, shown by GitHub",
+  "CHANGELOG.md": "What changed in each release",
   "README.md": "Start for people",
   "components.json": "Settings of shadcn/ui",
   "docker-compose.yml": "PostgreSQL on your computer",

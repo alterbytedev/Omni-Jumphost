@@ -7,6 +7,7 @@ services:
     environment:
       SITE_ADDRESS: ${SITE_ADDRESS:-https://localhost:${PORT:-10002}}
       DEFAULT_SNI: ${DEFAULT_SNI:-localhost}
+      TRUSTED_PROXIES: ${TRUSTED_PROXIES:-private_ranges}
     # The only published port of the whole project.
     ports: ["${BIND_ADDRESS:-127.0.0.1}:${PORT:-10002}:${PORT:-10002}"]
     volumes:
@@ -118,6 +119,7 @@ services:
 
   # Pretends to be a Windows server.
   rdp-test:
+    profiles: [test]
     build: ./rdp-test
     environment:
       RDP_USERNAME: ${TARGET_TEST_USERNAME:-}
@@ -130,6 +132,7 @@ services:
 
   # A second one that follows the screen size of the browser.
   xrdp-test:
+    profiles: [test]
     build: ./xrdp-test
     environment:
       RDP_PASSWORD: ${TARGET_TEST_PASSWORD:-}
@@ -139,6 +142,7 @@ services:
     init: true
 
   ssh-test:
+    profiles: [test]
     build:
       context: ./ssh-test
       args: { OPENSSH_VERSION: "1:10.0p1-7+deb13u4" }
@@ -153,6 +157,7 @@ services:
 
   # Pretends to be old and unusual devices, each on a port of its own: ssh-old/entrypoint.sh
   ssh-old:
+    profiles: [test]
     build:
       context: ./ssh-old
       args: { OPENSSH_VERSION: "1:9.2p1-2+deb12u10" }

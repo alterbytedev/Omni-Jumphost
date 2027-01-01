@@ -71,10 +71,11 @@ if [[ "$MODE" == ip ]]; then
   URL="https://$ADDRESS:$PORT"
   # A browser leaves out the port of HTTPS.
   URL="${URL%:443}"
-  SITE="$URL" BIND=0.0.0.0 SNI="$ADDRESS"
+  # No proxy in front: believe no X-Forwarded header (192.0.2.1 is an address for documentation, nobody has it).
+  SITE="$URL" BIND=0.0.0.0 SNI="$ADDRESS" TRUSTED=192.0.2.1/32
 else
   ask BIND "Address this server listens on: 127.0.0.1 when the load balancer runs here, else the private IP of this server" 127.0.0.1
-  URL="https://$ADDRESS" SITE="http://:$PORT" SNI=localhost
+  URL="https://$ADDRESS" SITE="http://:$PORT" SNI=localhost TRUSTED=private_ranges
 fi
 
 step "Settings: $ENV_FILE"
@@ -103,6 +104,7 @@ put PORT "$PORT"
 put PUBLIC_URL "$URL"
 put SITE_ADDRESS "$SITE"
 put DEFAULT_SNI "$SNI"
+put TRUSTED_PROXIES "$TRUSTED"
 [[ -z "${NO_START:-}" ]] || exit 0
 
 step "Docker"
@@ -147,6 +149,7 @@ Point the load balancer at http://$BIND:$PORT with WebSocket on. For Nginx:
       proxy_set_header Upgrade \$http_upgrade;
       proxy_set_header Connection "upgrade";
       proxy_set_header X-Forwarded-Proto https;
+      proxy_set_header X-Forwarded-For \$remote_addr;
       proxy_set_header X-Forwarded-For \$remote_addr;
       client_max_body_size 2g;
       proxy_request_buffering off;

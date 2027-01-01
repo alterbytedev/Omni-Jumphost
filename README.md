@@ -207,6 +207,8 @@ computer. How to set them up, and what each test covers: [Testing](./docs/guide/
 | Settings, commands, problems | [Getting started](./docs/guide/getting-started.md) |
 | AI agents | [AGENTS.md](./AGENTS.md) |
 | Contributors | [CONTRIBUTING.md](./CONTRIBUTING.md) |
+| Security, and how to report a weak spot | [SECURITY.md](./SECURITY.md) |
+| What changed | [CHANGELOG.md](./CHANGELOG.md) |
 
 ## License
 

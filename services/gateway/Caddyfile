@@ -4,9 +4,10 @@
 	auto_https disable_redirects
 	# Who opens an IP address sends no name, and Caddy in Docker does not see that address: it is told which one.
 	default_sni {$DEFAULT_SNI:localhost}
-	# Only a proxy on this computer can reach the port, so its X-Forwarded headers are true.
+	# Whose X-Forwarded headers are believed. Opened by an IP address there is no proxy in front, and a person on a
+	# private network could otherwise make up their own address: the installer then sets an address that nobody has.
 	servers {
-		trusted_proxies static private_ranges
+		trusted_proxies static {$TRUSTED_PROXIES:private_ranges}
 	}
 	# SEC-10: the ticket is in the query string, so it is hidden in every log line.
 	log default {

@@ -4,6 +4,8 @@ import { chromium } from "@playwright/test";
 
 process.chdir(new URL("..", import.meta.url).pathname);
 process.loadEnvFile(".env");
+// The test servers are behind a profile of compose.yaml, and `docker compose exec` has to see them.
+process.env.COMPOSE_PROFILES ||= "test";
 export const env = process.env;
 export const url = env.PUBLIC_URL || `https://localhost:${env.PORT}`;
 export const compose = (...words) => execFileSync("docker", ["compose", ...words], { encoding: "utf8", maxBuffer: 2 ** 30, stdio: ["ignore", "pipe", "ignore"] });

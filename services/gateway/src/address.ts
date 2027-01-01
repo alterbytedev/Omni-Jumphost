@@ -3,7 +3,7 @@ import { isIP } from "node:net";
 import { networkInterfaces } from "node:os";
 
 /** The services of this jump host, by their names in compose.yaml. */
-const SERVICES = ["app", "db", "caddy", "gateway", "guacd"];
+const SERVICES = ["app", "db", "caddy", "gateway", "guacd", "runner"];
 
 export class AddressError extends Error {}
 

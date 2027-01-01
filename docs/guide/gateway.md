@@ -76,6 +76,9 @@ The containers of browsers are not part of Compose: before `docker compose down`
 
 ## Check
 
+The test servers are not part of a normal start. Fill their lines in `.env`, then:
+`docker compose --profile test up -d --build`.
+
 ```bash
 node test/ssh.mjs         # the browser checks of SSH, about two minutes
 node test/rdp.mjs         # the browser checks of RDP, about one minute
@@ -166,7 +169,7 @@ them with a right-click on the host or in the list. A connection uses a change a
 `VAULT_KEY` is in `.env`: 32 random bytes, `openssl rand -base64 32`. Keep a copy somewhere else. Lost, and every
 password is typed again.
 
-**The test servers** of `JUMP_TARGETS` in `.env` can be imported once, into an empty list, with the button there.
+**The test servers** of `JUMP_TARGETS` in `.env`, started with `--profile test`, can be imported once, into an empty list, with the button there.
 
 Two of the test servers are for RDP: `rdp-test` has NLA and keeps its own screen size, `xrdp-test` follows the browser.
 
