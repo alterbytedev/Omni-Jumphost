@@ -120,9 +120,10 @@ describe("documentation", () => {
         .map((match) => match[1])
         .filter((name) => !scripts.includes(name));
       // Paths in prose only: code blocks show files the reader will create.
+      // The installer writes services/gateway/.env, so a fresh clone does not have it.
       const paths = [...text.replace(/```[\s\S]*?```/g, "").matchAll(/`((?:src|tests|prisma|docs|scripts|services)\/[\w./@[\]-]+)`/g)]
         .map((match) => match[1])
-        .filter((name) => !existsSync(join(root, name)) && !/project|reports|x\.test/.test(name));
+        .filter((name) => !existsSync(join(root, name)) && !/project|reports|x\.test|gateway\/\.env$/.test(name));
       return [...commands, ...paths].map((name) => `${path}: ${name}`);
     });
     expect(wrong).toEqual([]);
