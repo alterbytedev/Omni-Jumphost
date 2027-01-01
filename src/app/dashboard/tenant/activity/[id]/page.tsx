@@ -14,7 +14,7 @@ import { readRecording } from "@/lib/server/services/session-log.service";
 import { getActiveTenant } from "@/lib/server/tenant";
 import { lastOutput, SHOWN_LINES } from "@/lib/transcript";
 import { typedLines } from "@/lib/typed-lines";
-import { formatDateTime } from "@/lib/utils";
+import { cn, formatDateTime } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Recorded session" };
 
@@ -38,7 +38,7 @@ export default async function RecordingPage({ params }: { params: Promise<{ id: 
       backHref="/dashboard/tenant/activity"
       description={`From ${formatDateTime(startedAt, tenant.timeZone)}${endedAt ? ` to ${formatDateTime(endedAt, tenant.timeZone)}` : ", no end written down"}. Notes: ${notes ?? "none"}`}
       width="full"
-      actions={!screen && events.length > 0 && <a className={buttonVariants({ variant: "outline", size: "sm" })} href={`/api/activity/recordings/${id}/text`} download><Download />Download .txt</a>}
+      actions={!screen && events.length > 0 && <a className={cn(buttonVariants({ variant: "outline", size: "sm" }))} href={`/api/activity/recordings/${id}/text`} download><Download />Download .txt</a>}
     >
       {isUnreadable && <Callout variant="warning">A part cannot be read, because VAULT_KEY changed.</Callout>}
       {truncated && <Callout variant="warning">The session was too long: its end was not recorded.</Callout>}
@@ -52,22 +52,26 @@ export default async function RecordingPage({ params }: { params: Promise<{ id: 
             <RecordedScreen events={shown} />
           </ContentSection>
           <ContentSection title="Typed" description="Line by line. What was typed at a question for a password is left out.">
-            <Table stacked>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>After</TableHead>
-                  <TableHead>Input</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {lines.map((line, index) => (
-                  <TableRow key={index}>
-                    <TableCell label="After" className="w-24 whitespace-nowrap text-muted-foreground tabular-nums">{`${Math.floor(line.at / 60_000)}:${String(Math.floor(line.at / 1000) % 60).padStart(2, "0")}`}</TableCell>
-                    <TableCell label="Input" className="font-mono wrap-anywhere">{line.text}</TableCell>
+            {lines.length === 0 ? (
+              <p className="text-muted-foreground">Nothing was typed.</p>
+            ) : (
+              <Table stacked>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>After</TableHead>
+                    <TableHead>Input</TableHead>
                   </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+                </TableHeader>
+                <TableBody>
+                  {lines.map((line, index) => (
+                    <TableRow key={index}>
+                      <TableCell label="After" className="w-24 whitespace-nowrap text-muted-foreground tabular-nums">{`${Math.floor(line.at / 60_000)}:${String(Math.floor(line.at / 1000) % 60).padStart(2, "0")}`}</TableCell>
+                      <TableCell label="Input" className="font-mono wrap-anywhere">{line.text}</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            )}
           </ContentSection>
         </>
       )}

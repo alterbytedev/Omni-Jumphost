@@ -7,6 +7,7 @@ import { Page } from "@/components/layout/Page";
 import { ButtonLink, EmptyState, Status } from "@/components/ui";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { buttonVariants } from "@/lib/button-variants";
+import { cn } from "@/lib/utils";
 import { requirePageAccess, requireVerifiedAllPermissions } from "@/lib/server/auth";
 import { getPermissions } from "@/lib/server/permissions";
 import { readLogRetention } from "@/lib/server/services/activity.service";
@@ -84,7 +85,7 @@ export default async function RecordingsPage({ searchParams }: { searchParams: P
                   <div className="flex justify-end gap-1">
                     <ButtonLink variant="outline" size="xs" href={`/dashboard/tenant/activity/${id}`} aria-label={`${screen ? "Play" : "View"} the session of ${actor} on ${hostName}`}><Play />{screen ? "Play" : "View"}</ButtonLink>
                     {!screen && (
-                      <a className={buttonVariants({ variant: "ghost", size: "xs" })} href={`/api/activity/recordings/${id}/text`} download aria-label={`Download the session of ${actor} on ${hostName} as text`}><Download />.txt</a>
+                      <a className={cn(buttonVariants({ variant: "ghost", size: "xs" }))} href={`/api/activity/recordings/${id}/text`} download aria-label={`Download the session of ${actor} on ${hostName} as text`}><Download />.txt</a>
                     )}
                   </div>
                 </TableCell>

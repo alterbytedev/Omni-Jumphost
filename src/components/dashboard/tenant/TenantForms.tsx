@@ -35,11 +35,13 @@ export function LogSettings({ days }: { days: number }) {
   return (
     <SettingsSection title="Keep logs" description="The activity log and the recorded sessions. Older ones are deleted.">
       <SettingsBody>
-        <Form schema={logRetentionSchema} action={saveLogRetention} onSuccess={() => toast.success("Saved")} className="flex flex-wrap items-end gap-3">
-          <FormField name="days" label="Keep for (days)" hint="1 to 3650. A shorter time deletes at once" className="min-w-0 flex-1 basis-56">
+        <Form schema={logRetentionSchema} action={saveLogRetention} onSuccess={() => toast.success("Saved")} className="grid gap-4 sm:grid-cols-2">
+          <FormField name="days" label="Keep for (days)" hint="1 to 3650. A shorter time deletes at once" className="sm:col-span-2">
             <Input inputMode="numeric" defaultValue={days} />
           </FormField>
-          <SubmitButton variant="outline">Save</SubmitButton>
+          <div className="flex justify-end sm:col-span-2">
+            <SubmitButton variant="outline">Save</SubmitButton>
+          </div>
         </Form>
       </SettingsBody>
     </SettingsSection>
@@ -71,14 +73,16 @@ export function SessionLimitSettings({ idleMinutes, maxMinutes }: SessionLimits)
   return (
     <SettingsSection title="Session limits" description="A session ends by itself at these limits. Always-on sessions have none.">
       <SettingsBody>
-        <Form schema={sessionLimitsSchema} action={saveSessionLimits} onSuccess={() => toast.success("Saved")} className="flex flex-wrap items-end gap-3">
-          <FormField name="idleMinutes" label="Idle for (minutes)" hint="No key or mouse. 0 is no limit" className="min-w-0 flex-1 basis-56">
+        <Form schema={sessionLimitsSchema} action={saveSessionLimits} onSuccess={() => toast.success("Saved")} className="grid gap-4 sm:grid-cols-2">
+          <FormField name="idleMinutes" label="Idle for (minutes)" hint="No key or mouse. 0 is no limit">
             <Input inputMode="numeric" defaultValue={idleMinutes} />
           </FormField>
-          <FormField name="maxMinutes" label="Longest (minutes)" hint="Also when busy. 0 is no limit" className="min-w-0 flex-1 basis-56">
+          <FormField name="maxMinutes" label="Longest (minutes)" hint="Also when busy. 0 is no limit">
             <Input inputMode="numeric" defaultValue={maxMinutes} />
           </FormField>
-          <SubmitButton variant="outline">Save</SubmitButton>
+          <div className="flex justify-end sm:col-span-2">
+            <SubmitButton variant="outline">Save</SubmitButton>
+          </div>
         </Form>
       </SettingsBody>
     </SettingsSection>

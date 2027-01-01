@@ -122,7 +122,7 @@ export async function openCopy(tenantId: string, id: string): Promise<{ stream: 
 /** Why the last copy of these recordings failed, by their id. */
 export async function readCopyErrors(tenantId: string, ids: string[]): Promise<Map<string, string>> {
   if (ids.length === 0) return new Map();
-  // All: at most the recordings of one page of the audit log.
+  // All: at most the recordings of one page of the activity log.
   const rows = await prisma.sessionRecording.findMany({ where: { tenantId, id: { in: ids }, copyError: { not: null } }, select: { id: true, copyError: true } });
   return new Map(rows.map(({ id, copyError }) => [id, copyError!]));
 }

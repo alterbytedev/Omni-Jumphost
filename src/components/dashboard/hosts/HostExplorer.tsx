@@ -8,6 +8,7 @@ import { ButtonLink } from "@/components/ui/button-link";
 import { Link } from "@/components/ui/link";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { buttonVariants } from "@/lib/button-variants";
+import { cn } from "@/lib/utils";
 import { allFolders, folderName, folderRows, inFolder } from "@/lib/host-folders";
 import { addFolder, deleteFolder, renameFolder } from "@/lib/server/host-actions";
 import type { HostInfo } from "@/lib/types";
@@ -147,7 +148,7 @@ export function HostExplorer({ hosts, folders, canManage, canGrant }: { hosts: H
         {canManage && (
           <>
             <Button variant="outline" onClick={() => setIsImporting(true)}><Upload />Import CSV</Button>
-            {hosts.length > 0 && <a className={buttonVariants({ variant: "outline" })} href="/api/hosts/export" download><Download />Export CSV</a>}
+            {hosts.length > 0 && <a className={cn(buttonVariants({ variant: "outline" }))} href="/api/hosts/export" download><Download />Export CSV</a>}
             <Button variant="outline" onClick={() => setFolderChange({ parent: "" })}><FolderPlus />New folder</Button>
             <Button onClick={() => addHostIn("")}><Plus />Add host</Button>
           </>
@@ -157,11 +158,12 @@ export function HostExplorer({ hosts, folders, canManage, canGrant }: { hosts: H
       {rows.length === 0 ? (
         <p className="rounded-md border border-dashed border-border p-6 text-center text-muted-foreground">{word ? "Nothing matches your search." : "No hosts yet. Add the first one."}</p>
       ) : (
-        <Table stacked>
+        // On a phone the tree stays a tree: name and actions, and no type.
+        <Table className="max-sm:block max-sm:[&_tbody]:block max-sm:[&_thead]:sr-only max-sm:[&_tr]:flex max-sm:[&_tr]:flex-wrap max-sm:[&_tr]:items-center max-sm:[&_td:last-child]:ml-auto">
           <TableHeader>
             <TableRow>
               <TableHead className="w-full">Name</TableHead>
-              <TableHead>Type</TableHead>
+              <TableHead className="max-sm:hidden">Type</TableHead>
               <TableHead><span className="sr-only">Actions</span></TableHead>
             </TableRow>
           </TableHeader>
@@ -172,15 +174,15 @@ export function HostExplorer({ hosts, folders, canManage, canGrant }: { hosts: H
                 const isOpen = Boolean(word) || !closed.has(path);
                 return (
                   <TableRow key={`folder ${path}`} className="bg-muted/40">
-                    <TableCell label="Name">
+                    <TableCell>
                       <button type="button" aria-expanded={isOpen} onClick={() => toggle(path)} style={indent(depth)} className="flex items-center gap-1.5 text-left font-semibold hover:underline">
                         {isOpen ? <ChevronDown className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" /> : <ChevronRight className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />}
                         {isOpen ? <FolderOpen className="size-4 shrink-0 text-primary" aria-hidden="true" /> : <Folder className="size-4 shrink-0 text-primary" aria-hidden="true" />}
                         {folderName(path)}
                       </button>
                     </TableCell>
-                    <TableCell label="Type" className="whitespace-nowrap text-muted-foreground">{count === 1 ? "1 host" : `${count} hosts`}</TableCell>
-                    <TableCell label="Actions">
+                    <TableCell className="whitespace-nowrap text-muted-foreground max-sm:hidden">{count === 1 ? "1 host" : `${count} hosts`}</TableCell>
+                    <TableCell>
                       <div className="flex justify-end gap-1">
                         {canManage && <Button variant="ghost" size="icon-xs" aria-label={`Add a host in ${path}`} title="Add host here" onClick={() => addHostIn(path)}><Plus /></Button>}
                         {canManage && <Button variant="ghost" size="icon-xs" aria-label={`New folder in ${path}`} title="New folder inside" onClick={() => setFolderChange({ parent: path })}><FolderPlus /></Button>}
@@ -195,7 +197,7 @@ export function HostExplorer({ hosts, folders, canManage, canGrant }: { hosts: H
               const Icon = PROTOCOL_ICONS[host.type as HostProtocol];
               return (
                 <TableRow key={host.id}>
-                  <TableCell label="Name">
+                  <TableCell>
                     {/* Past the arrow of the folders, so the icons stand in one line. */}
                     <span className="flex flex-wrap items-center gap-2" style={indent(depth + 1)}>
                       <Icon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
@@ -205,8 +207,8 @@ export function HostExplorer({ hosts, folders, canManage, canGrant }: { hosts: H
                       {host.oldAlgorithms && <Status tone="warning">Old algorithms</Status>}
                     </span>
                   </TableCell>
-                  <TableCell label="Type" className="whitespace-nowrap text-muted-foreground">{PROTOCOL_NAMES[host.type as HostProtocol]}</TableCell>
-                  <TableCell label="Actions">
+                  <TableCell className="whitespace-nowrap text-muted-foreground max-sm:hidden">{PROTOCOL_NAMES[host.type as HostProtocol]}</TableCell>
+                  <TableCell>
                     <div className="flex justify-end gap-1">
                       <ButtonLink href={address(host.id)} onClick={() => connectSession(host.id)} variant="outline" size="xs" aria-label={`Connect to ${host.label}`}><Plug />Connect</ButtonLink>
                       {canGrant && <Button variant="ghost" size="icon-xs" aria-label={`Access to ${host.label}`} title="Access" onClick={() => setAccess({ target: { hostId: host.id }, name: host.label })}><Users /></Button>}

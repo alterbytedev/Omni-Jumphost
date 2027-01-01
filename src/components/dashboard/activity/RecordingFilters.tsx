@@ -44,9 +44,9 @@ export function RecordingFilters({ params }: { params: RecordingParams }) {
       <div role="search" className="flex min-w-0 flex-1 basis-64 items-center gap-2">
         <div className="relative flex-1">
           <Search className="pointer-events-none absolute top-1/2 left-2 size-3.5 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-          <Input type="search" aria-label="Search by person, host or notes" placeholder="Person, host or notes" value={chosen.q} onChange={(event) => setChosen({ ...chosen, q: event.target.value })} onKeyDown={(event) => { if (event.key === "Enter") apply(chosen); }} className="pl-7" />
+          <Input type="search" aria-label="Search by person, host or notes" placeholder="Person, host or notes" value={chosen.q} onChange={(event) => setChosen({ ...chosen, q: event.target.value })} onKeyDown={(event) => { if (event.key === "Enter") apply(chosen); }} className="h-8 pl-7" />
         </div>
-        <Button variant="outline" onClick={() => apply(chosen)}>Search</Button>
+        <Button variant="outline" className="h-8" onClick={() => apply(chosen)}>Search</Button>
       </div>
     </div>
   );

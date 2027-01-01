@@ -11,6 +11,7 @@ import { listActivity, readLogRetention } from "@/lib/server/services/activity.s
 import { readCopyErrors } from "@/lib/server/services/recording-copy.service";
 import { getActiveTenant } from "@/lib/server/tenant";
 import { buttonVariants } from "@/lib/button-variants";
+import { cn } from "@/lib/utils";
 import { LocalTime } from "@/components/providers/time-zone-provider";
 import { activityParamsSchema, toActivityFilter, toActivityQuery } from "@/lib/validation/activity";
 
@@ -43,7 +44,7 @@ export default async function ActivityLogPage({
       width="full"
       title="Recordings & logs"
       description={`Who connected where and who changed what in ${tenant.name}. Entries are kept for ${retention} days.`}
-      actions={items.length > 0 && <a className={buttonVariants({ variant: "outline", size: "sm" })} href={`/api/activity/export?${new URLSearchParams(query)}`} download><Download />Export CSV</a>}
+      actions={items.length > 0 && <a className={cn(buttonVariants({ variant: "outline", size: "sm" }))} href={`/api/activity/export?${new URLSearchParams(query)}`} download><Download />Export CSV</a>}
     >
       <ActivityTabs current="/dashboard/tenant/activity/log" />
       <ActivityFilters key={JSON.stringify(params)} params={params} />

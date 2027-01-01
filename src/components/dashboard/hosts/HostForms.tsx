@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useEffectEvent, useState } from "react";
 import { Plus } from "lucide-react";
 import { toast } from "sonner";
-import { Button, Checkbox, ConfirmDialog, CopyButton, Form, FormField, Input, ModalActions, NativeSelect, NativeSelectOption, PasswordInput, SidePanel, Spinner, SubmitButton, Textarea } from "@/components/ui";
+import { Button, Choice, ConfirmDialog, CopyButton, Form, FormField, Input, ModalActions, NativeSelect, NativeSelectOption, PasswordInput, SidePanel, Spinner, SubmitButton, Textarea } from "@/components/ui";
 import { addHost, deleteHost, importHosts, loadFolders, loadHost, loadSshKeys, updateHost } from "@/lib/server/host-actions";
 import type { HostInfo, SshKeyInfo } from "@/lib/types";
 import { HOST_PROTOCOLS, PROTOCOL_NAMES, canAskLogin, hostSchema, isBrowser, type HostDetails, type HostProtocol } from "@/lib/validation/host";
@@ -94,9 +94,7 @@ export function HostFields({ host, folder, onDone }: { host?: HostDetails; folde
         <Input defaultValue={host?.username} autoComplete="off" />
       </FormField>
       {askable && (
-        <FormField name="askLogin" label="Ask at each connect" hint="No password is saved. The person types it">
-          <Checkbox defaultChecked={host?.askLogin} onChange={(event) => setAsks(event.target.checked)} />
-        </FormField>
+        <Choice type="checkbox" name="askLogin" label="Ask at each connect" description="No password is saved. The person types it" defaultChecked={host?.askLogin} onChange={(event) => setAsks(event.target.checked)} />
       )}
       {!(askable && asks) && (
       <>
@@ -125,9 +123,7 @@ export function HostFields({ host, folder, onDone }: { host?: HostDetails; folde
       )}
       </>
       )}
-      <FormField name="oldAlgorithms" label="Allow old algorithms" hint="SSH only, for old switches and routers. Less safe">
-        <Checkbox defaultChecked={host?.oldAlgorithms} />
-      </FormField>
+      <Choice type="checkbox" name="oldAlgorithms" label="Allow old algorithms" description="SSH only, for old switches and routers. Less safe" defaultChecked={host?.oldAlgorithms} />
       </>
       )}
       <FormField name="notes" label="Notes" hint="Optional. No passwords here">

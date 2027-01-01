@@ -18,7 +18,7 @@ export function ActivityTabs({ current }: { current: (typeof TABS)[number]["href
               aria-current={href === current ? "page" : undefined}
               className={cn(
                 "flex h-8 items-center border-b-2 px-3 whitespace-nowrap outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset pointer-coarse:h-11",
-                href === current ? "border-primary font-medium text-primary" : "border-transparent hover:bg-accent"
+                href === current ? "border-primary font-medium text-primary" : "border-transparent text-muted-foreground hover:bg-accent hover:text-foreground"
               )}
             >
               {label}

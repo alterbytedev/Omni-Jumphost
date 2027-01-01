@@ -92,6 +92,7 @@ from `@/components/layout`, the charts and the two editors from `@/components/ui
 | Note the reader must not miss | `Callout` |
 | Result of an action | `toast` from `sonner` |
 | Navigation | `Link` or `ButtonLink`, never `next/link` |
+| A download that looks like a button | `<a download className={cn(buttonVariants(...))}>`; without `cn` the border is lost |
 | Path to a page below a menu entry | `Breadcrumbs` |
 | Jump to a page of results | `PageNumbers`; `DataTable` has its own pager |
 | A list that loads more as you scroll, with a button for the keyboard | `InfiniteList` with `useInfiniteList`, cursor API. It takes functions, so use it from a client component. Sample: `infinite` |
