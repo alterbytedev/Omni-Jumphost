@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { useTimeZone } from "@/components/providers/time-zone-provider";
 import { Button, Input, Label } from "@/components/ui";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { toActivityQuery, type ActivityParams, type ActivityRange, type ActivityType } from "@/lib/validation/activity";
@@ -23,6 +24,7 @@ const RANGES: { value: ActivityRange; label: string }[] = [
 /** The filter lives in the address, so a filtered log can be shared and reloaded. */
 export function ActivityFilters({ params }: { params: ActivityParams }) {
   const router = useRouter();
+  const timeZone = useTimeZone();
   const [isPending, start] = useTransition();
   const [chosen, setChosen] = useState(params);
 
@@ -44,7 +46,7 @@ export function ActivityFilters({ params }: { params: ActivityParams }) {
         <div className="flex flex-wrap items-end gap-2">
           {(["from", "to"] as const).map((end) => (
             <div key={end} className="space-y-1">
-              <Label htmlFor={`log-${end}`}>{end === "from" ? "From (UTC)" : "To (UTC)"}</Label>
+              <Label htmlFor={`log-${end}`}>{end === "from" ? "From" : "To"} ({timeZone})</Label>
               <Input id={`log-${end}`} type="datetime-local" value={chosen[end] ?? ""} onChange={(event) => setChosen({ ...chosen, [end]: event.target.value || undefined })} />
             </div>
           ))}

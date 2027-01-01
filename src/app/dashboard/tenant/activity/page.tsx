@@ -14,7 +14,7 @@ import { listRunning } from "@/lib/server/services/live-session.service";
 import { readCopyErrors } from "@/lib/server/services/recording-copy.service";
 import { listRecordings } from "@/lib/server/services/session-log.service";
 import { getActiveTenant } from "@/lib/server/tenant";
-import { formatDateTime } from "@/lib/utils";
+import { LocalTime } from "@/components/providers/time-zone-provider";
 import { recordingParamsSchema, toRecordingQuery } from "@/lib/validation/activity";
 
 export const metadata: Metadata = { title: "Recordings & logs" };
@@ -66,7 +66,7 @@ export default async function RecordingsPage({ searchParams }: { searchParams: P
           <TableBody>
             {items.map(({ id, startedAt, endedAt, protocol, screen, hostName, actor, notes }) => (
               <TableRow key={id}>
-                <TableCell label="Started" className="whitespace-nowrap text-muted-foreground tabular-nums">{formatDateTime(startedAt)}</TableCell>
+                <TableCell label="Started" className="whitespace-nowrap text-muted-foreground tabular-nums"><LocalTime value={startedAt} /></TableCell>
                 <TableCell label="Type" className="whitespace-nowrap">
                   <span className="flex items-center gap-1.5">
                     {screen ? <Film className="size-4 text-primary" aria-hidden="true" /> : <SquareTerminal className="size-4 text-muted-foreground" aria-hidden="true" />}

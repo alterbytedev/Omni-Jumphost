@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 import { ConsoleWindow } from "@/components/dashboard/hosts/ConsoleWindow";
+import { TimeZoneProvider } from "@/components/providers/time-zone-provider";
 import { requirePageAccess } from "@/lib/server/auth";
 import { getPermissions } from "@/lib/server/permissions";
 import { seesAllHosts } from "@/lib/server/services/grant.service";
@@ -24,5 +25,10 @@ export async function generateMetadata({ params }: PageProps<"/console/[id]">): 
 export default async function ConsolePage({ params }: PageProps<"/console/[id]">) {
   const host = await findHost((await params).id);
   if (!host) notFound();
-  return <ConsoleWindow host={host} />;
+  const tenant = await getActiveTenant(await requirePageAccess("/dashboard/hosts"));
+  return (
+    <TimeZoneProvider timeZone={tenant.timeZone}>
+      <ConsoleWindow host={host} />
+    </TimeZoneProvider>
+  );
 }

@@ -27,7 +27,7 @@ async function withShownName<T extends { name: string }>(tenant: T): Promise<T> 
 export async function readTenantOf(userId: string): Promise<ActiveTenant | null> {
   const member = await prisma.tenantMember.findUnique({
     where: { userId },
-    select: { role: true, tenant: { select: { id: true, name: true } }, user: { select: { superAdmin: true } } },
+    select: { role: true, tenant: { select: { id: true, name: true, timeZone: true } }, user: { select: { superAdmin: true } } },
   });
   if (!member) return null;
   const role = member.role as TenantRole;

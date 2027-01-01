@@ -23,6 +23,11 @@ export async function readLogRetention(tenantId: string): Promise<number> {
   return tenant?.logRetentionDays ?? DEFAULT_RETENTION_DAYS;
 }
 
+/** Only changes what screens show. */
+export async function setTimeZone(tenantId: string, timeZone: string): Promise<void> {
+  await prisma.tenant.update({ where: { id: tenantId }, data: { timeZone } });
+}
+
 /** Entries and recordings that are older than the tenant keeps them. */
 async function deleteOldLogs(tenantId: string): Promise<void> {
   const cutoff = daysFromNow(-(await readLogRetention(tenantId)));

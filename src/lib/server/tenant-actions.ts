@@ -5,13 +5,15 @@ import { fieldError, parseForm } from "@/lib/forms";
 import { getRolesBelow, type Permission, type TenantRole } from "@/lib/rbac";
 import type { ActiveTenant } from "@/lib/types";
 import { addMemberSchema, inviteSchema, memberRoleSchema, tenantAdminSchema, tenantSchema, tenantNameSchema, logRetentionSchema,
-  sessionLimitsSchema } from "@/lib/validation/tenant";
+  sessionLimitsSchema,
+  timeZoneSchema,
+} from "@/lib/validation/tenant";
 import { createWelcomeLink } from "./account-links";
 import { showRules, withActionPermission, type ActionResult } from "./action-helpers";
 import { requireVerifiedAuth, type AuthUser } from "./auth";
 import { sendTenantInviteEmail } from "./email";
 import { isDuplicate } from "./prisma-errors";
-import { logActivity, readLogRetention, setLogRetention } from "./services/activity.service";
+import { logActivity, readLogRetention, setLogRetention, setTimeZone } from "./services/activity.service";
 import { readSessionLimits, setSessionLimits } from "./services/session-limit.service";
 import { notify, notifyAddress, notifyManagers, removeNotifications } from "./services/notification.service";
 import { checkRateLimit } from "./rate-limit";
@@ -123,6 +125,15 @@ export async function saveLogRetention(formData: FormData): Promise<ActionResult
     // Written first: a shorter time must not take away the line that says who chose it.
     await setLogRetention(tenant.id, parsed.data.days);
     await logActivity({ tenant, user }, "tenant.log-retention", `changed how long logs are kept from ${before} to ${parsed.data.days} days`);
+  });
+}
+
+export async function saveTimeZone(formData: FormData): Promise<ActionResult> {
+  return manage("tenant:manage", async (tenant, user) => {
+    const parsed = parseForm(timeZoneSchema, formData);
+    if (!parsed.success) return parsed;
+    await setTimeZone(tenant.id, parsed.data.timeZone);
+    await logActivity({ tenant, user }, "tenant.time-zone", `changed the time zone from ${tenant.timeZone} to ${parsed.data.timeZone}`);
   });
 }
 

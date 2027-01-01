@@ -106,7 +106,7 @@ const FUNCTIONS: Record<string, (size: number) => () => unknown> = {
 /** Never get a long list or text, or only pass it on. */
 const SMALL = [
   "apiFetch", "apiFetchList", "uploadFile", "downloadCsv", "explainError", "addBreadcrumb", "reportBrowserError", "buildErrorReport",
-  "toDay", "addDays", "addMonths", "getWeeks", "formatDate", "formatDateTime", "formatAgo", "daysFromNow", "formatBytes",
+  "toDay", "addDays", "addMonths", "getWeeks", "formatDate", "formatDateTime", "formatAgo", "fromLocalTime", "daysFromNow", "formatBytes",
   "getFileKind", "isAccepted", "fieldError", "ownPath", "getTenantWords", "cn",
   // One sentence against a short fixed list.
   "diagnose",

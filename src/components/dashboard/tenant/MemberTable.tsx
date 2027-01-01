@@ -13,7 +13,7 @@ import { changeMemberRole, removeMember, withdrawInvite } from "@/lib/server/ten
 import { RANKS, type Rank, type TenantRole } from "@/lib/rbac";
 import type { TenantMemberRow } from "@/lib/types";
 import { ChangeRolePanel } from "./ChangeRolePanel";
-import { formatDate } from "@/lib/utils";
+import { LocalTime } from "@/components/providers/time-zone-provider";
 
 const PAGE_SIZE = 20;
 
@@ -158,7 +158,7 @@ export function InviteList({ invites, below }: InviteListProps) {
       mobile: "subtitle",
       className: "text-muted-foreground",
       sortValue: (invite) => invite.expiresAt.getTime(),
-      cell: (invite) => formatDate(invite.expiresAt),
+      cell: (invite) => <LocalTime value={invite.expiresAt} isDay />,
     },
     {
       key: "actions",

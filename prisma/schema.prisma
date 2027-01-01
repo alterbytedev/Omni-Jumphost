@@ -241,6 +241,8 @@ model Tenant {
   name      String
   /// How long the activity log and the recordings of sessions are kept.
   logRetentionDays Int @default(90)
+  /// The zone that screens show times in. Stored times are UTC
+  timeZone         String @default("UTC")
   // When a session ends by itself, in minutes. 0 is no limit.
   idleMinutes       Int @default(30)
   maxSessionMinutes Int @default(480)

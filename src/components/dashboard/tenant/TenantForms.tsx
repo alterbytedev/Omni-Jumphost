@@ -16,13 +16,17 @@ import {
   SidePanel,
   SubmitButton,
 } from "@/components/ui";
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import {
   addMember,
   leaveTenant,
   renameTenant,
-  saveLogRetention, saveSessionLimits,
+  saveLogRetention,
+  saveSessionLimits,
+  saveTimeZone,
 } from "@/lib/server/tenant-actions";
-import { addMemberSchema, logRetentionSchema, sessionLimitsSchema, type SessionLimits, tenantNameSchema } from "@/lib/validation/tenant";
+import { addMemberSchema, logRetentionSchema, sessionLimitsSchema, timeZoneSchema, type SessionLimits, tenantNameSchema } from "@/lib/validation/tenant";
+import { TIME_ZONES } from "@/lib/time-zones";
 import type { TenantRole } from "@/lib/rbac";
 import { RoleChoices } from "./RoleChoices";
 
@@ -34,6 +38,27 @@ export function LogSettings({ days }: { days: number }) {
         <Form schema={logRetentionSchema} action={saveLogRetention} onSuccess={() => toast.success("Saved")} className="flex flex-wrap items-end gap-3">
           <FormField name="days" label="Keep for (days)" hint="1 to 3650. A shorter time deletes at once" className="min-w-0 flex-1 basis-56">
             <Input inputMode="numeric" defaultValue={days} />
+          </FormField>
+          <SubmitButton variant="outline">Save</SubmitButton>
+        </Form>
+      </SettingsBody>
+    </SettingsSection>
+  );
+}
+
+export function TimeZoneSettings({ timeZone }: { timeZone: string }) {
+  return (
+    <SettingsSection title="Time zone" description="For the times on the screens. Exported files stay in UTC.">
+      <SettingsBody>
+        <Form schema={timeZoneSchema} action={saveTimeZone} onSuccess={() => toast.success("Saved")} className="flex flex-wrap items-end gap-3">
+          <FormField name="timeZone" label="Show times in" className="min-w-0 flex-1 basis-56">
+            <NativeSelect key={timeZone} defaultValue={timeZone} className="w-full">
+              {TIME_ZONES.map(({ value, label }) => (
+                <NativeSelectOption key={value} value={value}>
+                  {label}
+                </NativeSelectOption>
+              ))}
+            </NativeSelect>
           </FormField>
           <SubmitButton variant="outline">Save</SubmitButton>
         </Form>

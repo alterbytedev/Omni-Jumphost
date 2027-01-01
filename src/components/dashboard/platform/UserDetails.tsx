@@ -2,7 +2,7 @@
 
 import { useTenantWords } from "@/components/providers/tenant-words-provider";
 import { DescriptionList, DetailPanel, Status } from "@/components/ui";
-import { formatDate } from "@/lib/utils";
+import { LocalTime } from "@/components/providers/time-zone-provider";
 import { ChangeRoleButton, DeleteUserButton, LookAsButton, SuperAdminButton, SendResetLinkButton } from "./UserActions";
 import { getRoleLabel, type UserRow } from "./users";
 
@@ -32,8 +32,8 @@ export function UserDetails({ user, currentUserId, onClose }: UserDetailsProps) 
           { label: "Email status", value: <UserStatus verified={user.emailVerified} /> },
           ...(words.multiTenant ? [{ label: "Tenant", value: user.membership?.tenant.name ?? "None yet" }] : []),
           { label: "Role", value: getRoleLabel(user, words) ?? "None yet" },
-          { label: "Created", value: formatDate(user.createdAt) },
-          { label: "Updated", value: formatDate(user.updatedAt) },
+          { label: "Created", value: <LocalTime value={user.createdAt} isDay /> },
+          { label: "Updated", value: <LocalTime value={user.updatedAt} isDay /> },
         ]}
       />
       <p className="text-muted-foreground">

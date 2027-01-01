@@ -5,7 +5,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { ShieldCheck } from "lucide-react";
 import { requirePageAccess } from "@/lib/server/auth";
 import { listSecurityEvents, SECURITY_ACTIONS, SECURITY_RETENTION_DAYS, type SecurityAction } from "@/lib/server/services/security-log.service";
-import { formatDateTime } from "@/lib/utils";
+import { LocalTime } from "@/components/providers/time-zone-provider";
 
 export const metadata: Metadata = { title: "Security log" };
 
@@ -32,7 +32,7 @@ export default async function SecurityLogPage({ searchParams }: { searchParams: 
             {items.map((entry) => (
               <TableRow key={entry.id}>
                 <TableCell label="When" className="whitespace-nowrap text-muted-foreground">
-                  {formatDateTime(entry.createdAt)}
+                  <LocalTime value={entry.createdAt} />
                 </TableCell>
                 <TableCell label="Who" className="font-medium wrap-anywhere">
                   {entry.email}

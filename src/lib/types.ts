@@ -83,6 +83,8 @@ export interface ActiveTenant {
   role: TenantRole;
   /** The role, or "super-admin". Show this one, and ask it who may be managed. */
   rank: Rank;
+  /** The zone that screens show times in. */
+  timeZone: string;
 }
 
 export interface TenantMemberRow {

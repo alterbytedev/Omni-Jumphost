@@ -19,7 +19,7 @@ import {
 import { useRefreshList, useServerTable } from "@/hooks";
 import { deleteTenant, inviteTenantAdmin } from "@/lib/server/tenant-actions";
 import type { FromApi, TenantRow } from "@/lib/types";
-import { formatDate } from "@/lib/utils";
+import { LocalTime } from "@/components/providers/time-zone-provider";
 import { tenantAdminSchema } from "@/lib/validation/tenant";
 
 /** Address of the list below `/api`. */
@@ -49,7 +49,7 @@ const columns: DataTableColumn<Row>[] = [
       </>
     ),
   },
-  { key: "createdAt", header: "Created", mobile: "hidden", sortable: true, cell: (tenant) => formatDate(tenant.createdAt) },
+  { key: "createdAt", header: "Created", mobile: "hidden", sortable: true, cell: (tenant) => <LocalTime value={tenant.createdAt} isDay /> },
 ];
 
 export function TenantTable() {

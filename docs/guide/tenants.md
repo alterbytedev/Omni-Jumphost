@@ -90,7 +90,7 @@ invitation by email instead**.
 ## Activity
 
 Tenant admins see **Recordings & logs** in the menu, with the tab **Activity log**: who
-changed what and when, newest first (times are UTC), with **Newer** and **Older** to move through it. It stays fast with hundreds of thousands of entries. It covers members and
+changed what and when, newest first (times are in the time zone of **Settings → Logs**, UTC at first), with **Newer** and **Older** to move through it. It stays fast with hundreds of thousands of entries. It covers members and
 invitations, the tenant and its name, and a super admin who looked at the site as one of its people. Entries
 are kept for 90 days and removed when the tenant writes a new one. Deleting
 a tenant deletes its log. The entry keeps the email of the person, also

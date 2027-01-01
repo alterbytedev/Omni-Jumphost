@@ -4,7 +4,8 @@ import { useState, type DragEvent, type ReactNode } from "react";
 import { File, Folder } from "lucide-react";
 import { Button, Checkbox, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui";
 import { formatBytes } from "@/lib/files";
-import { cn, formatDateTime } from "@/lib/utils";
+import { cn } from "@/lib/utils";
+import { LocalTime } from "@/components/providers/time-zone-provider";
 import type { HostEntry } from "./files-api";
 
 export type Row = HostEntry;
@@ -64,7 +65,7 @@ export function FileList({ label, rows, selected, onSelect, onOpen, drag }: File
               </div>
             </TableCell>
             <TableCell className="text-right tabular-nums">{isFolder ? "" : formatBytes(size)}</TableCell>
-            <TableCell className="text-muted-foreground tabular-nums max-xl:hidden">{formatDateTime(new Date(time))}</TableCell>
+            <TableCell className="text-muted-foreground tabular-nums max-xl:hidden"><LocalTime value={new Date(time)} /></TableCell>
           </TableRow>
         ))}
       </TableBody>

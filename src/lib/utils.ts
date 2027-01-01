@@ -10,31 +10,27 @@ export function daysFromNow(days: number): Date {
   return new Date(Date.now() + days * 24 * 60 * 60 * 1000);
 }
 
-const dateFormat = new Intl.DateTimeFormat("en-GB", {
-  day: "numeric",
-  month: "short",
-  year: "numeric",
-  timeZone: "UTC",
-});
+const DATE: Intl.DateTimeFormatOptions = { day: "numeric", month: "short", year: "numeric" };
+const DATE_TIME: Intl.DateTimeFormatOptions = { ...DATE, hour: "2-digit", minute: "2-digit", timeZoneName: "short" };
 
-/** "18 Dec 2026". Fixed locale and time zone, so server and browser agree. Also takes the text of an API. */
-export function formatDate(date: Date | string): string {
-  return dateFormat.format(new Date(date));
+// Making a format is slow, and a table asks for the same one for each row.
+const formats = new Map<string, Intl.DateTimeFormat>();
+
+function formatIn(options: Intl.DateTimeFormatOptions, timeZone: string, date: Date | string): string {
+  const key = `${options === DATE ? "d" : "t"}${timeZone}`;
+  let format = formats.get(key);
+  if (!format) formats.set(key, (format = new Intl.DateTimeFormat("en-GB", { ...options, timeZone })));
+  return format.format(new Date(date));
 }
 
-const dateTimeFormat = new Intl.DateTimeFormat("en-GB", {
-  day: "numeric",
-  month: "short",
-  year: "numeric",
-  hour: "2-digit",
-  minute: "2-digit",
-  timeZone: "UTC",
-  timeZoneName: "short",
-});
+/** "18 Dec 2026". Fixed locale and a given time zone, so server and browser agree. Also takes the text of an API. */
+export function formatDate(date: Date | string, timeZone = "UTC"): string {
+  return formatIn(DATE, timeZone, date);
+}
 
-/** "18 Dec 2026, 09:30 UTC". For moments that people compare with logs. */
-export function formatDateTime(date: Date | string): string {
-  return dateTimeFormat.format(new Date(date));
+/** "18 Dec 2026, 09:30 UTC". For moments that people compare with logs. On a screen: `LocalTime`, in the chosen time zone. */
+export function formatDateTime(date: Date | string, timeZone = "UTC"): string {
+  return formatIn(DATE_TIME, timeZone, date);
 }
 
 const agoFormat = new Intl.RelativeTimeFormat("en-GB", { numeric: "auto" });

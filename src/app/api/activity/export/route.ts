@@ -8,7 +8,8 @@ import { activityParamsSchema, toActivityFilter } from "@/lib/validation/activit
 /** The activity log of the own tenant as a CSV file. */
 export const GET = withPermissionAndRateLimit(["tenant:activity"], async (request, user) => {
   const params = activityParamsSchema.parse(Object.fromEntries(request.nextUrl.searchParams));
-  const entries = await exportActivity((await getActiveTenant(user)).id, toActivityFilter(params));
+  const tenant = await getActiveTenant(user);
+  const entries = await exportActivity(tenant.id, toActivityFilter(params, undefined, tenant.timeZone));
   const file = toCsvFile([
     ["When (UTC)", "Who", "Action", "What", "Notes"],
     ...entries.map(({ createdAt, actor, action, summary, notes }) => [createdAt.toISOString(), actor, action, summary, notes]),

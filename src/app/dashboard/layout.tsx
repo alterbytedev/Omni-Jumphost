@@ -5,6 +5,7 @@ import { isImpersonated, requireVerifiedAuth } from "@/lib/server/auth";
 import { getPermissions } from "@/lib/server/permissions";
 import { Breadcrumb, Navbar, SettingsTabs, Sidebar } from "@/components/layout";
 import { QueryProvider } from "@/components/providers/query-provider";
+import { TimeZoneProvider } from "@/components/providers/time-zone-provider";
 import { TenantWordsProvider } from "@/components/providers/tenant-words-provider";
 import { InvitesForMe } from "@/components/dashboard/tenant/InvitesForMe";
 import { listNotifications } from "@/lib/server/services/notification.service";
@@ -46,6 +47,7 @@ export default async function DashboardLayout({
 
   return (
     <TenantWordsProvider multiTenant={multiTenant}>
+      <TimeZoneProvider timeZone={tenant?.timeZone}>
       {/* Another tenant starts all of it again: nothing fetched or typed for the old one stays.
           Around the bell too, so a page can tell it that there is news. */}
       <QueryProvider key={tenant?.id ?? "none"}>
@@ -82,6 +84,7 @@ export default async function DashboardLayout({
           </div>
         </div>
       </QueryProvider>
+      </TimeZoneProvider>
     </TenantWordsProvider>
   );
 }

@@ -8,7 +8,8 @@ import { CodeBlock, CopyButton, DescriptionList, Disclosure, Link } from "@/comp
 import { buildErrorReport } from "@/lib/error-report";
 import { requirePageAccess } from "@/lib/server/auth";
 import { getErrorIssue } from "@/lib/server/services/error.service";
-import { cn, formatDateTime } from "@/lib/utils";
+import { cn } from "@/lib/utils";
+import { LocalTime } from "@/components/providers/time-zone-provider";
 import packageJson from "../../../../../../package.json";
 
 export const metadata: Metadata = { title: "Error" };
@@ -74,7 +75,7 @@ export default async function ErrorPage({
             items={[
               { label: "Status", value: <ErrorStatus resolved={issue.resolvedAt !== null} /> },
               { label: "Times", value: issue.count },
-              { label: "First seen", value: formatDateTime(issue.firstSeenAt) },
+              { label: "First seen", value: <LocalTime value={issue.firstSeenAt} /> },
               { label: "User", value: event.userEmail ?? (event.userId ? "Removed user" : "Not signed in") },
               { label: "Address", value: event.path ?? "Unknown" },
               { label: "Where", value: [...new Set([issue.source, event.kind])].join(", ") },
@@ -95,7 +96,7 @@ export default async function ErrorPage({
                       item.id === event.id && "bg-primary-soft"
                     )}
                   >
-                    <span className="block">{formatDateTime(item.createdAt)}</span>
+                    <span className="block"><LocalTime value={item.createdAt} /></span>
                     <span className="block truncate text-xs text-muted-foreground">
                       {item.userEmail ?? "Not signed in"}
                     </span>

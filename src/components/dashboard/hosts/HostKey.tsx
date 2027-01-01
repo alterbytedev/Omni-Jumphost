@@ -5,11 +5,11 @@ import { toast } from "sonner";
 import { Button, ConfirmDialog } from "@/components/ui";
 import { loadHostKey, trustHostKey } from "@/lib/server/host-actions";
 import type { KnownHostKey } from "@/lib/types";
-import { formatDateTime } from "@/lib/utils";
+import { LocalTime } from "@/components/providers/time-zone-provider";
 
 const Fingerprint = ({ label, type, fingerprint, at }: { label: string; type: string; fingerprint: string; at: string }) => (
   <div>
-    <dt className="text-muted-foreground">{label}: {type}, {formatDateTime(at)}</dt>
+    <dt className="text-muted-foreground">{label}: {type}, <LocalTime value={at} /></dt>
     <dd className="font-mono text-xs wrap-anywhere">{fingerprint}</dd>
   </div>
 );

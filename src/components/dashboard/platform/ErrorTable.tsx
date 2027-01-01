@@ -3,7 +3,7 @@
 import { Link, ServerTable, Status, type DataTableColumn } from "@/components/ui";
 import { useServerTable } from "@/hooks";
 import type { ErrorIssueRow, FromApi } from "@/lib/types";
-import { formatDateTime } from "@/lib/utils";
+import { LocalTime } from "@/components/providers/time-zone-provider";
 
 type Row = FromApi<ErrorIssueRow>;
 
@@ -53,7 +53,7 @@ const columns: DataTableColumn<Row>[] = [
     header: "Last seen",
     mobile: "hidden",
     sortable: true,
-    cell: (issue) => formatDateTime(issue.lastSeenAt),
+    cell: (issue) => <LocalTime value={issue.lastSeenAt} />,
   },
   {
     key: "status",

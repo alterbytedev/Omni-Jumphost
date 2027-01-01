@@ -5,7 +5,7 @@ import { ListChecks, Pause, Play, RotateCcw } from "lucide-react";
 import { Button, ConfirmDialog, EmptyState, Progress, Skeleton, Status } from "@/components/ui";
 import type { useBackgroundTasks } from "@/hooks";
 import type { BackgroundTaskStatus } from "@/lib/types";
-import { formatDateTime } from "@/lib/utils";
+import { LocalTime } from "@/components/providers/time-zone-provider";
 
 const STATES: Record<BackgroundTaskStatus, { label: string; tone: "neutral" | "success" | "warning" | "destructive"; bar?: "success" | "warning" | "destructive" }> = {
   running: { label: "Running", tone: "neutral" },
@@ -31,7 +31,7 @@ export function TaskList({ tasks, isLoading, isBusy, change }: Omit<ReturnType<t
             <li key={id} className="grid gap-x-6 gap-y-2 px-4 py-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)_12rem] sm:items-center">
               <div className="min-w-0">
                 <p className="truncate font-medium">{title}</p>
-                <p className="text-xs text-muted-foreground">{formatDateTime(createdAt)}</p>
+                <p className="text-xs text-muted-foreground"><LocalTime value={createdAt} /></p>
               </div>
               <div className="min-w-0">
                 <div className="flex justify-between gap-4">

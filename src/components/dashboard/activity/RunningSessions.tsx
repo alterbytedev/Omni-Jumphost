@@ -8,7 +8,7 @@ import { Badge, Button, Form, FormField, Input, Modal, ModalActions, SubmitButto
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { endSession } from "@/lib/server/session-actions";
 import type { RunningSession } from "@/lib/types";
-import { formatDateTime } from "@/lib/utils";
+import { LocalTime } from "@/components/providers/time-zone-provider";
 import { endSessionSchema } from "@/lib/validation/session";
 
 const TYPES: Record<string, string> = { ssh: "SSH", telnet: "Telnet", rdp: "RDP", "browser-public": "Public browser", "browser-private": "Private browser" };
@@ -46,7 +46,7 @@ export function RunningSessions({ sessions, canEnd }: { sessions: RunningSession
           <TableBody>
             {sessions.map((session) => (
               <TableRow key={session.id}>
-                <TableCell label="Since" className="whitespace-nowrap text-muted-foreground">{formatDateTime(session.since)}</TableCell>
+                <TableCell label="Since" className="whitespace-nowrap text-muted-foreground"><LocalTime value={session.since} /></TableCell>
                 <TableCell label="Who" className="font-medium wrap-anywhere">{session.who}</TableCell>
                 <TableCell label="Host" className="wrap-anywhere">
                   {session.host} <span className="text-muted-foreground">{TYPES[session.type] ?? session.type}</span>

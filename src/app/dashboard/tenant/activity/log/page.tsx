@@ -11,7 +11,7 @@ import { listActivity, readLogRetention } from "@/lib/server/services/activity.s
 import { readCopyErrors } from "@/lib/server/services/recording-copy.service";
 import { getActiveTenant } from "@/lib/server/tenant";
 import { buttonVariants } from "@/lib/button-variants";
-import { formatDateTime } from "@/lib/utils";
+import { LocalTime } from "@/components/providers/time-zone-provider";
 import { activityParamsSchema, toActivityFilter, toActivityQuery } from "@/lib/validation/activity";
 
 export const metadata: Metadata = { title: "Activity log" };
@@ -32,7 +32,7 @@ export default async function ActivityLogPage({
   const isFiltered = Object.keys(query).length > 0;
   const pageLink = (cursor: Record<string, string>) => `?${new URLSearchParams({ ...query, ...cursor })}`;
   const [{ items, olderCursor, newerCursor }, retention] = await Promise.all([
-    listActivity(tenant.id, { before, after }, toActivityFilter(params)),
+    listActivity(tenant.id, { before, after }, toActivityFilter(params, undefined, tenant.timeZone)),
     readLogRetention(tenant.id),
   ]);
 
@@ -67,7 +67,7 @@ export default async function ActivityLogPage({
             {items.map((entry) => (
               <TableRow key={entry.id}>
                 <TableCell label="When" className="whitespace-nowrap text-muted-foreground">
-                  {formatDateTime(entry.createdAt)}
+                  <LocalTime value={entry.createdAt} />
                 </TableCell>
                 <TableCell label="Who" className="font-medium wrap-anywhere">
                   {entry.actor}

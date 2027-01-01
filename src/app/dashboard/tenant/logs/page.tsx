@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { RecordingSettings } from "@/components/dashboard/platform/RecordingSettings";
 import { RecordingStorage } from "@/components/dashboard/platform/RecordingStorage";
-import { LogSettings, SessionLimitSettings } from "@/components/dashboard/tenant/TenantForms";
+import { LogSettings, SessionLimitSettings, TimeZoneSettings } from "@/components/dashboard/tenant/TenantForms";
 import { Page } from "@/components/layout/Page";
 import { requirePageAccess } from "@/lib/server/auth";
 import { getPermissions } from "@/lib/server/permissions";
@@ -26,7 +26,8 @@ export default async function LogsPage() {
   ]);
 
   return (
-    <Page title="Logs" description="What is recorded, how long it is kept, and when sessions end.">
+    <Page title="Logs" description="What is recorded, how long it is kept, when sessions end, and the time zone.">
+      {canManage && <TimeZoneSettings timeZone={tenant.timeZone} />}
       {recording && <RecordingSettings settings={recording} />}
       {isSiteAdmin && <RecordingStorage storage={storage} isAvailable={canStore()} />}
       {retention !== undefined && <LogSettings days={retention} />}

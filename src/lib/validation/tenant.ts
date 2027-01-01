@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { TIME_ZONE_VALUES } from "@/lib/time-zones";
 import { TENANT_ROLES } from "@/lib/rbac";
 import { emailSchema } from "./user";
 
@@ -30,6 +31,8 @@ export const memberRoleSchema = z.object({ role: z.enum(TENANT_ROLES, "Choose a 
 export const logRetentionSchema = z.object({
   days: z.number("Enter a number").int("Use a whole number").min(1, "Use 1 to 3650").max(3650, "Use 1 to 3650"),
 });
+
+export const timeZoneSchema = z.object({ timeZone: z.enum(TIME_ZONE_VALUES, "Choose a time zone") });
 
 const minutes = z.number("Enter a number").int("Use a whole number").min(0, "Use 0 to 10080").max(10_080, "Use 0 to 10080");
 
