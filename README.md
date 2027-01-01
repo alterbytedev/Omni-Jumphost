@@ -1,14 +1,85 @@
+<div align="center">
+
+<img src="src/app/icon.svg" alt="Alterbyte" width="84">
+
 # Omni Jumphost
 
-A jump host in the browser: SSH, Telnet, RDP, file transfer and browsers on the jump host, without a client on your
-computer. People sign in, and see only the hosts that were granted to them.
+**SSH, Telnet, RDP and browsers on your network, from one web page.**<br>
+No client to install, no passwords to hand out, and a record of who did what.
 
-[Screenshots](features/README.md) · [Install](#install) · [Behind Nginx](#behind-an-nginx-load-balancer) · [Ports](#ports-for-the-firewall) ·
-[Develop](#development) · [Tests](#tests) · [Documentation](#documentation)
+[![CI](https://github.com/alterbytedev/prisma-jumphost/actions/workflows/ci.yml/badge.svg)](https://github.com/alterbytedev/prisma-jumphost/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/alterbytedev/prisma-jumphost)](https://github.com/alterbytedev/prisma-jumphost/releases)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE)
+![Self-hosted](https://img.shields.io/badge/self--hosted-Docker-2496ED?logo=docker&logoColor=white)
+
+[**Install**](#install) · [First steps](#first-steps) · [Features](#features) · [Screenshots](features/README.md) · [Security](#security) · [Troubleshooting](#troubleshooting)
 
 ![All hosts of Omni Jumphost, in folders](features/images/hosts.png)
 
-All screens: [features](features/README.md).
+</div>
+
+## What is it
+
+Omni Jumphost is a **jump host** (bastion) that you run on your own server. Your team opens a web page, signs in, and
+connects to the servers, switches, Windows machines and internal websites that you granted to them. The jump host signs
+in to the target with the saved login, which never reaches the browser of the person.
+
+It is for IT, network and operations teams, and for anyone who lets vendors or new colleagues into a network.
+
+| Without it | With Omni Jumphost |
+| --- | --- |
+| Each person installs an SSH client, an RDP client and a file transfer tool | A web browser is enough |
+| Passwords of servers are shared in chats and spreadsheets | Saved encrypted, people connect without seeing them |
+| Nobody knows who was on the switch last night | Notes before each connect, an activity log and session recordings |
+| Removing someone means changing passwords | Remove their access in one place |
+
+## How it works
+
+```mermaid
+flowchart LR
+    U([Your browser]) -->|HTTPS| J
+    subgraph J[Your jump host]
+        A[Web app<br/>sign-in, access, logs] -.->|one-time ticket| G[Gateway]
+    end
+    G -->|SSH, Telnet| H[Servers and devices]
+    G -->|RDP| W[Windows]
+    G --> B[Browsers on the jump host]
+    B --> S[Internal websites]
+```
+
+## Features
+
+| | |
+| --- | --- |
+| 🖥️ **Every protocol in the browser** | SSH (also old devices, when allowed), Telnet, RDP, and private or shared browsers that run on the jump host |
+| 🗂️ **Hosts that stay tidy** | Folders, favorites, search with Ctrl K, reachability dots, CSV import and export |
+| 🔑 **No passwords to share** | Passwords and SSH keys saved encrypted, one shared key list, or ask at each connect |
+| 👥 **Access that you control** | Per person or group, for a host or a folder, with a last day. One-time links, no email needed |
+| 🛡️ **Sign-in** | [Second step and passkeys](./docs/guide/sign-in-security.md), single sign-on with another website |
+| 🎬 **Records** | Terminal and screen recordings, activity, security and error logs, copies to S3, SFTP, SMB or WebDAV |
+| 👀 **Live view** | Admins see what runs, watch a session without touching it, and end it |
+| 📁 **Files** | File Explorer over SCP, SFTP and SMB, a drive in Windows, clipboard for text |
+| ⚡ **Comfort** | Several sessions side by side, a new window, always-on terminals, light and dark |
+| ⚠️ **Safety net** | Production marks, and a question before commands such as `reload` or `rm -rf` |
+
+## Screenshots
+
+| SSH terminal | Windows over RDP |
+| --- | --- |
+| ![An SSH terminal](features/images/ssh.png) | ![A remote desktop](features/images/rdp.png) |
+| **A browser on the jump host** | **Recordings and activity** |
+| ![A private browser](features/images/browser-private.png) | ![The recordings](features/images/activity.png) |
+
+More, with an explanation of each: [features](features/README.md).
+
+## Requirements
+
+| | |
+| --- | --- |
+| **Server** | Linux with `sudo`: Debian 13 (the install script also takes Ubuntu) |
+| **Size** | We suggest 2 CPU, 4 GB of memory and 20 GB of disk. The idle containers use about 400 MB; each browser on the jump host may take up to 1.25 GB more |
+| **Network** | One inbound TCP port (default 10002), and the [ports to your targets](#ports-for-the-firewall) |
+| **For the users** | A current web browser |
 
 ## Install
 
@@ -41,6 +112,27 @@ the server itself, so the browser warns once. From another computer, open a tunn
 
 A new version: `git pull && sudo docker compose up -d --build`. Stop: `sudo docker compose down`, with `-v` the
 database is deleted too. Everything else: [the gateway guide](./docs/guide/gateway.md).
+
+## First steps
+
+1. Open the page. **The first visitor makes the super admin account**, so do this right after the install.
+2. Add a host: **All Hosts → Add**. Choose SSH, Telnet, RDP or a browser, and put it in a folder.
+3. Add a person, and send them the one-time link to choose a password.
+4. Give them access: **Access** in the menu of a host or a folder.
+5. In **Settings → Logs**, choose what is recorded and how long it is kept.
+6. Set up a [backup](#backup-and-update), and keep a copy of `services/gateway/.env` on another machine.
+
+## Backup and update
+
+```bash
+sudo ./scripts/backup-jumphost.sh                     # database, settings file and saved host keys
+sudo FILES=1 ./scripts/backup-jumphost.sh             # also people's files and the screen recordings
+sudo ./scripts/backup-jumphost.sh restore <folder>    # replaces the database and the host keys
+git pull && sudo ./scripts/install-jumphost.sh        # new version, makes a backup first
+```
+
+Without `VAULT_KEY` from the settings file, no saved password can be read. **Settings → Health** shows whether the
+database, gateway, browser service, disk and key are fine. More: [gateway guide](./docs/guide/gateway.md#backup-update-and-health).
 
 ## Behind an Nginx load balancer
 
@@ -90,7 +182,6 @@ server {
 - Make your account before others can reach the address, or limit who can until you have.
 - Run **one** jump host behind it: open sessions live in its gateway.
 
-
 ## Ports for the firewall
 
 The jump host is the only machine that talks to the servers and devices. Each line is a connection that the **source
@@ -113,21 +204,34 @@ opens**; answers come back on the same connection, so a stateful firewall needs 
   publishes a port, by default on `127.0.0.1` (`BIND_ADDRESS`): no firewall rule is needed for them.
 - Installing and updating also needs TCP 443 outbound from the jump host, for container images and packages.
 
-## Features
+## Security
 
-| Area | Included |
+- Passwords of people are hashed with Argon2id. Passwords and SSH keys of hosts are encrypted with `VAULT_KEY`.
+- The SSH key of a host, and the certificate of an RDP server, are saved at the first connection and checked after it.
+- Screen recordings and the files of people are **not encrypted** on disk, and Telnet encrypts nothing.
+- Do not put it on the open internet without need: a VPN or an address list in front is much safer.
+
+Before you run it for real, read [SECURITY.md](./SECURITY.md), also for how to report a weak spot.
+
+## Good to know
+
+- A jump host has **one** address for sign-in and sessions. More names can be listed in `MORE_URLS`.
+- A path such as `example.com/jump` is not supported: use a domain or subdomain.
+- Run **one** instance: open sessions live in its gateway, and a restart of it ends them.
+- The warning before dangerous commands prevents slips. It is not a security control.
+
+## Troubleshooting
+
+| You see | Do this |
 | --- | --- |
-| **Hosts** | SSH (also old devices, when allowed), Telnet, RDP, and public or private browsers on the jump host, in folders and tabs, with CSV import and export |
-| **Sessions** | Several at once, in a new window, and always-on for SSH and Telnet, an admin sees what runs and ends it, idle and duration limits |
-| **Files** | File Explorer over SCP, SFTP and SMB, and a drive in Windows |
-| **Access** | Grants per person or group, for a host or a folder, with a last day |
-| **Accounts** | Set up in the browser. A new person gets a one-time link to choose a password, without email. [Second step and passkeys](./docs/guide/sign-in-security.md) |
-| **Records** | SSH and Telnet sessions are recorded, input and output, and the screens of RDP and browsers when a super admin turns that on, kept as long as the admin sets. Recordings & logs: who connected to which host, with the notes typed before connecting, who was refused and who changed what, with CSV export. Also a security log and an error log |
-| **Screen** | Light and dark, for desktop and phone, times in the time zone you choose |
+| A certificate warning | Normal without a load balancer: the certificate is made on your server |
+| `Client sent an HTTP request to an HTTPS server` | Set `SITE_ADDRESS=http://:10002`, see [Nginx](#behind-an-nginx-load-balancer) |
+| `Sessions do not work at this address` | Open the address in `PUBLIC_URL`, or add yours to `MORE_URLS` and restart |
+| The installer says the port is in use | Run it again and choose another port |
+| RDP works, but File Explorer shows no Windows files | Allow TCP 445 from the jump host to the server |
+| A host does not connect | The page shows the steps: name, port, host identity, sign-in |
 
-Passwords of people are hashed with Argon2id, passwords and SSH private keys of hosts are encrypted with `VAULT_KEY`. The key of an SSH
-host and the certificate of an RDP server are saved on the first connection and checked on every next one.
-
+Logs of the jump host: `sudo docker compose logs -f app gateway` in `services/gateway`.
 
 ## Development
 
@@ -152,7 +256,6 @@ Sign in with `admin@admin.com` / `admin123`, only on your own computer. Sessions
 AI agents start at [AGENTS.md](./AGENTS.md) and pick a skill by themselves: `build-feature`, `next-task`,
 `review-change`, `fix-bug`, `connect-system` or `security-audit`. See
 [Working with AI agents](./docs/guide/ai-agents.md).
-
 
 ## Security audit
 
