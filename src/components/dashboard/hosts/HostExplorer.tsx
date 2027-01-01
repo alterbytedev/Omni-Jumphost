@@ -2,8 +2,8 @@
 
 import { useState } from "react";
 import { toast } from "sonner";
-import { ChevronDown, ChevronRight, ChevronsDownUp, ChevronsUpDown, Download, Folder, FolderOpen, FolderPlus, Pencil, Plug, Plus, Search, SlidersHorizontal, Trash2, Users, Upload } from "lucide-react";
-import { Button, Callout, ConfirmDialog, Form, FormField, Input, Modal, ModalActions, PasswordInput, Status, SubmitButton } from "@/components/ui";
+import { ChevronDown, ChevronRight, ChevronsDownUp, ChevronsUpDown, Download, Folder, FolderOpen, FolderPlus, Plug, Plus, Search, Upload } from "lucide-react";
+import { Button, Callout, ConfirmDialog, DropdownMenuItem, Form, FormField, Input, Modal, ModalActions, PasswordInput, Status, SubmitButton } from "@/components/ui";
 import { ButtonLink } from "@/components/ui/button-link";
 import { Link } from "@/components/ui/link";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -16,11 +16,13 @@ import type { GrantTarget } from "@/lib/validation/grant";
 import { PROTOCOL_NAMES, folderSchema, type HostProtocol } from "@/lib/validation/host";
 import { passwordConfirmSchema } from "@/lib/validation/user";
 import { AccessPanel } from "../access/AccessPanel";
+import { DisableBrowserDialog } from "./DisableBrowserDialog";
 import { HostForms } from "./HostForms";
+import { HostMenuItems, RowMenu, type HostActions } from "./HostMenu";
 import { ImportCsvDialog } from "./ImportCsv";
 import { HostSettings } from "./HostSettings";
 import { PROTOCOL_ICONS } from "./protocol-icons";
-import { connectSession, useSessions } from "./session-store";
+import { connectSession, openAnother, showInAddress, useSessions } from "./session-store";
 
 const address = (id: string) => `/dashboard/hosts?host=${id}`;
 
@@ -113,6 +115,7 @@ export function HostExplorer({ hosts, folders, canManage, canGrant }: { hosts: H
   const [addIn, setAddIn] = useState("");
   const [remove, setRemove] = useState<HostInfo>();
   const [isImporting, setIsImporting] = useState(false);
+  const [disable, setDisable] = useState<HostInfo>();
   const sessions = useSessions();
 
   const all = allFolders([...folders, ...hosts.map(({ folder }) => folder)]);
@@ -126,6 +129,17 @@ export function HostExplorer({ hosts, folders, canManage, canGrant }: { hosts: H
       if (!next.delete(path)) next.add(path);
       return next;
     });
+
+  const actions: HostActions = {
+    canManage,
+    canGrant,
+    another: (id) => showInAddress(openAnother(id)),
+    access: ({ id, label }) => setAccess({ target: { hostId: id }, name: label }),
+    disable: setDisable,
+    settings: setSettingsOf,
+    edit: setChange,
+    remove: setRemove,
+  };
 
   function addHostIn(folder: string) {
     setAddIn(folder);
@@ -184,11 +198,15 @@ export function HostExplorer({ hosts, folders, canManage, canGrant }: { hosts: H
                     <TableCell className="whitespace-nowrap text-muted-foreground max-sm:hidden">{count === 1 ? "1 host" : `${count} hosts`}</TableCell>
                     <TableCell>
                       <div className="flex justify-end gap-1">
-                        {canManage && <Button variant="ghost" size="icon-xs" aria-label={`Add a host in ${path}`} title="Add host here" onClick={() => addHostIn(path)}><Plus /></Button>}
-                        {canManage && <Button variant="ghost" size="icon-xs" aria-label={`New folder in ${path}`} title="New folder inside" onClick={() => setFolderChange({ parent: path })}><FolderPlus /></Button>}
-                        {canGrant && <Button variant="ghost" size="icon-xs" aria-label={`Access to the folder ${path}`} title="Access" onClick={() => setAccess({ target: { folder: path }, name: path })}><Users /></Button>}
-                        {canManage && <Button variant="ghost" size="icon-xs" aria-label={`Rename the folder ${path}`} title="Rename" onClick={() => setFolderChange({ path })}><Pencil /></Button>}
-                        {canManage && <Button variant="ghost" size="icon-xs" className="text-destructive" aria-label={`Delete the folder ${path}`} title="Delete with all in it" onClick={() => setDoomed(path)}><Trash2 /></Button>}
+                        {(canManage || canGrant) && (
+                          <RowMenu label={`More for the folder ${path}`}>
+                            {canManage && <DropdownMenuItem onClick={() => addHostIn(path)}>Add host here</DropdownMenuItem>}
+                            {canManage && <DropdownMenuItem onClick={() => setFolderChange({ parent: path })}>New folder inside</DropdownMenuItem>}
+                            {canGrant && <DropdownMenuItem onClick={() => setAccess({ target: { folder: path }, name: path })}>Access</DropdownMenuItem>}
+                            {canManage && <DropdownMenuItem onClick={() => setFolderChange({ path })}>Rename</DropdownMenuItem>}
+                            {canManage && <DropdownMenuItem variant="destructive" onClick={() => setDoomed(path)}>Delete with all in it</DropdownMenuItem>}
+                          </RowMenu>
+                        )}
                       </div>
                     </TableCell>
                   </TableRow>
@@ -211,15 +229,9 @@ export function HostExplorer({ hosts, folders, canManage, canGrant }: { hosts: H
                   <TableCell>
                     <div className="flex justify-end gap-1">
                       <ButtonLink href={address(host.id)} onClick={() => connectSession(host.id)} variant="outline" size="xs" aria-label={`Connect to ${host.label}`}><Plug />Connect</ButtonLink>
-                      {canGrant && <Button variant="ghost" size="icon-xs" aria-label={`Access to ${host.label}`} title="Access" onClick={() => setAccess({ target: { hostId: host.id }, name: host.label })}><Users /></Button>}
-                      {canManage ? (
-                        <>
-                          <Button variant="ghost" size="icon-xs" aria-label={`Edit ${host.label}`} title="Edit" onClick={() => setChange(host)}><Pencil /></Button>
-                          <Button variant="ghost" size="icon-xs" className="text-destructive" aria-label={`Delete ${host.label}`} title="Delete" onClick={() => setRemove(host)}><Trash2 /></Button>
-                        </>
-                      ) : (
-                        <Button variant="ghost" size="icon-xs" aria-label={`Settings of ${host.label}`} title="Settings" onClick={() => setSettingsOf(host)}><SlidersHorizontal /></Button>
-                      )}
+                      <RowMenu label={`More for ${host.label}`}>
+                        <HostMenuItems host={host} actions={actions} />
+                      </RowMenu>
                     </div>
                   </TableCell>
                 </TableRow>
@@ -238,6 +250,7 @@ export function HostExplorer({ hosts, folders, canManage, canGrant }: { hosts: H
       />
       {canManage && <ImportCsvDialog open={isImporting} onClose={() => setIsImporting(false)} />}
       <AccessPanel target={access?.target} name={access?.name ?? ""} onClose={() => setAccess(undefined)} />
+      <DisableBrowserDialog host={disable} onClose={() => setDisable(undefined)} />
       <HostSettings host={settingsOf} onClose={() => setSettingsOf(undefined)} />
       <HostForms change={change} remove={remove} folder={addIn} onClose={() => { setChange(undefined); setRemove(undefined); }} />
     </div>

@@ -10,9 +10,10 @@ import type { HostProtocol } from "@/lib/validation/host";
 import { AccessPanel } from "../access/AccessPanel";
 import { DisableBrowserDialog } from "./DisableBrowserDialog";
 import { HostForms } from "./HostForms";
+import { HostMenuItems } from "./HostMenu";
 import { HostSettings } from "./HostSettings";
 import { PROTOCOL_ICONS } from "./protocol-icons";
-import { connectSession, hostOf, openAnother, openWindow, showInAddress, useSessions } from "./session-store";
+import { connectSession, hostOf, openAnother, showInAddress, useSessions } from "./session-store";
 
 const HOSTS_PATH = "/dashboard/hosts";
 /** Apart from the ids of hosts, which have no slash. */
@@ -58,7 +59,7 @@ function toTree(hosts: readonly HostInfo[], empty: readonly string[], isLive: (i
   return { nodes: top, folderIds: (isGrouped ? [...paths, ""] : paths).map(folderId) };
 }
 
-/** The hosts in the sidebar. A click opens a session; a right-click has the rest. */
+/** The hosts in the sidebar, everywhere but on the list of All Hosts. A click opens a session; a right-click has the rest. */
 export function HostTree({ hosts, folders = [], canManage, canGrant }: { hosts: readonly HostInfo[]; folders?: readonly string[]; canManage: boolean; canGrant: boolean }) {
   const [access, setAccess] = useState<{ target: GrantTarget; name: string }>();
   const router = useRouter();
@@ -88,6 +89,9 @@ export function HostTree({ hosts, folders = [], canManage, canGrant }: { hosts: 
     if (pathname === HOSTS_PATH) showInAddress(tab);
     else router.push(`${HOSTS_PATH}?host=${tab}`);
   }
+
+  // All Hosts shows the same tree, larger: once is enough. A session on that page takes its place.
+  if (pathname === HOSTS_PATH && !wanted) return null;
 
   return (
     <>
@@ -119,18 +123,10 @@ export function HostTree({ hosts, folders = [], canManage, canGrant }: { hosts: 
           return host ? (
             <>
               <DropdownMenuItem onClick={() => choose(id)}>Connect</DropdownMenuItem>
-              {host.type === "browser-private" && <DropdownMenuItem onClick={() => another(id)}>Open another</DropdownMenuItem>}
-              <DropdownMenuItem onClick={() => openWindow(id)}>Connect in a new window</DropdownMenuItem>
-              {canGrant && <DropdownMenuItem onClick={() => setAccess({ target: { hostId: id }, name: host.label })}>Access</DropdownMenuItem>}
-              {host.running?.canDisable && <DropdownMenuItem variant="destructive" onClick={() => setDisable(host)}>Disable public browser</DropdownMenuItem>}
-              {canManage ? (
-                <>
-                  <DropdownMenuItem onClick={() => setChange(host)}>Edit</DropdownMenuItem>
-                  <DropdownMenuItem variant="destructive" onClick={() => setRemove(host)}>Delete</DropdownMenuItem>
-                </>
-              ) : (
-                <DropdownMenuItem onClick={() => setSettingsOf(host)}>Settings</DropdownMenuItem>
-              )}
+              <HostMenuItems
+                host={host}
+                actions={{ canManage, canGrant, another, access: ({ label }) => setAccess({ target: { hostId: id }, name: label }), disable: setDisable, settings: setSettingsOf, edit: setChange, remove: setRemove }}
+              />
             </>
           ) : null;
         }}
