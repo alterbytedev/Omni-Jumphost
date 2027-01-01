@@ -1,3 +1,5 @@
+import { formatDateTime } from "@/lib/utils";
+
 /** The time zone that an admin chose for the screens. Stored times stay UTC. */
 
 export const DEFAULT_TIME_ZONE = "UTC";
@@ -42,4 +44,9 @@ export function fromLocalTime(value: string, timeZone: string): Date {
   // Twice: the first guess can be on the other side of a change to summer time.
   const guess = asUtc - offsetAt(asUtc, timeZone);
   return new Date(asUtc - offsetAt(guess, timeZone));
+}
+
+/** The time that ends a stored log text, such as "… of 18 Dec 2026, 09:30 UTC", shown in the chosen zone. */
+export function summaryInZone(summary: string, timeZone: string): string {
+  return summary.replace(/\d{1,2} [A-Z][a-z]{2,3} \d{4}, \d{2}:\d{2} UTC$/, (time) => formatDateTime(new Date(time.replace(",", "")), timeZone));
 }

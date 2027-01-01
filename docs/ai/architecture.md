@@ -36,7 +36,7 @@ who signs up is in it, and no text says "tenant": `src/lib/tenant-words.ts` has 
 | `src/lib/dates.ts` | Days as text (`Day`): `addDays`, `addMonths`, `toDay`, names of days and months |
 | `src/lib/files.ts`, `csv.ts`, `upload.ts` | Size and kind of a file, `parseCsv` and `downloadCsv`, `uploadFile` with progress |
 | `src/lib/rich-text.ts` | What text with formatting can hold, and `getPlainText` |
-| `src/lib/time-zones.ts` | The time zones a tenant can choose for its screens (`TIME_ZONES`), and `fromLocalTime` for a typed time. A stored moment on a screen is a `LocalTime` (`providers/time-zone-provider.tsx`); in a sentence of the server, pass `tenant.timeZone` to `formatDateTime` |
+| `src/lib/time-zones.ts` | The time zones a tenant can choose for its screens (`TIME_ZONES`), `fromLocalTime` for a typed time and `summaryInZone` for the time inside a stored log text. A stored moment on a screen is a `LocalTime` (`providers/time-zone-provider.tsx`); in a sentence of the server, pass `tenant.timeZone` to `formatDateTime` |
 | `src/lib/typed-lines.ts` | `typedLines`: the lines typed in a recorded terminal session |
 | `src/lib/transcript.ts` | `lastOutput`: the end of a recorded terminal that a browser shows (`SHOWN_LINES`); `plainText`: all of it for a .txt file |
 | `src/lib/server/ssh-key.ts` | SSH keys in the formats of OpenSSH: `newKeyPair`, `publicKeyOf` |

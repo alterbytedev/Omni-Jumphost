@@ -1,3 +1,4 @@
+import { summaryInZone as inZone } from "@/lib/time-zones";
 import { describe, expect, it } from "vitest";
 import { fromLocalTime, TIME_ZONES } from "@/lib/time-zones";
 import { formatDate, formatDateTime } from "@/lib/utils";
@@ -28,5 +29,16 @@ describe("time zones", () => {
   it("offers only zones that exist, and refuses others", () => {
     for (const { value } of TIME_ZONES) expect(() => formatDateTime(moment, value)).not.toThrow();
     expect(timeZoneSchema.safeParse({ timeZone: "Mars/Base" }).success).toBe(false);
+  });
+});
+
+describe("summaryInZone", () => {
+  it("shows the time at the end of a log text in the zone, also in September", () => {
+    expect(inZone("viewed the session of a@b.co of 31 Dec 2026, 20:30 UTC", "Asia/Jakarta")).toBe("viewed the session of a@b.co of 1 Jan 2027, 03:30 GMT+7");
+    expect(inZone("viewed of 1 Sept 2026, 00:00 UTC", "Asia/Jakarta")).toBe("viewed of 1 Sept 2026, 07:00 GMT+7");
+  });
+
+  it("leaves other texts as they are", () => {
+    expect(inZone("imported 5 hosts from a CSV file", "Asia/Jakarta")).toBe("imported 5 hosts from a CSV file");
   });
 });

@@ -14,6 +14,7 @@ import { buttonVariants } from "@/lib/button-variants";
 import { cn } from "@/lib/utils";
 import { LocalTime } from "@/components/providers/time-zone-provider";
 import { activityParamsSchema, toActivityFilter, toActivityQuery } from "@/lib/validation/activity";
+import { summaryInZone } from "@/lib/time-zones";
 
 export const metadata: Metadata = { title: "Activity log" };
 
@@ -74,7 +75,7 @@ export default async function ActivityLogPage({
                   {entry.actor}
                 </TableCell>
                 <TableCell label="What" className="wrap-anywhere">
-                  {entry.summary}
+                  {summaryInZone(entry.summary, tenant.timeZone)}
                   {entry.recordingId && (
                     <Link href={`/dashboard/tenant/activity/${entry.recordingId}`} className="ml-2 font-medium text-primary hover:underline">View session</Link>
                   )}
