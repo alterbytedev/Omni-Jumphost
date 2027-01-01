@@ -114,7 +114,7 @@ function nextTo(tenantId: string, edge: { createdAt: Date; id: string }, directi
 }
 
 /** The same filter as in `nextTo`, for a query of Prisma. */
-function matching(tenantId: string, { type, from, to }: ActivityFilter): Prisma.ActivityLogWhereInput {
+export function matching(tenantId: string, { type, from, to }: ActivityFilter): Prisma.ActivityLogWhereInput {
   const session = { action: { startsWith: "session." } };
   return {
     tenantId,

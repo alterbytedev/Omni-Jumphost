@@ -1,6 +1,6 @@
 import "server-only";
 
-import { open, rm } from "node:fs/promises";
+import { open, rm, stat } from "node:fs/promises";
 import { join } from "node:path";
 import { Readable } from "node:stream";
 import { env } from "@/config/env";
@@ -25,4 +25,14 @@ export async function openScreenRecording(id: string): Promise<{ stream: Readabl
 
 export async function removeScreenRecordings(ids: string[]): Promise<void> {
   await Promise.all(ids.flatMap((id) => pathOf(id) ?? []).map((path) => rm(path, { force: true })));
+}
+
+/** Bytes of the file, 0 when there is none. */
+export async function screenSize(id: string): Promise<number> {
+  const path = pathOf(id);
+  if (!path) return 0;
+  return stat(path).then(({ size }) => size).catch((error: NodeJS.ErrnoException) => {
+    if (error.code === "ENOENT") return 0;
+    throw error;
+  });
 }

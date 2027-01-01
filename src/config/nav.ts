@@ -68,6 +68,7 @@ const sections = [
         actions: {
           "sessions:watch": { label: "See and watch the running sessions of others", from: "admin" },
           "sessions:end": { label: "End the running session of someone", from: "admin" },
+          "records:delete": { label: "Delete recordings and lines of the activity log", from: "admin" },
         },
       },
     ],

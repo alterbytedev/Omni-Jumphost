@@ -152,6 +152,12 @@ them with a right-click on the host or in the list. A connection uses a change a
   A recorded terminal shows its last 2000 lines, so a long session still opens at once. **Typed** below it can be
   searched, and a click on a line scrolls the screen to where it ran. **Download .txt** has all of it
   as plain text (a full-screen program such as an editor comes out mixed up); who downloads is in the activity log.
+- **Size and deleting:** both lists say how much they take, and each recording its own size. Who may
+  (`records:delete`, from Admin, and the super admin) ticks rows and deletes them, deletes all that the filter shows
+  (also on other pages), or empties the list. Each time asks for their password. A recording that may still run stays.
+  Screen files and copies on the remote storage go with their recording; a copy that the storage does not remove now
+  keeps its recording in the list. A line that says who deleted stays in the activity log, also after emptying it,
+  until the time of the log is over.
 - **Remote storage:** under **Settings → Logs** a super admin can have each finished recording copied to an
   S3-compatible bucket, or an SFTP, SMB or WebDAV server, with a short how-to behind **?**. Screens go as `.guac`,
   terminals as [asciinema](https://docs.asciinema.org/manual/asciicast/v2/) `.cast` files, **not encrypted** there.

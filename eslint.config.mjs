@@ -27,6 +27,7 @@ const forbiddenServerOnlyImports = [
   "@/lib/server/services/host-import.service",
   "@/lib/server/services/ssh-key.service",
   "@/lib/server/services/session-log.service",
+  "@/lib/server/services/cleanup.service",
   "@/lib/server/services/recording-settings.service",
   "@/lib/server/services/recording-storage.service",
   "@/lib/server/services/recording-copy.service",

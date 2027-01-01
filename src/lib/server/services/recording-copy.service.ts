@@ -65,21 +65,29 @@ async function removeExpiredCopies(storage: RecordingStorage | null): Promise<vo
   await inTurn(tenants, async ({ tenantId }) => {
     const before = daysFromNow(-(await readLogRetention(tenantId)));
     const rows = await prisma.sessionRecording.findMany({ where: { tenantId, copiedAt: { not: null }, startedAt: { lt: before } }, select: { id: true, copyName: true }, take: AT_ONCE * 10 });
-    await inTurn(rows, async ({ id, copyName }) => {
-      // Without a storage, the copy stays where it was put.
-      if (storage && copyName) {
-        try {
-          await storageAnswer(await askStorage("remove", storage, { name: copyName }));
-        } catch (error) {
-          if (!(error instanceof RuleError)) throw error;
-          // The storage is off: the row stays, and a later run tries again.
-          return;
-        }
-      }
-      await removeScreenRecordings([id]);
-      await prisma.sessionRecording.deleteMany({ where: { id, tenantId } });
-    });
+    await removeCopied(tenantId, storage, rows);
   });
+}
+
+/** The copy first, then the file and the row. A copy that the storage does not remove now keeps its row. */
+export async function removeCopied(tenantId: string, storage: RecordingStorage | null, rows: readonly { id: string; copyName: string | null }[]): Promise<number> {
+  let removed = 0;
+  await inTurn([...rows], async ({ id, copyName }) => {
+    // Without a storage, the copy stays where it was put.
+    if (storage && copyName) {
+      try {
+        await storageAnswer(await askStorage("remove", storage, { name: copyName }));
+      } catch (error) {
+        if (!(error instanceof RuleError)) throw error;
+        // The storage is off: the row stays, and a later run tries again.
+        return;
+      }
+    }
+    await removeScreenRecordings([id]);
+    await prisma.sessionRecording.deleteMany({ where: { id, tenantId } });
+    removed++;
+  });
+  return removed;
 }
 
 export async function copyRecordings(): Promise<void> {

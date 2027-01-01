@@ -85,24 +85,29 @@ export async function readRecording(tenantId: string, id: string) {
 
 export const RECORDINGS_PAGE_SIZE = 25;
 
-/**
- * The recordings of a tenant, newest first. A page starts at the recording that the cursor names, so every page
- * costs the same. A cursor that finds nothing gives the first page.
- */
-export async function listRecordings(tenantId: string, { kind, range, q }: RecordingParams, { before, after }: { before?: string; after?: string } = {}) {
+/** What the filter of the list of recordings means, also for deleting what it shows. */
+export function recordingWhere(tenantId: string, { kind, range, q }: RecordingParams) {
   const from = since(range);
   const contains = { contains: q, mode: "insensitive" as const };
-  const where = {
+  return {
     tenantId,
     ...(kind !== "all" && { protocol: kind === "browser" ? { startsWith: "browser-" } : kind }),
     ...(from && { startedAt: { gte: from } }),
     ...(q && { OR: [{ actor: contains }, { hostName: contains }, { notes: contains }] }),
   };
+}
+
+/**
+ * The recordings of a tenant, newest first. A page starts at the recording that the cursor names, so every page
+ * costs the same. A cursor that finds nothing gives the first page.
+ */
+export async function listRecordings(tenantId: string, { kind, range, q }: RecordingParams, { before, after }: { before?: string; after?: string } = {}) {
+  const where = recordingWhere(tenantId, { kind, range, q });
   const cursor = before ?? after;
   const toNewer = Boolean(!before && after);
   // One more than a page tells whether there is another page, without counting.
   const rows = await prisma.sessionRecording.findMany({
-    where,
+    where: { ...where, tenantId },
     select: { id: true, actor: true, hostName: true, protocol: true, notes: true, startedAt: true, endedAt: true, screen: true },
     orderBy: [{ startedAt: "desc" }, { id: "desc" }],
     take: (toNewer ? -1 : 1) * (RECORDINGS_PAGE_SIZE + 1),
