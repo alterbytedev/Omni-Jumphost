@@ -131,6 +131,9 @@ them with a right-click on the host or in the list. A connection uses a change a
   gateway checks with one TCP connection that closes at once; a device may log it. An answer holds for two minutes for
   everyone, at most 8 checks run at a time, and only while someone looks at the list. A green dot says the port is open,
   not that a sign-in works.
+- **Favorites and recent:** **Add to favorites** in the menu of a host. Ctrl K shows favorites first, then the 5 hosts
+  opened last. **Last opened** on All Hosts is the last time by anyone for who manages hosts, else your own.
+- **Address:** the column shows only to who manages hosts. Others never get the address of a host.
 - **Folders:** All Hosts shows them as one tree that opens and closes. Each folder has buttons to add a host or a folder
   in it, to give access, to rename and to delete. Deleting a folder deletes all in it, hosts too, with a warning; with
   hosts in it, the person also enters their password. Deleting one host asks only to confirm.

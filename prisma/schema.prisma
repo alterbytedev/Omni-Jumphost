@@ -32,6 +32,7 @@ model User {
   pushSubscriptions PushSubscription[]
   /// How their terminals look, as JSON. See preference.service.ts
   terminalPrefs     String             @default("") @map("terminal_prefs")
+  hostUses          HostUse[]
 
   @@unique([email])
   @@map("User")
@@ -385,10 +386,25 @@ model Host {
   tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
 
   grants HostGrant[]
+  uses   HostUse[]
   sshKey SshKey?     @relation(fields: [sshKeyId], references: [id], onDelete: NoAction)
 
   @@index([tenantId, folder, name])
   @@index([sshKeyId])
+}
+
+/// A person's favorite, and when they last opened a host
+model HostUse {
+  userId     String
+  hostId     String
+  tenantId   String
+  isFavorite Boolean   @default(false)
+  lastAt     DateTime?
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  host       Host      @relation(fields: [hostId], references: [id], onDelete: Cascade)
+
+  @@id([userId, hostId])
+  @@index([hostId])
 }
 
 /// A key that hosts sign in with, by a name

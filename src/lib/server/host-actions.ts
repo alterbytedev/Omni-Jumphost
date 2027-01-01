@@ -12,6 +12,7 @@ import { logActivity } from "@/lib/server/services/activity.service";
 import { seesAllHosts } from "@/lib/server/services/grant.service";
 import * as importService from "@/lib/server/services/host-import.service";
 import * as hostKeyService from "@/lib/server/services/host-key.service";
+import * as useService from "@/lib/server/services/host-use.service";
 import * as folderService from "@/lib/server/services/host-folder.service";
 import * as service from "@/lib/server/services/host.service";
 import * as keyService from "@/lib/server/services/ssh-key.service";
@@ -162,6 +163,17 @@ export async function renameFolder(path: string, formData: FormData): Promise<Ac
     if (!parsed.success) return parsed;
     const result = await folderService.renameFolder(await context(user), path, parsed.data.name);
     if (result !== "saved") return fieldError("name", FOLDER_PROBLEMS[result]);
+    refresh();
+    return { success: true };
+  });
+}
+
+/** For the own list of a person. The id is not trusted: only a host that they see. */
+export async function setFavorite(id: string, isFavorite: boolean): Promise<ActionResult> {
+  return withActionPermission(["hosts:connect"], async (user) => {
+    const [tenant, permissions] = await Promise.all([getActiveTenant(user), getPermissions(user)]);
+    const viewer = { userId: user.id, seesAll: seesAllHosts(permissions) };
+    if (!(await useService.setFavorite(tenant.id, viewer, id, isFavorite === true))) return { error: "This host does not exist" };
     refresh();
     return { success: true };
   });

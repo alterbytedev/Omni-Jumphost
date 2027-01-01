@@ -13,6 +13,7 @@ import { listInvitesFor } from "@/lib/server/services/tenant.service";
 import { markRunning } from "@/lib/server/browser-runner";
 import { seesAllHosts } from "@/lib/server/services/grant.service";
 import { listFolders, markHosts } from "@/lib/server/services/host-folder.service";
+import { addOwnUse } from "@/lib/server/services/host-use.service";
 import { listHosts } from "@/lib/server/services/host.service";
 import { isMultiTenant } from "@/lib/server/site-config";
 import { findTenant } from "@/lib/server/tenant";
@@ -43,6 +44,7 @@ export default async function DashboardLayout({
     ? await markRunning(await listHosts(tenant.id, { userId: user.id, seesAll: seesAllHosts(userPermissions) }), { tenantId: tenant.id, userId: user.id, canManage: userPermissions.includes("hosts:manage") })
     : [];
   const { hosts, marks } = tenant ? await markHosts(tenant.id, visible, userPermissions.includes("hosts:manage")) : { hosts: visible, marks: {} };
+  const used = tenant ? await addOwnUse(tenant.id, user.id, hosts) : hosts;
   // Empty folders are for who fills them.
   const folders = tenant && userPermissions.includes("hosts:manage") ? await listFolders(tenant.id) : [];
 
@@ -60,14 +62,14 @@ export default async function DashboardLayout({
           {pushKey && !impersonated && <KeepPushDevice publicKey={pushKey} />}
           <Sidebar
             userPermissions={userPermissions}
-            hosts={hosts}
+            hosts={used}
             folders={folders}
             marks={marks}
             header={
               <Navbar
                 user={user}
                 userPermissions={userPermissions}
-                hosts={hosts}
+                hosts={used}
                 folders={folders}
                 marks={marks}
                 tenant={tenant}

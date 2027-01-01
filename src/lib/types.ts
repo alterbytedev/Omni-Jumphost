@@ -74,6 +74,9 @@ export interface HostInfo {
   /** From its folder: a color to tell it apart, and whether it is production. */
   color?: FolderColor;
   isProduction?: boolean;
+  /** Chosen by this person, and when they last opened it. */
+  isFavorite?: boolean;
+  lastOpenedAt?: Date;
   /** A session with it is recorded: people are told before they connect. */
   isRecorded?: boolean;
   /** Its public browser runs. `canDisable`: this person started it, or may manage hosts. */

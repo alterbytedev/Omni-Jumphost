@@ -26,6 +26,13 @@ export async function listHosts(tenantId: string, viewer: Viewer): Promise<HostI
   }));
 }
 
+/** Where each host is, by id, as one text. Only for who manages hosts: a browser never gets it otherwise. */
+export async function readAddresses(tenantId: string): Promise<Record<string, string>> {
+  // All: the list shows every host, as `listHosts`.
+  const rows = await prisma.host.findMany({ where: { tenantId }, select: { id: true, protocol: true, address: true, port: true } });
+  return Object.fromEntries(rows.map(({ id, protocol, address, port }) => [id, !address || port === DEFAULT_PORTS[protocol as HostProtocol] ? address : `${address}:${port}`]));
+}
+
 /** Whether this person may open this host, with its name. Null when not, and when it is not there. */
 export async function findVisibleHost(tenantId: string, viewer: Viewer, id: string) {
   return prisma.host.findFirst({ where: { id, tenantId, ...(await visibleTo(tenantId, viewer)) }, select: { id: true, name: true } });

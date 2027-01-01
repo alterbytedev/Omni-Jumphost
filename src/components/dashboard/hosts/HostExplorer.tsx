@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { toast } from "sonner";
-import { ChevronDown, ChevronRight, ChevronsDownUp, ChevronsUpDown, Download, Folder, FolderOpen, FolderPlus, MoreHorizontal, Plug, Plus, Search, Upload } from "lucide-react";
+import { ChevronDown, ChevronRight, ChevronsDownUp, ChevronsUpDown, Download, Folder, FolderOpen, FolderPlus, MoreHorizontal, Plug, Plus, Search, Star, Upload } from "lucide-react";
+import { useTimeZone } from "@/components/providers/time-zone-provider";
 import { Badge, Button, Callout, ConfirmDialog, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, Form, FormField, Input, Modal, ModalActions, PasswordInput, Status, SubmitButton } from "@/components/ui";
 import { ButtonLink } from "@/components/ui/button-link";
 import { Link } from "@/components/ui/link";
@@ -12,7 +13,7 @@ import { addFolder, deleteFolder, renameFolder } from "@/lib/server/host-actions
 import type { HostInfo } from "@/lib/types";
 import type { GrantTarget } from "@/lib/validation/grant";
 import { PROTOCOL_NAMES, folderSchema, isBrowser, type HostProtocol } from "@/lib/validation/host";
-import { cn } from "@/lib/utils";
+import { cn, formatDateTime } from "@/lib/utils";
 import { passwordConfirmSchema } from "@/lib/validation/user";
 import { AccessPanel } from "../access/AccessPanel";
 import { DisableBrowserDialog } from "./DisableBrowserDialog";
@@ -105,7 +106,7 @@ function DeleteFolderDialog({ path, hosts, folders, onClose }: { path?: string; 
 const indent = (depth: number) => ({ paddingLeft: `${depth * 1.25}rem` });
 
 /** All hosts as one tree of folders. A search shows what matches, with the folders that it is in. */
-export function HostExplorer({ hosts, folders, marks = {}, canManage, canGrant }: { hosts: HostInfo[]; folders: string[]; marks?: Readonly<Record<string, FolderMark>>; canManage: boolean; canGrant: boolean }) {
+export function HostExplorer({ hosts, addresses, lastUses, folders, marks = {}, canManage, canGrant }: { hosts: HostInfo[]; /** By id. Only given to who manages hosts. */ addresses?: Record<string, string>; lastUses?: Record<string, Date>; folders: string[]; marks?: Readonly<Record<string, FolderMark>>; canManage: boolean; canGrant: boolean }) {
   const [query, setQuery] = useState("");
   const [closed, setClosed] = useState<ReadonlySet<string>>(new Set());
   const [access, setAccess] = useState<{ target: GrantTarget; name: string }>();
@@ -119,6 +120,7 @@ export function HostExplorer({ hosts, folders, marks = {}, canManage, canGrant }
   const [isImporting, setIsImporting] = useState(false);
   const [disable, setDisable] = useState<HostInfo>();
   const sessions = useSessions();
+  const timeZone = useTimeZone();
   const up = useReach(hosts.some(({ type }) => !isBrowser(type)));
 
   const all = allFolders([...folders, ...hosts.map(({ folder }) => folder)]);
@@ -186,7 +188,9 @@ export function HostExplorer({ hosts, folders, marks = {}, canManage, canGrant }
           <TableHeader>
             <TableRow>
               <TableHead className="w-full">Name</TableHead>
+              {addresses && <TableHead className="max-md:hidden">Address</TableHead>}
               <TableHead className="max-sm:hidden">Type</TableHead>
+              <TableHead className="max-lg:hidden">Last opened</TableHead>
               <TableHead><span className="sr-only">Actions</span></TableHead>
             </TableRow>
           </TableHeader>
@@ -208,7 +212,9 @@ export function HostExplorer({ hosts, folders, marks = {}, canManage, canGrant }
                       </button>
                       {isProduction && <Badge variant="outline" className="ml-2 align-middle">Production</Badge>}
                     </TableCell>
+                    {addresses && <TableCell className="max-md:hidden" />}
                     <TableCell className="whitespace-nowrap text-muted-foreground max-sm:hidden">{count === 1 ? "1 host" : `${count} hosts`}</TableCell>
+                    <TableCell className="max-lg:hidden" />
                     <TableCell>
                       <div className="flex justify-end gap-1">
                         {(canManage || canGrant) && (
@@ -227,6 +233,7 @@ export function HostExplorer({ hosts, folders, marks = {}, canManage, canGrant }
                 );
               }
               const Icon = PROTOCOL_ICONS[host.type as HostProtocol];
+              const openedAt = lastUses ? lastUses[host.id] : host.lastOpenedAt;
               return (
                 <TableRow key={host.id}>
                   <TableCell>
@@ -234,6 +241,7 @@ export function HostExplorer({ hosts, folders, marks = {}, canManage, canGrant }
                     <span className="flex flex-wrap items-center gap-2" style={indent(depth + 1)}>
                       <Icon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
                       <Link href={address(host.id)} onClick={() => connectSession(host.id)} className="truncate font-medium text-primary hover:underline">{host.label}</Link>
+                      {host.isFavorite && <Star role="img" aria-label="Favorite" className="size-3.5 shrink-0 fill-current text-warning" />}
                       {Object.hasOwn(up, host.id) && (
                         <span role="img" aria-label={up[host.id] ? "Answers" : "Does not answer"} title={up[host.id] ? "The port of this host answers" : "The port of this host does not answer"} className={cn("size-2 shrink-0 rounded-full", up[host.id] ? "bg-success" : "bg-destructive")} />
                       )}
@@ -242,7 +250,9 @@ export function HostExplorer({ hosts, folders, marks = {}, canManage, canGrant }
                       {host.oldAlgorithms && <Status tone="warning">Old algorithms</Status>}
                     </span>
                   </TableCell>
+                  {addresses && <TableCell className="max-w-56 truncate font-mono text-muted-foreground max-md:hidden" title={addresses[host.id]}>{addresses[host.id]}</TableCell>}
                   <TableCell className="whitespace-nowrap text-muted-foreground max-sm:hidden">{PROTOCOL_NAMES[host.type as HostProtocol]}</TableCell>
+                  <TableCell className="whitespace-nowrap text-muted-foreground tabular-nums max-lg:hidden">{openedAt ? formatDateTime(openedAt, timeZone) : "Never"}</TableCell>
                   <TableCell>
                     <div className="flex justify-end gap-1">
                       <ButtonLink href={address(host.id)} onClick={() => connectSession(host.id)} variant="outline" size="xs" aria-label={`Connect to ${host.label}`}><Plug />Connect</ButtonLink>

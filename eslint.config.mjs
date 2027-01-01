@@ -20,6 +20,7 @@ const forbiddenServerOnlyImports = [
   "@/lib/server/vault",
   "@/lib/server/services/host.service",
   "@/lib/server/services/host-reach.service",
+  "@/lib/server/services/host-use.service",
   "@/lib/server/services/preference.service",
   "@/lib/server/services/host-folder.service",
   "@/lib/server/services/host-key.service",

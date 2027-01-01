@@ -1,7 +1,9 @@
 "use client";
 
 import { MoreHorizontal } from "lucide-react";
+import { toast } from "sonner";
 import { Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui";
+import { setFavorite } from "@/lib/server/host-actions";
 import type { HostInfo } from "@/lib/types";
 import { openWindow } from "./session-store";
 
@@ -17,6 +19,11 @@ export type HostActions = {
   remove: (host: HostInfo) => void;
 };
 
+async function toggleFavorite({ id, isFavorite }: HostInfo) {
+  const result = await setFavorite(id, !isFavorite);
+  if (result?.error) toast.error(result.error);
+}
+
 /** What can be done with a host besides connecting: the same in the sidebar and on All Hosts. */
 export function HostMenuItems({ host, actions }: { host: HostInfo; actions: HostActions }) {
   const { canManage, canGrant, another, access, disable, settings, edit, remove } = actions;
@@ -24,6 +31,7 @@ export function HostMenuItems({ host, actions }: { host: HostInfo; actions: Host
     <>
       {host.type === "browser-private" && <DropdownMenuItem onClick={() => another(host.id)}>Open another</DropdownMenuItem>}
       <DropdownMenuItem onClick={() => openWindow(host.id)}>Connect in a new window</DropdownMenuItem>
+      <DropdownMenuItem onClick={() => void toggleFavorite(host)}>{host.isFavorite ? "Remove from favorites" : "Add to favorites"}</DropdownMenuItem>
       {canGrant && <DropdownMenuItem onClick={() => access(host)}>Access</DropdownMenuItem>}
       {host.running?.canDisable && <DropdownMenuItem variant="destructive" onClick={() => disable(host)}>Disable public browser</DropdownMenuItem>}
       {canManage ? (

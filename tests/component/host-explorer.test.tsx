@@ -48,14 +48,14 @@ describe("A row of All Hosts", () => {
   it("keeps the rest in the menu, delete last", async () => {
     show(<HostExplorer hosts={hosts} folders={["Lab"]} canManage canGrant />);
     await open("More for Core switch");
-    expect(items()).toEqual(["Connect in a new window", "Access", "Edit", "Delete"]);
+    expect(items()).toEqual(["Connect in a new window", "Add to favorites", "Access", "Edit", "Delete"]);
   });
 
   it("offers only what this person may do", async () => {
     show(<HostExplorer hosts={hosts} folders={["Lab"]} canManage={false} canGrant={false} />);
     expect(buttons()).toEqual(["Connect to Core switch", "More for Core switch"]);
     await open("More for Core switch");
-    expect(items()).toEqual(["Connect in a new window", "Settings"]);
+    expect(items()).toEqual(["Connect in a new window", "Add to favorites", "Settings"]);
   });
 });
 

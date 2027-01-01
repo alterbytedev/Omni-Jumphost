@@ -14,6 +14,24 @@ import type { HostInfo } from "@/lib/types";
 import type { HostProtocol } from "@/lib/validation/host";
 import { getPageName } from "@/lib/tenant-words";
 
+/** As many of the last opened hosts stand on top. */
+const RECENT = 5;
+
+/** Favorites first, then the last opened, then the rest: each host once. */
+export function groupHosts(hosts: readonly HostInfo[]): { host: HostInfo; group: string }[] {
+  const favorites = hosts.filter(({ isFavorite }) => isFavorite);
+  const recent = hosts
+    .filter(({ isFavorite, lastOpenedAt }) => !isFavorite && lastOpenedAt)
+    .sort((a, b) => b.lastOpenedAt!.getTime() - a.lastOpenedAt!.getTime())
+    .slice(0, RECENT);
+  const above = new Set([...favorites, ...recent]);
+  return [
+    ...favorites.map((host) => ({ host, group: "Favorites" })),
+    ...recent.map((host) => ({ host, group: "Recent" })),
+    ...hosts.filter((host) => !above.has(host)).map((host) => ({ host, group: "Hosts" })),
+  ];
+}
+
 const never = () => () => {};
 const isMac = () => /Mac|iPhone|iPad/.test(navigator.userAgent);
 
@@ -41,11 +59,11 @@ export function QuickSearch({ userPermissions, hosts = [] }: { userPermissions: 
   }, []);
 
   const items: CommandItem[] = [
-    ...hosts.map(({ id, label, folder, type }) => ({
+    ...groupHosts(hosts).map(({ host: { id, label, folder, type }, group }) => ({
       id: `host-${id}`,
       label,
       icon: PROTOCOL_ICONS[type as HostProtocol],
-      group: "Hosts",
+      group,
       keywords: `${folder} ${type}`,
       onSelect: () => {
         connectSession(id);

@@ -3,6 +3,7 @@ import "server-only";
 import { randomBytes } from "node:crypto";
 import { env } from "@/config/env";
 import type { Target } from "@/config/targets";
+import { noteHostUse } from "@/lib/server/services/host-use.service";
 import { findVisibleHost, readLogin } from "@/lib/server/services/host.service";
 import { readSessionLimits } from "@/lib/server/services/session-limit.service";
 import { isRecorded } from "@/lib/server/services/recording-settings.service";
@@ -78,7 +79,7 @@ export async function issueTicket({ tenantId, userId }: FileOwner, { target: id,
   const password = askLogin ? typed.password || "" : found.password;
   if (askLogin && (!username || !password)) return { error: "Enter the username and the password of this host." };
   if (password === null || privateKey === null) return { error: "The saved login cannot be read, because VAULT_KEY changed. Edit the host and type it again." };
-  const [record, limits] = await Promise.all([isRecorded(type), readSessionLimits(tenantId)]);
+  const [record, limits] = await Promise.all([isRecorded(type), readSessionLimits(tenantId), noteHostUse(tenantId, userId, id)]);
   return {
     ticket: issue({ owner: { tenantId, userId }, screen: { width, height }, notes, record, limits, target: { id, type, host, port, username, password, privateKey, passphrase, oldAlgorithms } }),
     // For the red mark above the session.
