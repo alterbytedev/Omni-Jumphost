@@ -34,6 +34,11 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run check
+      # The two services are outside the type check and the tests of the app.
+      - run: npm ci --prefix services/gateway
+      - run: npm run check --prefix services/gateway
+      - run: npm test --prefix services/gateway
+      - run: npx tsc -p services/browser-runner
 
   browser:
     if: github.event_name == 'push' || github.event.pull_request.head.repo.fork

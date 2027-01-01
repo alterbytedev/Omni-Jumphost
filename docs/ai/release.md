@@ -13,7 +13,9 @@ read_when: Pushing, merging, deploying, a database migration for a live site, a 
 
 Push and merge only when the user asked. Before a push to `main`: `npm run check` passes.
 
-GitHub runs `npm run check` and `npm run e2e:smoke` on every push (`.github/workflows/ci.yml`). It does
+GitHub runs `npm run check`, the type check and tests of `services/gateway` and `services/browser-runner`, and
+`npm run e2e:smoke` on every push (`.github/workflows/ci.yml`). `npm run check` leaves the two services out: after
+a change there, run `npm run check` and `npm test` in that folder. It does
 **not** hold back a deployment: a host that builds every push, such as Vercel, also deploys one that fails
 a test. Look at the result on GitHub after a push.
 
