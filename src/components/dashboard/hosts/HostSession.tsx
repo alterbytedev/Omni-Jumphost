@@ -186,7 +186,7 @@ export function HostSession({ tab, host, isActive, onMoved }: { tab: string; hos
             )}
           </dl>
         </div>
-        <div className="ml-auto flex items-center gap-1">
+        <div className="ml-auto flex flex-wrap items-center justify-end gap-1">
           {isActive && hasFiles && (
             <Button variant={isShowingFiles ? "secondary" : "ghost"} size="sm" onClick={() => (isShowingFiles ? closeFiles() : setIsShowingFiles(true))}>
               {isShowingFiles ? <SquareTerminal /> : <FolderTree />}<span className="max-sm:sr-only">{isShowingFiles ? "Back to Console" : "File Explorer"}</span>
