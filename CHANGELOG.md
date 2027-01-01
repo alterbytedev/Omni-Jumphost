@@ -2,7 +2,7 @@
 
 ## 1.0.0
 
-The first release.
+The first release. Install it with one script, see the [README](https://github.com/alterbytedev/prisma-jumphost#readme).
 
 - SSH (also old devices), Telnet and RDP in the browser, several sessions at once, and always-on terminals.
 - Public and private browsers that run on the jump host.

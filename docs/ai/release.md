@@ -19,6 +19,12 @@ a change there, run `npm run check` and `npm test` in that folder. It does
 **not** hold back a deployment: a host that builds every push, such as Vercel, also deploys one that fails
 a test. Look at the result on GitHub after a push.
 
+## A new version
+
+1. Set the version in `package.json` (`npm version <x.y.z> --no-git-tag-version`) and write its part in `CHANGELOG.md`.
+2. Push `main`, and wait until the checks on GitHub are green.
+3. Push the tag `v<x.y.z>`. `.github/workflows/release.yml` publishes the release with that part of the changelog.
+
 ## Database changes
 
 A build runs the new migrations on the database of its environment (`npm run build`). When preview and
