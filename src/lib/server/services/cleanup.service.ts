@@ -6,6 +6,7 @@ import { readStorage } from "@/lib/server/services/recording-storage.service";
 import { removeScreenRecordings, screenSize } from "@/lib/server/services/screen-recordings";
 import { recordingWhere } from "@/lib/server/services/session-log.service";
 import { prisma } from "@/lib/server/prisma";
+import { inTurn } from "@/lib/utils";
 import { activityParamsSchema, recordingParamsSchema, toActivityFilter } from "@/lib/validation/activity";
 import type { Cleanup } from "@/lib/validation/cleanup";
 
@@ -38,9 +39,10 @@ export async function readRecordingTotal(tenantId: string): Promise<{ count: num
     prisma.sessionRecording.findMany({ where: { tenantId, screen: true }, select: { id: true } }),
   ]);
   let bytes = Number(parts[0]?.bytes ?? 0);
-  for (let from = 0; from < screens.length; from += ROUND) {
-    for (const size of await Promise.all(screens.slice(from, from + ROUND).map(({ id }) => screenSize(id)))) bytes += size;
-  }
+  const rounds = Array.from({ length: Math.ceil(screens.length / ROUND) }, (_, round) => screens.slice(round * ROUND, (round + 1) * ROUND));
+  await inTurn(rounds, async (round) => {
+    for (const size of await Promise.all(round.map(({ id }) => screenSize(id)))) bytes += size;
+  });
   return { count, bytes };
 }
 
@@ -61,11 +63,10 @@ export async function deleteRecordings(ctx: ActivityContext, what: Cleanup): Pro
   const running = { endedAt: null, startedAt: { gt: new Date(Date.now() - MAY_RUN_MS) } };
   const kept = await prisma.sessionRecording.count({ where: { AND: [where, running] } });
   let deleted = 0;
-  let after = "";
-  for (;;) {
+  const nextRound = async (after: string): Promise<void> => {
     const rows = await prisma.sessionRecording.findMany({ where: { AND: [where, { NOT: running }, { id: { gt: after } }] }, select: { id: true, screen: true, copiedAt: true, copyName: true }, orderBy: { id: "asc" }, take: ROUND });
-    if (!rows.length) break;
-    after = rows.at(-1)!.id;
+    const last = rows.at(-1);
+    if (!last) return;
     const copied = rows.filter(({ copiedAt }) => copiedAt);
     const local = rows.filter(({ copiedAt }) => !copiedAt);
     await removeScreenRecordings(local.filter(({ screen }) => screen).map(({ id }) => id));
@@ -74,7 +75,9 @@ export async function deleteRecordings(ctx: ActivityContext, what: Cleanup): Pro
     deleted += await removeCopied(tenantId, storage, copied);
     // Else a line of the log would lead nowhere.
     await prisma.activityLog.updateMany({ where: { tenantId, recordingId: { in: ids } }, data: { recordingId: null } });
-  }
+    await nextRound(last.id);
+  };
+  await nextRound("");
   if (deleted) await logActivity(ctx, "recordings.deleted", `deleted ${counted(deleted, "recording", "recordings")} (${how(what)})`);
   return { deleted, kept };
 }

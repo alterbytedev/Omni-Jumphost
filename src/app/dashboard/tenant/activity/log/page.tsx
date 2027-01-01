@@ -1,12 +1,10 @@
 import type { Metadata } from "next";
-import { Link } from "@/components/ui/link";
 import { ActivityList } from "@/components/dashboard/activity/ActivityList";
 import { ActivityFilters } from "@/components/dashboard/activity/ActivityFilters";
 import { ActivityTabs } from "@/components/dashboard/activity/ActivityTabs";
 import { Page } from "@/components/layout/Page";
-import { ButtonLink, EmptyState } from "@/components/ui";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Download, History } from "lucide-react";
+import { ButtonLink } from "@/components/ui";
+import { Download } from "lucide-react";
 import { requirePageAccess, requireVerifiedAllPermissions } from "@/lib/server/auth";
 import { readLogTotal } from "@/lib/server/services/cleanup.service";
 import { listActivity, readLogRetention } from "@/lib/server/services/activity.service";
@@ -15,9 +13,7 @@ import { getPermissions } from "@/lib/server/permissions";
 import { getActiveTenant } from "@/lib/server/tenant";
 import { buttonVariants } from "@/lib/button-variants";
 import { cn } from "@/lib/utils";
-import { LocalTime } from "@/components/providers/time-zone-provider";
 import { activityParamsSchema, toActivityFilter, toActivityQuery } from "@/lib/validation/activity";
-import { summaryInZone } from "@/lib/time-zones";
 
 export const metadata: Metadata = { title: "Activity log" };
 
@@ -34,7 +30,6 @@ export default async function ActivityLogPage({
   const { before, after } = search;
   const params = activityParamsSchema.parse(search);
   const query = toActivityQuery(params);
-  const isFiltered = Object.keys(query).length > 0;
   const pageLink = (cursor: Record<string, string>) => `?${new URLSearchParams({ ...query, ...cursor })}`;
   const [{ items, olderCursor, newerCursor }, retention] = await Promise.all([
     listActivity(tenant.id, { before, after }, toActivityFilter(params, undefined, tenant.timeZone)),
