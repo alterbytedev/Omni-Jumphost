@@ -204,7 +204,7 @@ export function HostExplorer({ hosts, addresses, lastUses, folders, marks = {}, 
                 return (
                   <TableRow key={`folder ${path}`} className="bg-muted/40">
                     <TableCell>
-                      <button type="button" aria-expanded={isOpen} onClick={() => toggle(path)} style={indent(depth)} className="flex items-center gap-1.5 text-left font-semibold hover:underline">
+                      <button type="button" aria-expanded={isOpen} onClick={() => toggle(path)} style={indent(depth)} className="inline-flex items-center gap-1.5 align-middle text-left font-semibold hover:underline">
                         {isOpen ? <ChevronDown className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" /> : <ChevronRight className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />}
                         {isOpen ? <FolderOpen className={cn("size-4 shrink-0", tint)} aria-hidden="true" /> : <Folder className={cn("size-4 shrink-0", tint)} aria-hidden="true" />}
                         {folderName(path)}
