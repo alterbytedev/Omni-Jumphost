@@ -25,7 +25,7 @@ import { connectSession, keepSession, openWindow, setSessionControls, setSession
 type State =
   | { name: "asking" }
   | { name: "connecting" }
-  | { name: "connected"; milliseconds: number; old: string[]; id?: string }
+  | { name: "connected"; milliseconds: number; old: string[]; id?: string; isRecorded?: boolean }
   | { name: "closed"; reason: string };
 
 const STATUS = {
@@ -163,7 +163,7 @@ export function HostSession({ tab, host, isActive, onMoved }: { tab: string; hos
 
     async function start(room: HTMLElement) {
       try {
-        const { ticket } = await apiFetch<{ ticket: string }>("/api/sessions", {
+        const { ticket, isRecorded } = await apiFetch<{ ticket: string; isRecorded?: boolean }>("/api/sessions", {
           method: "POST",
           body: JSON.stringify({
             target: host.id,
@@ -175,7 +175,7 @@ export function HostSession({ tab, host, isActive, onMoved }: { tab: string; hos
         if (hasLeft) return;
         login.current = {};
         opened = await (isDesktop ? openDesktop : openSession)(room, ticket, {
-          onConnected: (old, id) => show({ name: "connected", milliseconds: Math.round(performance.now() - startedAt), old, id }),
+          onConnected: (old, id, recorded = isRecorded) => show({ name: "connected", milliseconds: Math.round(performance.now() - startedAt), old, id, isRecorded: recorded }),
           onClosed: (reason) => show({ name: "closed", reason }),
           onKept: (on, reason) => {
             if (hasLeft) return;
@@ -243,10 +243,14 @@ export function HostSession({ tab, host, isActive, onMoved }: { tab: string; hos
         <div role="status">
           <dl className="flex flex-wrap items-center gap-x-3 text-xs text-muted-foreground">
             <Fact label="Status"><Status tone={tone}>{text}</Status></Fact>
+            {state.name === "connected" && state.isRecorded && (
+              <Fact label="Recording"><span className="flex items-center gap-1 font-semibold text-destructive"><span className="size-2 animate-pulse rounded-full bg-destructive motion-reduce:animate-none" aria-hidden="true" />REC</span></Fact>
+            )}
             <Fact label="Protocol">{PROTOCOL_NAMES[host.type as HostProtocol]}</Fact>
             {host.type === "browser-private" && <Fact label="Privacy">All is removed when you close it</Fact>}
             {host.type === "browser-public" && <Fact label="Shared"><span className="font-semibold text-warning">Everyone who may connect sees this screen and uses its logins</span></Fact>}
             {host.type === "telnet" && <Fact label="Less safe"><span className="font-semibold text-warning">Not encrypted</span></Fact>}
+            {notes && <Fact label="Notes" className="max-w-64 min-w-0"><span className="block truncate" title={notes}>{notes}</span></Fact>}
             {host.folder && <Fact label="Folder" className="max-lg:hidden">{host.folder}</Fact>}
             {state.name === "connected" && <Fact label="Time to connect" className="max-sm:hidden">{state.milliseconds} ms</Fact>}
             {state.name === "connected" && state.old.length > 0 && (

@@ -132,7 +132,7 @@ them with a right-click on the host or in the list. A connection uses a change a
 - **Recordings:** **Recordings & logs** in the menu lists the recorded sessions, filtered by kind (SSH, Telnet, RDP,
   browser), period, person, host or notes, with **View** or **Play**. Its tab **Activity log** has every line. A super admin chooses in
   **Settings → Logs** what is recorded: SSH and Telnet (on at first), RDP and browsers (off). Who connects is
-  told. Keys typed in a desktop or browser are not recorded. The screens are films in the volume `recordings`: **not
+  told, and a red **REC** stands above a session that really is, next to its notes. Keys typed in a desktop or browser are not recorded. The screens are films in the volume `recordings`: **not
   encrypted**, without a limit of size, in no backup of the database, and deleted when the time of the log is over.
   A recorded terminal shows its last 2000 lines, so a long session still opens at once. **Download .txt** has all of it
   as plain text (a full-screen program such as an editor comes out mixed up); who downloads is in the activity log.

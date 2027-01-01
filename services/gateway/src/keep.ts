@@ -70,7 +70,8 @@ class Screen extends EventEmitter {
   }
 
   #readyNow(): string {
-    return JSON.stringify({ ...(JSON.parse(this.#ready!) as object), keep: this.isKept });
+    // `recorded` of this terminal, which an always-on one decided when it started.
+    return JSON.stringify({ ...(JSON.parse(this.#ready!) as object), keep: this.isKept, recorded: Boolean(this.#audit.recording) });
   }
 
   attach(browser: WebSocket): void {

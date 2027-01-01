@@ -65,7 +65,7 @@ function issue(grant: Ticket["grant"]): string {
 export const issueFilesTicket = (owner: FileOwner): { ticket: string } => ({ ticket: issue({ owner }) });
 
 /** A ticket for a session with a host, or why there is none. */
-export async function issueTicket({ tenantId, userId }: FileOwner, { target: id, width = 1280, height = 800, notes = "", ...typed }: StartSession, seesAll: boolean): Promise<{ ticket: string } | { error: string }> {
+export async function issueTicket({ tenantId, userId }: FileOwner, { target: id, width = 1280, height = 800, notes = "", ...typed }: StartSession, seesAll: boolean): Promise<{ ticket: string; isRecorded?: true } | { error: string }> {
   // The same answer as for a host that is not there, so nobody learns which ids exist.
   const found = (await findVisibleHost(tenantId, { userId, seesAll }, id)) && (await readLogin(tenantId, id));
   if (!found) return { error: "This host does not exist" };
@@ -78,6 +78,8 @@ export async function issueTicket({ tenantId, userId }: FileOwner, { target: id,
   const [record, limits] = await Promise.all([isRecorded(type), readSessionLimits(tenantId)]);
   return {
     ticket: issue({ owner: { tenantId, userId }, screen: { width, height }, notes, record, limits, target: { id, type, host, port, username, password, privateKey, passphrase, oldAlgorithms } }),
+    // For the red mark above the session.
+    ...(record && { isRecorded: true as const }),
   };
 }
 

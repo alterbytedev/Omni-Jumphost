@@ -20,7 +20,8 @@ export interface OpenSession {
 
 export interface SessionEvents {
   /** With the old algorithms that the host needed, and the id over which files of the host are copied. */
-  onConnected: (old: string[], id?: string) => void;
+  /** `isRecorded`: what the gateway says of a terminal. A desktop does not say. */
+  onConnected: (old: string[], id?: string, isRecorded?: boolean) => void;
   onClosed: (reason: string) => void;
   /** Always-on is on or off. `reason`: why it could not be switched on. */
   onKept?: (on: boolean, reason?: string) => void;
@@ -28,7 +29,7 @@ export interface SessionEvents {
 
 /** What services/gateway/src/ssh.ts and telnet.ts send next to the text of the terminal. */
 type GatewayMessage =
-  | { type: "ready"; old: string[]; session?: string; keep?: boolean }
+  | { type: "ready"; old: string[]; session?: string; keep?: boolean; recorded?: boolean }
   | { type: "keep"; on: boolean; reason?: string }
   | { type: "closed"; reason: string };
 
@@ -78,7 +79,7 @@ export async function openSession(element: HTMLElement, ticket: string, { onConn
     } else {
       onKept?.(Boolean(message.keep));
       terminal.focus();
-      onConnected(message.old, message.session);
+      onConnected(message.old, message.session, message.recorded);
     }
   };
   socket.onclose = () => {

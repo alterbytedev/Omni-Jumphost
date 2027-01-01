@@ -62,6 +62,10 @@ describe("a session ticket", () => {
     expect(redeemTicket(late)).toBeNull();
   });
 
+  it("tells the page when the session is recorded, for the mark above it", async () => {
+    expect(await issueTicket({ tenantId: "mine", userId: "me" }, request, true)).toMatchObject({ isRecorded: true });
+  });
+
   it("carries the notes to the gateway", async () => {
     const ticket = (await ticketOf("mine", { target: "SWITCH", notes: "INC-1234" }))!;
     expect(redeemTicket(ticket)).toMatchObject({ notes: "INC-1234" });
