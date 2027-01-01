@@ -9,6 +9,7 @@ import { Download, History } from "lucide-react";
 import { requirePageAccess, requireVerifiedAllPermissions } from "@/lib/server/auth";
 import { listActivity, readLogRetention } from "@/lib/server/services/activity.service";
 import { readCopyErrors } from "@/lib/server/services/recording-copy.service";
+import { getPermissions } from "@/lib/server/permissions";
 import { getActiveTenant } from "@/lib/server/tenant";
 import { buttonVariants } from "@/lib/button-variants";
 import { cn } from "@/lib/utils";
@@ -25,7 +26,7 @@ export default async function ActivityLogPage({
 }) {
   const user = await requirePageAccess("/dashboard/tenant/activity");
   await requireVerifiedAllPermissions("tenant:activity");
-  const tenant = await getActiveTenant(user);
+  const [tenant, permissions] = await Promise.all([getActiveTenant(user), getPermissions(user)]);
 
   const search = await searchParams;
   const { before, after } = search;
@@ -47,7 +48,7 @@ export default async function ActivityLogPage({
       description={`Who connected where and who changed what in ${tenant.name}. Entries are kept for ${retention} days.`}
       actions={items.length > 0 && <a className={cn(buttonVariants({ variant: "outline", size: "sm" }))} href={`/api/activity/export?${new URLSearchParams(query)}`} download><Download />Export CSV</a>}
     >
-      <ActivityTabs current="/dashboard/tenant/activity/log" />
+      <ActivityTabs current="/dashboard/tenant/activity/log" canWatch={permissions.includes("sessions:watch")} />
       <ActivityFilters key={JSON.stringify(params)} params={params} />
       {items.length === 0 ? (
         isFiltered ? (

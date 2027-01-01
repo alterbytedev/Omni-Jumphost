@@ -3,17 +3,14 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { RefreshCw } from "lucide-react";
-import { toast } from "sonner";
-import { Badge, Button, Form, FormField, Input, Modal, ModalActions, SubmitButton } from "@/components/ui";
+import { Badge, Button } from "@/components/ui";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { endSession } from "@/lib/server/session-actions";
 import type { RunningSession } from "@/lib/types";
+import { idleText } from "@/lib/utils";
+import { PROTOCOL_NAMES, type HostProtocol } from "@/lib/validation/host";
 import { LocalTime } from "@/components/providers/time-zone-provider";
-import { endSessionSchema } from "@/lib/validation/session";
+import { EndSessionDialog } from "./EndSessionDialog";
 
-const TYPES: Record<string, string> = { ssh: "SSH", telnet: "Telnet", rdp: "RDP", "browser-public": "Public browser", "browser-private": "Private browser" };
-
-const idle = (seconds: number): string => (seconds < 60 ? "active" : `idle ${Math.floor(seconds / 60)} min`);
 
 /** `sessions` is null when the jump host does not answer. */
 export function RunningSessions({ sessions, canEnd }: { sessions: RunningSession[] | null; canEnd: boolean }) {
@@ -49,11 +46,11 @@ export function RunningSessions({ sessions, canEnd }: { sessions: RunningSession
                 <TableCell label="Since" className="whitespace-nowrap text-muted-foreground"><LocalTime value={session.since} /></TableCell>
                 <TableCell label="Who" className="font-medium wrap-anywhere">{session.who}</TableCell>
                 <TableCell label="Host" className="wrap-anywhere">
-                  {session.host} <span className="text-muted-foreground">{TYPES[session.type] ?? session.type}</span>
+                  {session.host} <span className="text-muted-foreground">{PROTOCOL_NAMES[session.type as HostProtocol] ?? session.type}</span>
                 </TableCell>
                 <TableCell label="Notes" className="wrap-anywhere text-muted-foreground">{session.notes}</TableCell>
                 <TableCell label="State" className="whitespace-nowrap">
-                  {idle(session.idleSeconds)}
+                  {idleText(session.idleSeconds)}
                   {session.kept && <Badge variant="secondary" className="ml-2">Always-on</Badge>}
                 </TableCell>
                 {canEnd && (
@@ -68,28 +65,7 @@ export function RunningSessions({ sessions, canEnd }: { sessions: RunningSession
           </TableBody>
         </Table>
       )}
-      <Modal open={Boolean(ending)} onOpenChange={(open) => !open && setEnding(null)} title="End session" description={ending && `${ending.who} on ${ending.host}. The connection closes at once.`}>
-        {ending && (
-          <Form
-            key={ending.id}
-            schema={endSessionSchema}
-            action={endSession.bind(null, ending.id)}
-            onSuccess={() => {
-              toast.success("Session ended");
-              setEnding(null);
-            }}
-            className="space-y-4"
-          >
-            <FormField name="reason" label="Reason" hint="Optional. It goes into the activity log">
-              <Input maxLength={200} />
-            </FormField>
-            <ModalActions>
-              <Button variant="outline" onClick={() => setEnding(null)}>Cancel</Button>
-              <SubmitButton variant="destructive">End session</SubmitButton>
-            </ModalActions>
-          </Form>
-        )}
-      </Modal>
+      <EndSessionDialog session={ending} onClose={() => setEnding(null)} />
     </section>
   );
 }

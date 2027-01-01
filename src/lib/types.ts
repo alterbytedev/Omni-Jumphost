@@ -171,4 +171,6 @@ export interface RunningSession {
   idleSeconds: number;
   /** Always-on: it stays when its person leaves. */
   kept: boolean;
+  /** The last lines of a terminal, only for who may watch. */
+  preview?: string;
 }

@@ -4,14 +4,15 @@ import { cn } from "@/lib/utils";
 const TABS = [
   { href: "/dashboard/tenant/activity", label: "Recordings" },
   { href: "/dashboard/tenant/activity/log", label: "Activity log" },
+  { href: "/dashboard/tenant/activity/live", label: "Live" },
 ] as const;
 
-/** The two views of what happened: the recorded sessions, and the line by line log. */
-export function ActivityTabs({ current }: { current: (typeof TABS)[number]["href"] }) {
+/** The views of what happens: the recorded sessions, the line by line log, and for `canWatch` the screens of now. */
+export function ActivityTabs({ current, canWatch }: { current: (typeof TABS)[number]["href"]; canWatch: boolean }) {
   return (
     <nav aria-label="Recordings and logs" className="overflow-x-auto border-b border-border">
       <ul className="flex w-max">
-        {TABS.map(({ href, label }) => (
+        {TABS.filter(({ label }) => canWatch || label !== "Live").map(({ href, label }) => (
           <li key={href}>
             <Link
               href={href}

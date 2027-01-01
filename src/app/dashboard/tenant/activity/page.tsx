@@ -46,7 +46,7 @@ export default async function RecordingsPage({ searchParams }: { searchParams: P
 
   return (
     <Page width="full" title="Recordings & logs" description={`The recorded sessions of ${tenant.name}. They are kept for ${retention} days.`}>
-      <ActivityTabs current="/dashboard/tenant/activity" />
+      <ActivityTabs current="/dashboard/tenant/activity" canWatch={permissions.includes("sessions:watch")} />
       <RunningSessions sessions={running} canEnd={permissions.includes("sessions:end")} />
       <RecordingFilters key={JSON.stringify(params)} params={params} />
       {items.length === 0 ? (

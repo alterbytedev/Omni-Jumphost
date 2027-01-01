@@ -16,6 +16,7 @@ import { createRecorder } from "./record.ts";
 import { checkAccess, redeemTicket, sendEvent, type Session } from "./session.ts";
 import { startSsh } from "./ssh.ts";
 import { storageApi, STORAGE_PATH } from "./storage.ts";
+import { startWatch } from "./watch.ts";
 import { startTelnet } from "./telnet.ts";
 import { browserRunner } from "./runner.ts";
 import { startBrowser } from "./web.ts";
@@ -104,12 +105,19 @@ server.on("upgrade", async (request, socket, head) => {
   if (!PUBLIC_ORIGINS.has(request.headers.origin ?? "")) return refuse("403 Forbidden", "another origin");
   const ticket = new URL(request.url ?? "/", "http://gateway").searchParams.get("ticket") ?? "";
   let session: Session | undefined;
+  let watched: { tenantId: string; id: string } | undefined;
   try {
     const grant = await redeemTicket(APP_URL, SECRET, ticket);
     // A ticket for files opens no session.
     if (grant && "target" in grant) session = grant;
+    else if (grant?.watch) watched = { tenantId: grant.owner.tenantId, id: grant.watch };
   } catch (error) {
     return refuse("502 Bad Gateway", `ticket not checked: ${(error as Error).message}`);
+  }
+  if (watched) {
+    const { tenantId, id: sessionId } = watched;
+    socket.off("error", onEarlyError);
+    return sockets.handleUpgrade(request, socket, head, (ws) => startWatch(ws, tenantId, sessionId, guacd, log));
   }
   if (!session) return refuse("403 Forbidden", "ticket used, too old or unknown");
   // Before the upgrade, so no message of the browser arrives while nothing listens.

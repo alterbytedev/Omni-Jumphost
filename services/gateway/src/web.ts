@@ -74,6 +74,6 @@ export async function startBrowser(ws: WebSocket, session: Session, { guacd, run
     },
     reasons: {}, id: randomUUID(),
     opened: (toGuacd) => { socket = toGuacd; },
-    ready: () => audit?.connected(),
+    ready: (connection) => { tracked.desktop(connection); audit?.connected(); },
   });
 }

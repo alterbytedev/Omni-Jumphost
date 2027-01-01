@@ -22,7 +22,7 @@ vi.mock("@/lib/server/services/host.service", () => ({
 }));
 
 import { POST } from "@/app/api/sessions/check/route";
-import { endRunningSession, listRunning } from "@/lib/server/services/live-session.service";
+import { endRunningSession, listRunning, logWallView, watchRunningSession } from "@/lib/server/services/live-session.service";
 import { signBody } from "@/lib/server/signature";
 
 const ID = "6b83b4f6-600a-43fd-80f0-23503b189b82";
@@ -68,6 +68,35 @@ describe("running sessions", () => {
     expect(await endRunningSession(ctx, ID)).toBe("gone");
     expect(gateway).toHaveBeenCalledTimes(1);
     expect(logActivity).not.toHaveBeenCalled();
+  });
+});
+
+describe("looking at running sessions", () => {
+  it("gives the last lines of each terminal only when asked for", async () => {
+    const tail = Buffer.from(`${Array.from({ length: 20 }, (_, n) => `line ${n}`).join("\r\n")}\r\n\u001b[31mred\u001b[0m`).toString("base64");
+    gateway.mockResolvedValue(answer([{ ...running, preview: tail }]));
+    const [session] = (await listRunning("mine", true))!;
+    expect(asked(0)).toEqual({ op: "list", tenantId: "mine", preview: true });
+    expect(session!.preview!.split("\n")).toHaveLength(12);
+    expect(session!.preview).toContain("line 19\nred");
+  });
+
+  it("gives a ticket to watch a session of the tenant, and writes who looked", async () => {
+    gateway.mockResolvedValue(answer([running]));
+    expect(await watchRunningSession(ctx, ID)).toEqual({ ticket: expect.any(String), type: "ssh" });
+    expect(logActivity).toHaveBeenCalledWith(ctx, "session.watched", "watched the session of ops@example.com with “Core”");
+  });
+
+  it("gives none for a session that is not in the list of the tenant", async () => {
+    gateway.mockResolvedValue(answer([]));
+    expect(await watchRunningSession(ctx, ID)).toBe("gone");
+    expect(logActivity).not.toHaveBeenCalled();
+  });
+
+  it("writes the wall once, not on every refresh", async () => {
+    await logWallView(ctx);
+    await logWallView(ctx);
+    expect(logActivity).toHaveBeenCalledTimes(1);
   });
 });
 

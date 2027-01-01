@@ -32,8 +32,8 @@ export interface GatewaySession {
 }
 
 interface Ticket {
-  /** A session with a host, or only the files of a person. */
-  grant: GatewaySession | { owner: FileOwner };
+  /** A session with a host, only the files of a person, or a session of someone to watch. */
+  grant: GatewaySession | { owner: FileOwner; watch?: string };
   expires: number;
 }
 
@@ -63,6 +63,9 @@ function issue(grant: Ticket["grant"]): string {
 
 /** For one request about the files of a person. */
 export const issueFilesTicket = (owner: FileOwner): { ticket: string } => ({ ticket: issue({ owner }) });
+
+/** To look along with a running session of the tenant. Who may is decided before this. */
+export const issueWatchTicket = (owner: FileOwner, watch: string): string => issue({ owner, watch });
 
 /** A ticket for a session with a host, or why there is none. */
 export async function issueTicket({ tenantId, userId }: FileOwner, { target: id, width = 1280, height = 800, notes = "", ...typed }: StartSession, seesAll: boolean): Promise<{ ticket: string; isRecorded?: true } | { error: string }> {

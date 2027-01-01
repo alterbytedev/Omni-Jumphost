@@ -66,6 +66,7 @@ const sections = [
         from: "admin",
         note: "Who connected where, the recorded sessions, and who changed what.",
         actions: {
+          "sessions:watch": { label: "See and watch the running sessions of others", from: "admin" },
           "sessions:end": { label: "End the running session of someone", from: "admin" },
         },
       },

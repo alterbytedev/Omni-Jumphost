@@ -126,7 +126,8 @@ export async function startRdp(ws: WebSocket, session: Session, { address, guacd
     input: tracked.input,
     values: { ...parameters(session, address, server, drive), ...recordingValues(screenId) }, reasons: REASONS, name: "RDP",
     opened: (toGuacd) => { socket = toGuacd; },
-    ready: () => {
+    ready: (connection) => {
+      tracked.desktop(connection);
       audit?.connected();
       const { host, username, password } = session.target;
       hostSessions.set(id, { owner: session.owner, host: `${host}:445`, ...smbFiles({ address, username, password }) });

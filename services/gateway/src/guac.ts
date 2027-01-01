@@ -30,7 +30,9 @@ export type Relay = {
   isClosed: () => boolean;
   /** The connection to guacd, to end it with the session. */
   opened: (socket: Socket) => void;
-  ready?: () => void;
+  ready?: (connection: string) => void;
+  /** The connection of another session to look along with, and nothing more. */
+  join?: string;
   /** The person pressed a key or used the mouse. */
   input?: () => void;
   transfers?: ReturnType<typeof watchTransfers>;
@@ -42,7 +44,7 @@ export type Relay = {
  */
 export const recordingValues = (id: string | undefined): Record<string, string> => (id ? { "recording-path": "/recordings", "recording-name": id } : {});
 
-export function relay(ws: WebSocket, { guacd, protocol, name, values, screen, reasons, id, log, close, isClosed, opened, ready: whenReady, transfers, input }: Relay): void {
+export function relay(ws: WebSocket, { guacd, protocol, name, values, screen, reasons, id, log, close, isClosed, opened, ready: whenReady, transfers, input, join }: Relay): void {
   const toGuacd = connect(guacd).setNoDelay(true).setEncoding("utf8");
   opened(toGuacd);
   const fromGuacd = new InstructionReader();
@@ -57,7 +59,7 @@ export function relay(ws: WebSocket, { guacd, protocol, name, values, screen, re
     if (ws.bufferedAmount >= HIGH_WATER) toGuacd.pause();
   };
 
-  toGuacd.on("connect", () => toGuacd.write(encode("select", protocol)));
+  toGuacd.on("connect", () => toGuacd.write(encode("select", join ?? protocol)));
   toGuacd.on("data", (text) => {
     try {
       for (const { raw, opcode, args } of fromGuacd.push(String(text))) {
@@ -81,7 +83,7 @@ export function relay(ws: WebSocket, { guacd, protocol, name, values, screen, re
           ready = true;
           clearTimeout(timer);
           log("ready");
-          whenReady?.();
+          whenReady?.(args[0] ?? "");
           toBrowser(encode("", id));
         } else {
           return close(`guacd refused the handshake (${opcode})`, `The ${name} service refused the session.`, UPSTREAM_ERROR);
@@ -99,7 +101,8 @@ export function relay(ws: WebSocket, { guacd, protocol, name, values, screen, re
       for (const { raw, opcode, args } of fromBrowser.push(String(data))) {
         // An empty opcode is between browser and relay only. A ping gets the same answer back.
         if (opcode === "") { if (args[0] === "ping") toBrowser(raw); }
-        else if (ready && toGuacd.writable) {
+        // Who only looks answers that it showed a picture, and sends nothing else.
+        else if (ready && toGuacd.writable && (!join || opcode === "sync" || opcode === "nop")) {
           if (opcode === "key" || opcode === "mouse") input?.();
           transfers?.fromBrowser(opcode, args);
           if (!toGuacd.write(raw)) ws.pause();

@@ -11,8 +11,8 @@ function save(blob: Blob, name: string) {
   URL.revokeObjectURL(link.href);
 }
 
-/** Shows a remote desktop in `element`, and sends its keys, mouse and size back. */
-export async function openDesktop(element: HTMLElement, ticket: string, { onConnected, onClosed }: SessionEvents): Promise<OpenSession> {
+/** Shows a remote desktop in `element`, and sends its keys, mouse and size back. `isWatching`: of someone else, to look only. */
+export async function openDesktop(element: HTMLElement, ticket: string, { onConnected, onClosed }: SessionEvents, isWatching = false): Promise<OpenSession> {
   // Needs a window, so it is not loaded on the server.
   const { default: Guacamole } = await import("guacamole-common-js");
   const tunnel = new Guacamole.WebSocketTunnel(GATEWAY_PATH);
@@ -45,7 +45,8 @@ export async function openDesktop(element: HTMLElement, ticket: string, { onConn
   // Text copies both ways, when the browser allows it. It asks the person once.
   let remoteText = "";
   client.onclipboard = (stream, mimetype) => {
-    if (!mimetype.startsWith("text/")) return;
+    // What someone else copies is none of the watcher's.
+    if (isWatching || !mimetype.startsWith("text/")) return;
     const reader = new Guacamole.StringReader(stream);
     let text = "";
     reader.ontext = (part) => { text += part; };
@@ -56,7 +57,7 @@ export async function openDesktop(element: HTMLElement, ticket: string, { onConn
   };
   // What was copied on the computer goes over when the person comes back to the desktop, before they paste there.
   const sendClipboard = async () => {
-    if (!element.contains(document.activeElement)) return;
+    if (isWatching || !element.contains(document.activeElement)) return;
     const text = await navigator.clipboard?.readText().catch(() => "");
     if (!text || text === remoteText) return;
     remoteText = text;
@@ -79,6 +80,7 @@ export async function openDesktop(element: HTMLElement, ticket: string, { onConn
   });
 
   client.onfile = (stream, mimetype, name) => {
+    if (isWatching) return;
     const reader = new Guacamole.BlobReader(stream, mimetype);
     reader.onprogress = () => stream.sendAck("OK", Guacamole.Status.Code.SUCCESS);
     reader.onend = () => save(reader.getBlob(), name);

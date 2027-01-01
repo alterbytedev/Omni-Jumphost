@@ -2,8 +2,8 @@ import { createHmac, randomUUID } from "node:crypto";
 
 import type { Owner } from "./files.ts";
 
-/** The answer of the app for one ticket: `GatewaySession` in session-ticket.service.ts, or only whose files. */
-export type Grant = Session | { owner: Owner };
+/** The answer of the app for one ticket: `GatewaySession` in session-ticket.service.ts, whose files, or a session to watch. */
+export type Grant = Session | { owner: Owner; watch?: string };
 export type Session = {
   owner: Owner;
   screen: { width: number; height: number };

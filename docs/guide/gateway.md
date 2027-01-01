@@ -186,7 +186,14 @@ The server must offer TLS or NLA. The gateway must reach its port 3389.
 Below it the log is filtered by kind (all, changes, sessions) and period (24 hours, 7 days, 30 days, or a from and to in the chosen time zone); the CSV export takes the same filter. Screens show times in the time zone of **Settings → Logs** (UTC at first); the exported file stays in UTC.
 
 **Recordings & logs → Running now** lists the sessions that are open, also always-on ones that nobody looks at. **End** closes
-one at once; the person reads that an administrator ended it, and the log has who did it and the reason.
+one at once (also on the Live wall); the person reads that an administrator ended it, and the log has who did it and the reason.
+
+**Recordings & logs → Live** is a wall of the same sessions: a tile each with the last lines of the terminal, who, which
+host, and for how long. It renews every few seconds. **Watch** opens the screen as it goes on, for terminals, remote
+desktops and browsers. The watcher only looks: nothing typed or clicked reaches the session. It needs the permission
+**See and watch the running sessions of others** (administrators), not while looking as someone else. The log gets who
+watched whom, and who opened the wall (once per 15 minutes). The person watched is not told. A watch ends with the
+session, or after 30 minutes. A remote desktop or browser has no preview on the wall.
 
 A session also ends by itself:
 

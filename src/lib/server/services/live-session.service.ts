@@ -6,16 +6,18 @@ import { prisma } from "@/lib/server/prisma";
 import { logActivity, type ActivityContext } from "@/lib/server/services/activity.service";
 import { seesAllHosts } from "@/lib/server/services/grant.service";
 import { findHostName, findVisibleHost } from "@/lib/server/services/host.service";
+import { issueWatchTicket } from "@/lib/server/services/session-ticket.service";
 import { signBody } from "@/lib/server/signature";
 import { findTenant } from "@/lib/server/tenant";
+import { plainText } from "@/lib/transcript";
 import type { RunningSession } from "@/lib/types";
 import type { CheckedSession } from "@/lib/validation/session";
 import { inTurn } from "@/lib/utils";
 
 /** The sessions that run now. The gateway holds them, and every request to it names the tenant. */
 
-type Asked = { op: "list"; tenantId: string } | { op: "end"; tenantId: string; id: string };
-type Listed = { id: string; userId: string; hostId: string; type: string; notes: string; since: number; idleSeconds: number; kept: boolean };
+type Asked = { op: "list"; tenantId: string; preview?: boolean } | { op: "end"; tenantId: string; id: string };
+type Listed = { id: string; userId: string; hostId: string; type: string; notes: string; since: number; idleSeconds: number; kept: boolean; preview?: string };
 
 /** Null when there is no gateway, or it does not answer. */
 async function askGateway<T>(asked: Asked): Promise<T | null> {
@@ -35,9 +37,15 @@ async function askGateway<T>(asked: Asked): Promise<T | null> {
   }
 }
 
-/** Oldest first. Null when the gateway does not answer. */
-export async function listRunning(tenantId: string): Promise<RunningSession[] | null> {
-  const listed = await askGateway<Listed[]>({ op: "list", tenantId });
+/** Lines of a terminal on a tile of the wall. */
+const PREVIEW_LINES = 12;
+
+const readPreview = (tail: string): string =>
+  plainText([[0, "o", Buffer.from(tail, "base64").toString()]]).split("\n").filter(Boolean).slice(-PREVIEW_LINES).join("\n");
+
+/** Oldest first. Null when the gateway does not answer. `isPreview`: with the end of each terminal, for who may watch. */
+export async function listRunning(tenantId: string, isPreview = false): Promise<RunningSession[] | null> {
+  const listed = await askGateway<Listed[]>({ op: "list", tenantId, ...(isPreview && { preview: true }) });
   if (!listed) return null;
   if (!listed.length) return [];
   const [members, hosts] = await Promise.all([
@@ -49,8 +57,9 @@ export async function listRunning(tenantId: string): Promise<RunningSession[] | 
   const names = new Map(hosts.map(({ id, name }) => [id, name]));
   return listed
     .sort((a, b) => a.since - b.since)
-    .map(({ id, userId, hostId, type, notes, since, idleSeconds, kept }) => ({
+    .map(({ id, userId, hostId, type, notes, since, idleSeconds, kept, preview }) => ({
       id, type, notes, kept, idleSeconds,
+      ...(preview !== undefined && { preview: readPreview(preview) }),
       since: new Date(since),
       who: people.get(userId) ?? "Someone who was removed",
       host: names.get(hostId) ?? "A removed host",
@@ -68,6 +77,30 @@ export async function endRunningSession(ctx: ActivityContext, id: string, reason
   if (!answer.ended) return "gone";
   await logActivity(ctx, "session.ended-by-admin", `ended the session of ${session.who} with “${session.host}”`, { notes: reason || undefined });
   return "ended";
+}
+
+/** When each person last opened the wall, so that its refreshes do not fill the log. */
+const looked = new Map<string, number>();
+const LOOK_AGAIN_MS = 15 * 60 * 1000;
+
+/** The wall shows what is on the screens of others: that goes into the activity log. */
+export async function logWallView(ctx: ActivityContext): Promise<void> {
+  const key = `${ctx.tenant.id}/${ctx.user.id}`;
+  const now = Date.now();
+  if (now - (looked.get(key) ?? 0) < LOOK_AGAIN_MS) return;
+  looked.set(key, now);
+  await logActivity(ctx, "session.wall-viewed", "opened the live view of the running sessions");
+}
+
+/** A ticket to look along, and a line in the activity log. */
+export async function watchRunningSession(ctx: ActivityContext, id: string): Promise<{ ticket: string; type: string } | "gone" | "unreachable"> {
+  const tenantId = ctx.tenant.id;
+  const running = await listRunning(tenantId);
+  if (!running) return "unreachable";
+  const session = running.find((one) => one.id === id);
+  if (!session) return "gone";
+  await logActivity(ctx, "session.watched", `watched the session of ${session.who} with “${session.host}”`);
+  return { ticket: issueWatchTicket({ tenantId, userId: ctx.user.id }, id), type: session.type };
 }
 
 async function mayGoOn({ tenantId, userId, hostId }: CheckedSession): Promise<boolean> {

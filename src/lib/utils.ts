@@ -48,3 +48,14 @@ export function formatAgo(date: Date | string, now = new Date()): string {
 /** One after the other, each after the one before is done: for work that may not happen all at once. */
 export const inTurn = <T,>(items: T[], work: (item: T) => Promise<unknown>): Promise<unknown> =>
   items.reduce<Promise<unknown>>((before, item) => before.then(() => work(item)), Promise.resolve());
+
+/** How long someone did nothing. */
+export const idleText = (seconds: number): string => (seconds < 60 ? "active" : `idle ${Math.floor(seconds / 60)} min`);
+
+/** "45 s", "12 min", "3 h 5 min". */
+export function durationText(milliseconds: number): string {
+  const seconds = Math.max(0, Math.round(milliseconds / 1000));
+  if (seconds < 60) return `${seconds} s`;
+  const minutes = Math.floor(seconds / 60);
+  return minutes < 60 ? `${minutes} min` : `${Math.floor(minutes / 60)} h ${minutes % 60} min`;
+}
