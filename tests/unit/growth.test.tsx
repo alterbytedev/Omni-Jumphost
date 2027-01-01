@@ -114,7 +114,7 @@ const FUNCTIONS: Record<string, (size: number) => () => unknown> = {
 const SMALL = [
   "apiFetch", "apiFetchList", "uploadFile", "downloadCsv", "explainError", "addBreadcrumb", "reportBrowserError", "buildErrorReport",
   "toDay", "addDays", "addMonths", "getWeeks", "formatDate", "formatDateTime", "formatAgo", "fromLocalTime", "summaryInZone", "daysFromNow", "formatBytes",
-  "getFileKind", "isAccepted", "fieldError", "ownPath", "getTenantWords", "cn", "markOf", "idleText", "durationText",
+  "getFileKind", "isAccepted", "fieldError", "ownPath", "getTenantWords", "cn", "markOf", "progress", "idleText", "durationText",
   // One sentence against a short fixed list.
   "diagnose",
   // At most 200 letters, or there is no code that large.

@@ -22,8 +22,19 @@ const HINTS: Record<Step, string> = {
   login: "Check the username and the password or key under Edit host. The account on the host may be locked.",
 };
 
+export interface StepView {
+  label: string;
+  result: "passed" | "now" | "failed" | "not tried";
+}
+
+/** The steps of an SSH connect while it runs: the gateway says after each that it is done. */
+export function progress(done: Step | undefined): StepView[] {
+  const at = done ? STEPS.indexOf(done) + 1 : 0;
+  return STEPS.map((step, index) => ({ label: LABELS[step], result: index < at ? "passed" : index === at ? "now" : "not tried" }));
+}
+
 export interface Diagnosis {
-  steps: { label: string; result: "passed" | "failed" | "not tried" }[];
+  steps: StepView[];
   hint: string;
 }
 

@@ -58,6 +58,8 @@ class Screen extends EventEmitter {
       this.#output.push(data);
       this.#bytes += data.length;
       while (this.#bytes > MOST_OUTPUT && this.#output.length > 1) this.#bytes -= this.#output.shift()!.length;
+    } else if (data.startsWith('{"type":"step"')) {
+      // Only passed on: how far the connect is.
     } else if (data.startsWith('{"type":"ready"')) {
       this.#ready = data;
       this.#audit.connected();

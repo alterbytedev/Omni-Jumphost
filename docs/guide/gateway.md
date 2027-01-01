@@ -258,7 +258,7 @@ both mount it. The log of the gateway names each file with its size, the person 
 
 ## When a connection fails
 
-Under the reason, the page shows the steps: name found, port open, host identity, sign-in, with what to check.
+While an SSH connect runs, the same steps move over the screen: the gateway says after each that it is done. Under the reason, the page shows the steps: name found, port open, host identity, sign-in, with what to check.
 It reads the step from the reason of the gateway: a new or changed message has to be in `src/lib/diagnosis.ts` too.
 
 ## Host keys and certificates

@@ -47,13 +47,18 @@ async function open(port: number, { password = PASSWORD, oldAlgorithms = false, 
   const logs: string[] = [];
   const messages: { type: string; reason?: string; old?: string[] }[] = [];
   let screen = "";
+  const steps: string[] = [];
   const sockets = new WebSocketServer({ port: 0, host: "127.0.0.1" });
   sockets.on("connection", (ws) => startSsh(ws, { id: "T", type: "ssh", host: "127.0.0.1", port, username: "demo", password, privateKey, passphrase, oldAlgorithms }, "127.0.0.1", (text) => logs.push(text)));
   await once(sockets, "listening");
   const ws = new WebSocket(`ws://127.0.0.1:${(sockets.address() as AddressInfo).port}`);
   ws.on("message", (data: Buffer, isBinary) => {
     if (isBinary) screen += data.toString();
-    else messages.push(JSON.parse(data.toString()));
+    else {
+      const message = JSON.parse(data.toString()) as (typeof messages)[number] & { done?: string };
+      if (message.type === "step") steps.push(message.done!);
+      else messages.push(message);
+    }
   });
   const until = async (ready: () => boolean): Promise<void> => {
     const end = Date.now() + 5000;
@@ -64,7 +69,7 @@ async function open(port: number, { password = PASSWORD, oldAlgorithms = false, 
   };
   await until(() => messages.length > 0);
   return {
-    first: messages[0]!, logs, ws, until, screen: () => screen,
+    first: messages[0]!, steps, logs, ws, until, screen: () => screen,
     stop: async () => { if (ws.readyState !== ws.CLOSED) { ws.close(); await once(ws, "close"); } sockets.close(); },
   };
 }
@@ -82,6 +87,7 @@ test("keys, the screen and the size go through, and the password is not in the l
   const { port, stop } = await startHost({});
   const session = await open(port);
   assert.equal(session.first.type, "ready");
+  assert.deepEqual(session.steps, ["name", "port", "identity"]);
   session.ws.send(JSON.stringify({ type: "resize", cols: 132, rows: 43 }));
   session.ws.send(Buffer.from("héllo"));
   await session.until(() => session.screen().includes("[132x43]") && session.screen().includes("héllo"));

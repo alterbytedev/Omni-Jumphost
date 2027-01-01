@@ -1,5 +1,6 @@
 import "@xterm/xterm/css/xterm.css";
 import { createBrake } from "@/lib/dangerous-command";
+import type { Step } from "@/lib/diagnosis";
 import { createHighlighter } from "@/lib/highlight";
 import { terminalLook } from "./terminal-look";
 import { getTerminalPrefs, onTerminalPrefs } from "./terminal-prefs";
@@ -25,6 +26,8 @@ export interface SessionEvents {
   /** `isRecorded`: what the gateway says of a terminal. A desktop does not say. */
   onConnected: (old: string[], id?: string, isRecorded?: boolean) => void;
   onClosed: (reason: string) => void;
+  /** How far an SSH connect is. */
+  onStep?: (done: Step) => void;
   /** A terminal is about to send a dangerous command. Nothing is sent unless `send` is called. */
   onDangerous?: (command: string, send: () => void) => void;
   /** Always-on is on or off. `reason`: why it could not be switched on. */
@@ -35,10 +38,11 @@ export interface SessionEvents {
 type GatewayMessage =
   | { type: "ready"; old: string[]; session?: string; keep?: boolean; recorded?: boolean }
   | { type: "keep"; on: boolean; reason?: string }
+  | { type: "step"; done: Step }
   | { type: "closed"; reason: string };
 
 /** Shows the terminal in `element`, and sends its keys and size back. */
-export async function openSession(element: HTMLElement, ticket: string, { onConnected, onClosed, onKept, onDangerous }: SessionEvents): Promise<OpenSession> {
+export async function openSession(element: HTMLElement, ticket: string, { onConnected, onClosed, onKept, onStep, onDangerous }: SessionEvents): Promise<OpenSession> {
   // They need a window, so they are not loaded on the server.
   const [{ Terminal }, { FitAddon }] = await Promise.all([import("@xterm/xterm"), import("@xterm/addon-fit")]);
   // The font and ground of the page around it, before a theme changes them.
@@ -102,6 +106,8 @@ export async function openSession(element: HTMLElement, ticket: string, { onConn
     const message = JSON.parse(data) as GatewayMessage;
     if (message.type === "closed") {
       reason = message.reason;
+    } else if (message.type === "step") {
+      onStep?.(message.done);
     } else if (message.type === "keep") {
       onKept?.(message.on, message.reason);
     } else {

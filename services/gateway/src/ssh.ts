@@ -151,7 +151,12 @@ export function startSsh(ws: WebSocket, target: Target, address: string, log: (t
     }
   });
 
-  client.on("connect", () => { isConnected = true; });
+  /** How far the connect is, for the browser to show. */
+  const step = (done: "name" | "port" | "identity") => { if (!closed && ws.readyState === ws.OPEN) ws.send(JSON.stringify({ type: "step", done })); };
+  client.on("connect", () => {
+    isConnected = true;
+    step("port");
+  });
   client.on("handshake", (negotiated) => {
     if (closed || !hostKey) return;
     try {
@@ -163,6 +168,7 @@ export function startSsh(ws: WebSocket, target: Target, address: string, log: (t
       log(`host key not saved: ${(error as Error).message}`);
       close("The host key could not be saved.");
     }
+    step("identity");
   });
   client.on("ready", () => {
     client.shell({ term: "xterm-256color", ...size }, (error, opened) => {
@@ -191,6 +197,8 @@ export function startSsh(ws: WebSocket, target: Target, address: string, log: (t
   if (target.privateKey && ssh2.utils.parseKey(target.privateKey, target.passphrase || undefined) instanceof Error) {
     return close("The private key cannot be read. Check the key and its passphrase in the settings of the host.");
   }
+  // The address was looked up before.
+  step("name");
   client.connect({
     ...signIn(client, target, address, (offered) => { methods = offered; }),
     // Holds the username and more, so only `HostOffer` sees it, and it keeps the lists of algorithms alone.

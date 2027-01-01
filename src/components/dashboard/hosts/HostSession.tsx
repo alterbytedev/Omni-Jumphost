@@ -4,17 +4,18 @@ import { useEffect, useRef, useState, type DragEvent, type ReactNode, useEffectE
 import { FolderTree, Pin, PinOff, Plug, PowerOff, SlidersHorizontal, SquareArrowOutUpRight, SquareTerminal, Unplug } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Badge, Button, Callout, ConfirmDialog, Form, FormField, Input, PasswordInput, Status, SubmitButton, Textarea } from "@/components/ui";
+import { Badge, Button, ConfirmDialog, Status } from "@/components/ui";
 import { apiFetch } from "@/lib/api";
-import { diagnose } from "@/lib/diagnosis";
-import { parseForm } from "@/lib/forms";
+import type { Step } from "@/lib/diagnosis";
 import type { HostInfo } from "@/lib/types";
 import { PROTOCOL_NAMES, isBrowser, type HostProtocol } from "@/lib/validation/host";
-import { connectSchema, type StartSession } from "@/lib/validation/session";
+import type { StartSession } from "@/lib/validation/session";
 import { cn } from "@/lib/utils";
 import { DisableBrowserDialog } from "./DisableBrowserDialog";
 import { FileManager } from "./FileManager";
 import { addFiles, dropped, sendToHost } from "./files-api";
+import { ConnectForm, type Login } from "./ConnectForm";
+import { ClosedNote, Connecting } from "./ConnectNotes";
 import { ColorDot, FOLDER_COLOR_CLASSES } from "./FolderMarks";
 import { HostSettings } from "./HostSettings";
 import { openDesktop } from "./open-desktop";
@@ -25,7 +26,7 @@ import { connectSession, keepSession, openWindow, setSessionControls, setSession
 
 type State =
   | { name: "asking" }
-  | { name: "connecting" }
+  | { name: "connecting"; done?: Step }
   | { name: "connected"; milliseconds: number; old: string[]; id?: string; isRecorded?: boolean }
   | { name: "closed"; reason: string };
 
@@ -36,94 +37,12 @@ const STATUS = {
   closed: { tone: "destructive", text: "Not connected" },
 } as const;
 
-/** The notes of the last connect, offered again: Enter connects. */
-let lastNotes = "";
-
-type Login = Pick<StartSession, "username" | "password">;
-
-/** Asked before every connect, in the middle of the empty screen. It goes into the activity log with the session. */
-function ConnectForm({ name, isRecorded, asks, onConnect }: { name: string; isRecorded?: boolean; asks?: HostInfo["asksLogin"]; onConnect: (notes: string, login: Login) => void }) {
-  const schema = connectSchema(asks);
-  return (
-    <div className="absolute inset-0 z-10 flex overflow-y-auto bg-background p-4">
-      <section aria-label={`Connect to ${name}`} className="m-auto w-full space-y-3 rounded-lg border border-border bg-card p-4 shadow-sm sm:w-2xl">
-        <h3 className="text-center text-sm font-semibold wrap-anywhere">Connect to {name}</h3>
-        {isRecorded && <Callout variant="warning">This session is recorded.</Callout>}
-        <Form
-          schema={schema}
-          action={async (form) => {
-            const parsed = parseForm(schema, form);
-            if (!parsed.success) return parsed;
-            const { notes = "", username, password } = parsed.data;
-            onConnect(notes, { username, password });
-          }}
-          className="space-y-3"
-        >
-          {asks === "both" && (
-            <FormField name="username" label="Username">
-              <Input autoFocus autoComplete="off" />
-            </FormField>
-          )}
-          {asks && (
-            <FormField name="password" label="Password" hint="Not saved">
-              {/* "off" does not stop a browser from filling in a saved password. */}
-              <PasswordInput autoFocus={asks === "password"} autoComplete="one-time-code" />
-            </FormField>
-          )}
-          <FormField name="notes" label="Notes" hint="Ticket number or what you are doing. Saved in the activity log">
-            {/* A browser and a password manager fill in one-line fields, never this one. */}
-            <Textarea
-              rows={3}
-              defaultValue={lastNotes}
-              autoFocus={!asks}
-              autoComplete="off"
-              data-1p-ignore
-              data-lpignore="true"
-              data-bwignore
-              placeholder="e.g. Database migration, or INC-1234"
-              onKeyDown={(event) => {
-                // Enter connects, Shift+Enter starts a new line.
-                if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing) return;
-                event.preventDefault();
-                event.currentTarget.form?.requestSubmit();
-              }}
-            />
-          </FormField>
-          <SubmitButton className="w-full"><Plug />Connect</SubmitButton>
-        </Form>
-      </section>
-    </div>
-  );
-}
-
 /** One fact of the line above the screen. Its name is for screen readers, and shows on hover. */
 function Fact({ label, children, className }: { label: string; children: ReactNode; className?: string }) {
   return (
     <div className={cn("flex items-center gap-1", className)} title={label}>
       <dt className="sr-only">{label}:</dt>
       <dd className="tabular-nums">{children}</dd>
-    </div>
-  );
-}
-
-const RESULTS = { passed: "success", failed: "destructive", "not tried": "neutral" } as const;
-
-/** Why the session is closed, and for a failed connect: how far it got. */
-function ClosedNote({ reason, type }: { reason: string; type: string }) {
-  const found = diagnose(reason, type);
-  return (
-    <div role="alert" className="shrink-0 p-2">
-      <Callout variant="warning">
-        <p>{reason}</p>
-        {found && (
-          <>
-            <ul aria-label="Steps of the connection" className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
-              {found.steps.map(({ label, result }) => <li key={label}><Status tone={RESULTS[result]}>{label}: {result}</Status></li>)}
-            </ul>
-            <p className="mt-1">{found.hint}</p>
-          </>
-        )}
-      </Callout>
     </div>
   );
 }
@@ -183,6 +102,7 @@ export function HostSession({ tab, host, isActive, onMoved }: { tab: string; hos
           onConnected: (old, id, recorded = isRecorded) => show({ name: "connected", milliseconds: Math.round(performance.now() - startedAt), old, id, isRecorded: recorded }),
           onClosed: (reason) => show({ name: "closed", reason }),
           onDangerous: (command, send) => askBefore(command, send),
+          onStep: (done) => show({ name: "connecting", done }),
           onKept: (on, reason) => {
             if (hasLeft) return;
             setSessionKept(tab, on);
@@ -321,13 +241,13 @@ export function HostSession({ tab, host, isActive, onMoved }: { tab: string; hos
           onDragOver={(event) => { if (event.dataTransfer.types.includes("Files")) event.preventDefault(); }}
           onDrop={(event) => void dropOnScreen(event)}
         />
+        {state.name === "connecting" && <Connecting host={host} done={state.done} />}
         {state.name === "asking" && (
           <ConnectForm
             name={tabName([host], tab)}
             isRecorded={host.isRecorded}
             asks={host.asksLogin}
             onConnect={(text, typed) => {
-              lastNotes = text;
               login.current = typed;
               setNotes(text);
               setState({ name: "connecting" });
