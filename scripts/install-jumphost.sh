@@ -150,7 +150,6 @@ Point the load balancer at http://$BIND:$PORT with WebSocket on. For Nginx:
       proxy_set_header Connection "upgrade";
       proxy_set_header X-Forwarded-Proto https;
       proxy_set_header X-Forwarded-For \$remote_addr;
-      proxy_set_header X-Forwarded-For \$remote_addr;
       client_max_body_size 2g;
       proxy_request_buffering off;
       proxy_read_timeout 1h;
