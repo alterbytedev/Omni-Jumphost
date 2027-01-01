@@ -17,7 +17,7 @@ vi.mock("@/components/dashboard/hosts/HostSession", () => ({
   },
 }));
 
-const hosts = ["A", "B"].map((id) => ({ id, label: `Host ${id}`, folder: "", type: "ssh", oldAlgorithms: false }));
+const hosts = ["A", "B", "C"].map((id) => ({ id, label: `Host ${id}`, folder: "", type: "ssh", oldAlgorithms: false }));
 let root: Root;
 let container: HTMLElement;
 const show = (search: string) => {
@@ -87,5 +87,21 @@ describe("The tabs of the Hosts page", () => {
     act(() => connectSession("A"));
     expect(state.mounted.length).toBeGreaterThan(before);
     expect(panes()).toEqual(["active screen of A"]);
+  });
+
+  it("stand side by side, and stay the same sessions when the places change", () => {
+    show("host=A");
+    show("host=B");
+    const screens = [...container.querySelectorAll("[data-pane]")];
+    click("2 sessions side by side");
+    expect(panes()).toEqual(["beside screen of A", "active screen of B"]);
+    show("host=C");
+    // The new one takes the place of the one that was chosen before it.
+    expect(panes()).toEqual(["beside screen of A", "hidden screen of B", "active screen of C"]);
+    click("3 sessions side by side");
+    expect(panes()).toEqual(["beside screen of A", "beside screen of B", "active screen of C"]);
+    click("One session");
+    expect(panes()).toEqual(["hidden screen of A", "hidden screen of B", "active screen of C"]);
+    expect([...container.querySelectorAll("[data-pane]")].slice(0, 2)).toEqual(screens);
   });
 });

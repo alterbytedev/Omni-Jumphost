@@ -16,6 +16,7 @@ import { addDays } from "@/lib/dates";
 import { parseForm } from "@/lib/forms";
 import { allFolders, folderRows } from "@/lib/host-folders";
 import { createHighlighter } from "@/lib/highlight";
+import { arrange } from "@/components/dashboard/hosts/split";
 import { lastOutput, plainText } from "@/lib/transcript";
 import { typedLines } from "@/lib/typed-lines";
 import { moveItem } from "@/lib/reorder";
@@ -56,6 +57,7 @@ const nothing = () => {};
 
 /** By the name of the function, and after a comma what is special. Also texts that someone could send on purpose. */
 const FUNCTIONS: Record<string, (size: number) => () => unknown> = {
+  arrange: using((n) => many(n, (i) => `host${i}`), (tabs) => arrange(tabs.slice(0, 4), tabs, tabs.at(-1), tabs[0], 4)),
   allFolders: using((n) => many(n, (i) => `site${i % 50}/rack${i}`), allFolders),
   folderRows: using((n) => many(n, (i) => ({ folder: `site${i % 50}/rack${i}`, label: `host ${i}` })), (hosts) => folderRows(allFolders(hosts.map(({ folder }) => folder)), hosts, new Set())),
   typedLines: using((n) => many(n, (i): [number, string, string] => [i, "i", "ls -l\r"]), typedLines),

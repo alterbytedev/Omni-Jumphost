@@ -104,10 +104,12 @@ docker compose down       # add -v to delete the database too
 
 ## The screen
 
-The **Hosts** page lists every host in a table. They also stand in the sidebar, in folders that open and close, with a
-filter above them. A click connects, and opens a tab above the screen. Sessions in other tabs keep running; a green dot
-in the sidebar marks a connected host. The **×** of a tab ends its session, after a question when it is connected. A
-right-click on a host has **Connect**, **Connect in a new window**, **Edit** and **Delete**.
+The **Hosts** page lists every host in a table, in folders that open and close. Every other page, and a session, has the
+same tree in the sidebar, with a filter above it. A click connects, and opens a tab above the screen. Sessions in other
+tabs keep running; a green dot marks a connected host. With two or more open, **2**, **3** or **4** beside the tabs puts
+them side by side (from a tablet on); the chosen tab takes the place of the one chosen before, and no session is
+restarted. The **×** of a tab ends its session, after a question when it is connected. A row of the table has
+**Connect** and a **⋯** menu; a right-click on a host in the sidebar has the same.
 
 **New window**, above the screen, moves a session to a window of its own, without menus. The terminal or desktop
 follows the size of that window, and the session stays when you leave the Hosts page. Moving signs in again.
