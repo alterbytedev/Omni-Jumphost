@@ -142,7 +142,8 @@ them with a right-click on the host or in the list. A connection uses a change a
   **Settings → Logs** what is recorded: SSH and Telnet (on at first), RDP and browsers (off). Who connects is
   told, and a red **REC** stands above a session that really is, next to its notes. Keys typed in a desktop or browser are not recorded. The screens are films in the volume `recordings`: **not
   encrypted**, without a limit of size, in no backup of the database, and deleted when the time of the log is over.
-  A recorded terminal shows its last 2000 lines, so a long session still opens at once. **Download .txt** has all of it
+  A recorded terminal shows its last 2000 lines, so a long session still opens at once. **Typed** below it can be
+  searched, and a click on a line scrolls the screen to where it ran. **Download .txt** has all of it
   as plain text (a full-screen program such as an editor comes out mixed up); who downloads is in the activity log.
 - **Remote storage:** under **Settings → Logs** a super admin can have each finished recording copied to an
   S3-compatible bucket, or an SFTP, SMB or WebDAV server, with a short how-to behind **?**. Screens go as `.guac`,
