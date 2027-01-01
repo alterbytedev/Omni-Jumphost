@@ -38,6 +38,7 @@ who signs up is in it, and no text says "tenant": `src/lib/tenant-words.ts` has 
 | `src/lib/rich-text.ts` | What text with formatting can hold, and `getPlainText` |
 | `src/lib/time-zones.ts` | The time zones a tenant can choose for its screens (`TIME_ZONES`), `fromLocalTime` for a typed time and `summaryInZone` for the time inside a stored log text. A stored moment on a screen is a `LocalTime` (`providers/time-zone-provider.tsx`); in a sentence of the server, pass `tenant.timeZone` to `formatDateTime` |
 | `src/lib/typed-lines.ts` | `typedLines`: the lines typed in a recorded terminal session |
+| `src/lib/dangerous-command.ts` | `createBrake`, `isDangerous`: commands that a terminal on a production host asks about first |
 | `src/lib/highlight.ts` | `createHighlighter`: colors words and addresses in the output of a terminal as it streams |
 | `src/lib/transcript.ts` | `lastOutput`: the end of a recorded terminal that a browser shows (`SHOWN_LINES`); `plainText`: all of it for a .txt file |
 | `src/lib/server/ssh-key.ts` | SSH keys in the formats of OpenSSH: `newKeyPair`, `publicKeyOf` |

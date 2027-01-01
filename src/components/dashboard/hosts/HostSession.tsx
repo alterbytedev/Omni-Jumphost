@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type DragEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type DragEvent, type ReactNode, useEffectEvent } from "react";
 import { FolderTree, Pin, PinOff, Plug, PowerOff, SlidersHorizontal, SquareArrowOutUpRight, SquareTerminal, Unplug } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
@@ -143,6 +143,10 @@ export function HostSession({ tab, host, isActive, onMoved }: { tab: string; hos
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isAsking, setIsAsking] = useState(false);
   const [isDisabling, setIsDisabling] = useState(false);
+  /** A dangerous command that waits for a yes. */
+  const [held, setHeld] = useState<{ command: string; send: () => void }>();
+  /** Only a production host asks. Read when it happens: a new mark starts no session anew. */
+  const askBefore = useEffectEvent((command: string, send: () => void) => (host.isProduction ? setHeld({ command, send }) : send()));
   const router = useRouter();
   const [state, setState] = useState<State>({ name: "asking" });
   /** Undefined until the person asks to connect. */
@@ -178,6 +182,7 @@ export function HostSession({ tab, host, isActive, onMoved }: { tab: string; hos
         opened = await (isDesktop ? openDesktop : openSession)(room, ticket, {
           onConnected: (old, id, recorded = isRecorded) => show({ name: "connected", milliseconds: Math.round(performance.now() - startedAt), old, id, isRecorded: recorded }),
           onClosed: (reason) => show({ name: "closed", reason }),
+          onDangerous: (command, send) => askBefore(command, send),
           onKept: (on, reason) => {
             if (hasLeft) return;
             setSessionKept(tab, on);
@@ -285,6 +290,15 @@ export function HostSession({ tab, host, isActive, onMoved }: { tab: string; hos
           ) : state.name === "asking" ? null : (
             <Button variant="destructive" size="sm" disabled={state.name === "connecting"} onClick={() => session.current?.close()}><Unplug /><span className="max-sm:sr-only">Disconnect</span></Button>
           )}
+          <ConfirmDialog
+            open={held !== undefined}
+            onOpenChange={(open) => { if (!open) setHeld(undefined); }}
+            title="Send this to production?"
+            description={held && `On ${host.label}: ${held.command.slice(-200)}`}
+            confirmLabel="Send"
+            variant="destructive"
+            onConfirm={async () => held?.send()}
+          />
           <DisableBrowserDialog host={isDisabling ? host : undefined} onClose={() => setIsDisabling(false)} />
           <HostSettings host={isSettingsOpen ? host : undefined} onClose={() => setIsSettingsOpen(false)} />
           <ConfirmDialog

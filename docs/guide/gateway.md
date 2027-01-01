@@ -132,7 +132,10 @@ them with a right-click on the host or in the list. A connection uses a change a
   hosts in it, the person also enters their password. Deleting one host asks only to confirm.
 - **Marks of a folder:** **Color and production** in the menu of a folder (who may manage hosts). The color shows on the
   folder, in the menu, and as a line above a session; a folder without one takes it from the folder around it. **Production**
-  marks all below it, and a session there says so. Marks keep with the folder through a new name.
+  marks all below it, and a session there says so. A terminal on a production host asks before it sends a command such as
+  `reload`, `write erase`, `shutdown`, `rm -rf` or `drop table`, also from the history or a paste. It is a brake against
+  slips, not security: a script, an alias or a short form (`relo`) gets past it, and so does a full-screen program
+  (also inside `tmux` or `screen`). Marks keep with the folder through a new name.
 - **Notes:** before every connect the page asks for them, such as a ticket number. They go into the activity log.
 - **Recordings:** **Recordings & logs** in the menu lists the recorded sessions, filtered by kind (SSH, Telnet, RDP,
   browser), period, person, host or notes, with **View** or **Play**. Its tab **Activity log** has every line. A super admin chooses in

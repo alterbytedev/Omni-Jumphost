@@ -1,4 +1,5 @@
 import "@xterm/xterm/css/xterm.css";
+import { createBrake } from "@/lib/dangerous-command";
 import { createHighlighter } from "@/lib/highlight";
 import { terminalLook } from "./terminal-look";
 import { getTerminalPrefs, onTerminalPrefs } from "./terminal-prefs";
@@ -24,6 +25,8 @@ export interface SessionEvents {
   /** `isRecorded`: what the gateway says of a terminal. A desktop does not say. */
   onConnected: (old: string[], id?: string, isRecorded?: boolean) => void;
   onClosed: (reason: string) => void;
+  /** A terminal is about to send a dangerous command. Nothing is sent unless `send` is called. */
+  onDangerous?: (command: string, send: () => void) => void;
   /** Always-on is on or off. `reason`: why it could not be switched on. */
   onKept?: (on: boolean, reason?: string) => void;
 }
@@ -35,7 +38,7 @@ type GatewayMessage =
   | { type: "closed"; reason: string };
 
 /** Shows the terminal in `element`, and sends its keys and size back. */
-export async function openSession(element: HTMLElement, ticket: string, { onConnected, onClosed, onKept }: SessionEvents): Promise<OpenSession> {
+export async function openSession(element: HTMLElement, ticket: string, { onConnected, onClosed, onKept, onDangerous }: SessionEvents): Promise<OpenSession> {
   // They need a window, so they are not loaded on the server.
   const [{ Terminal }, { FitAddon }] = await Promise.all([import("@xterm/xterm"), import("@xterm/addon-fit")]);
   // The font and ground of the page around it, before a theme changes them.
@@ -72,7 +75,22 @@ export async function openSession(element: HTMLElement, ticket: string, { onConn
   });
 
   const encoder = new TextEncoder();
-  terminal.onData((text) => { if (isOpen()) socket.send(encoder.encode(text)); });
+  const brake = createBrake();
+  /** The line at the cursor, with the rows that it wrapped over. */
+  const cursorLine = () => {
+    const buffer = terminal.buffer.active;
+    let row = buffer.baseY + buffer.cursorY;
+    let line = buffer.getLine(row)?.translateToString(true) ?? "";
+    while (buffer.getLine(row)?.isWrapped) line = (buffer.getLine(--row)?.translateToString() ?? "") + line;
+    return line;
+  };
+  const send = (text: string) => { if (isOpen()) socket.send(encoder.encode(text)); };
+  terminal.onData((text) => {
+    // A program over the whole screen, such as an editor, runs no command on Enter.
+    const command = terminal.buffer.active.type === "normal" ? brake(text, cursorLine) : null;
+    if (command && onDangerous) onDangerous(command, () => { send(text); terminal.focus(); });
+    else send(text);
+  });
   // Mouse reports of some programs: every character is one byte.
   terminal.onBinary((text) => { if (isOpen()) socket.send(Uint8Array.from(text, (letter) => letter.charCodeAt(0))); });
 
