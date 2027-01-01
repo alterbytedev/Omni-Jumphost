@@ -5,6 +5,7 @@ import { createRecorder, type RecordedEvent } from "../src/record.ts";
 const record = () => {
   const events: RecordedEvent[] = [];
   const recorder = createRecorder(async (part) => { events.push(...part.events); }, () => {});
+  recorder.start();
   return { recorder, of: async (kind: string) => { await recorder.end(); return events.filter((event) => event[1] === kind).map((event) => event[2]).join(""); } };
 };
 
@@ -24,4 +25,16 @@ test("leaves out what is typed after a question for a password, up to Enter", as
   for (const key of "s3cret\rls\r") recorder.input(Buffer.from(key));
   const typed = await of("i");
   assert.equal(typed, "[hidden]\rls\r");
+});
+
+test("a session that never connects leaves no recording", async () => {
+  let parts = 0;
+  const recorder = createRecorder(async () => { parts++; }, () => {});
+  recorder.size(80, 24);
+  recorder.output(Buffer.alloc(64 * 1024, "x"));
+  await recorder.end();
+  assert.equal(parts, 0);
+  recorder.start();
+  await recorder.end();
+  assert.equal(parts, 1);
 });

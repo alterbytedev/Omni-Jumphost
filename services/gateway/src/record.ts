@@ -24,6 +24,7 @@ export function createRecorder(send: (part: { seq: number; events: RecordedEvent
   let printed = "";
   let hidden = false;
   let full = false;
+  let live = false;
   let timer: NodeJS.Timeout | undefined;
   // One after the other, so the parts arrive in order.
   let sending = Promise.resolve();
@@ -31,7 +32,7 @@ export function createRecorder(send: (part: { seq: number; events: RecordedEvent
   function flush(): Promise<void> {
     clearTimeout(timer);
     timer = undefined;
-    if (!events.length) return sending;
+    if (!live || !events.length) return sending;
     const part = { seq: seq++, events, truncated: full };
     events = [];
     waiting = 0;
@@ -76,6 +77,11 @@ export function createRecorder(send: (part: { seq: number; events: RecordedEvent
     },
     size(cols: number, rows: number): void {
       add("r", `${cols}x${rows}`);
+    },
+    /** Nothing leaves before the session is connected: one that never started has nothing to watch. */
+    start(): void {
+      live = true;
+      void flush();
     },
     end: flush,
   };

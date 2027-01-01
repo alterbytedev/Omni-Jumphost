@@ -13,6 +13,7 @@ export function createAudit(send: (event: AuditEvent, reason: string, seconds?: 
     connected(): void {
       if (done || since !== undefined) return;
       since = Date.now();
+      recording?.start();
       send("connected", "");
     },
     /** A browser came back to an always-on session. Its end is told by who started it. */
