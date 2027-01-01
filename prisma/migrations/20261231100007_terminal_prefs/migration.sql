@@ -1,0 +1,1 @@
+ALTER TABLE "User" ADD COLUMN "terminal_prefs" TEXT NOT NULL DEFAULT '';

@@ -144,6 +144,9 @@ them with a right-click on the host or in the list. A connection uses a change a
   file is kept unless the switch to delete it is on. The time of the log also removes the copies. An S3 or WebDAV
   file is sent in one piece, so the limit of the provider for one upload counts. For a folder on the server of the
   jump host, or on a share mounted there, choose SFTP and the network address of that server.
+- **View** above a terminal: **Highlight words and addresses** colors `down`, `error` and the like red, `up` green and
+  IPv4 addresses cyan, in new output. Text that the host colored itself and full screen programs stay as they are. The
+  choice is saved with the account of the person.
 - **Import CSV** (`hosts:manage`, under **⋯** above the list): a file or pasted lines. The first line names the columns `name, protocol, address,
   port, username, password, folder, notes`. A line without a password becomes a host that asks for it. One wrong line
   and nothing is imported. A name that is in the folder already is left out. At most 500 hosts at once.

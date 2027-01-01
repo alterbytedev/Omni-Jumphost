@@ -30,6 +30,8 @@ model User {
   notifications     Notification[]
   tasks             BackgroundTask[]
   pushSubscriptions PushSubscription[]
+  /// How their terminals look, as JSON. See preference.service.ts
+  terminalPrefs     String             @default("") @map("terminal_prefs")
 
   @@unique([email])
   @@map("User")

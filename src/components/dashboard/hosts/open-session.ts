@@ -1,4 +1,6 @@
 import "@xterm/xterm/css/xterm.css";
+import { createHighlighter } from "@/lib/highlight";
+import { getTerminalPrefs } from "./terminal-prefs";
 
 /** Where the proxy sends the WebSocket on to the gateway, see services/gateway/Caddyfile. */
 export const GATEWAY_PATH = "/gateway";
@@ -63,10 +65,11 @@ export async function openSession(element: HTMLElement, ticket: string, { onConn
   // Mouse reports of some programs: every character is one byte.
   terminal.onBinary((text) => { if (isOpen()) socket.send(Uint8Array.from(text, (letter) => letter.charCodeAt(0))); });
 
+  const highlight = createHighlighter();
   let reason = "The connection to the gateway was lost.";
   socket.onopen = sendSize;
   socket.onmessage = ({ data }: MessageEvent<ArrayBuffer | string>) => {
-    if (typeof data !== "string") return terminal.write(new Uint8Array(data));
+    if (typeof data !== "string") return terminal.write(highlight(new Uint8Array(data), getTerminalPrefs().highlight));
     const message = JSON.parse(data) as GatewayMessage;
     if (message.type === "closed") {
       reason = message.reason;

@@ -18,6 +18,8 @@ import { addFiles, dropped, sendToHost } from "./files-api";
 import { HostSettings } from "./HostSettings";
 import { openDesktop } from "./open-desktop";
 import { openSession, type OpenSession } from "./open-session";
+import { TerminalViewMenu } from "./TerminalViewMenu";
+import { useTerminalPrefs } from "./terminal-prefs";
 import { connectSession, keepSession, openWindow, setSessionControls, setSessionKept, setSessionState, tabName, useSessions } from "./session-store";
 
 type State =
@@ -149,6 +151,7 @@ export function HostSession({ tab, host, isActive, onMoved }: { tab: string; hos
   const [isShowingFiles, setIsShowingFiles] = useState(false);
   const isKept = Boolean(useSessions().get(tab)?.isKept);
   const [hostPath, setHostPath] = useState("");
+  const prefs = useTerminalPrefs();
   const sessionId = state.name === "connected" ? state.id : undefined;
   useEffect(() => {
     const element = screen.current;
@@ -262,6 +265,7 @@ export function HostSession({ tab, host, isActive, onMoved }: { tab: string; hos
               {isKept ? <PinOff /> : <Pin />}<span className="max-sm:sr-only">{isKept ? "Disable always-on" : "Always-on"}</span>
             </Button>
           )}
+          {!isDesktop && <TerminalViewMenu prefs={prefs} />}
           {host.running?.canDisable && (
             <Button variant="ghost" size="sm" className="text-destructive" onClick={() => setIsDisabling(true)}><PowerOff /><span className="max-sm:sr-only">Disable public browser</span></Button>
           )}
