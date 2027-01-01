@@ -5,7 +5,6 @@
 | Guide | Read it to |
 | --- | --- |
 | [Getting started](./guide/getting-started.md) | Look up a setting or a command, solve problems |
-| [Start your app](./guide/start-your-app.md) | Turn this template into your own app: remove what you do not need, set it up, and keep getting updates |
 | [Deployment](./guide/deployment.md) | Put the app online on your own server or on Vercel, update it, go back, restore a backup |
 | [Several servers](./guide/several-servers.md) | Run several copies of the app behind a load balancer |
 | [Developer guide](./guide/developer-guide.md) | Add pages, data and forms, with code you can copy |

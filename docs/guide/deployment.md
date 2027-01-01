@@ -1,5 +1,8 @@
 # Deployment
 
+**Installing Omni Jumphost? Follow [Install](../../README.md#install) instead.** This page is about the web app alone,
+without the gateway, so no session to a host opens with it.
+
 Put the app online, on [your own server](#on-your-own-server) or on [Vercel](#on-vercel).
 What each setting means is in [Getting started](./getting-started.md#settings).
 
@@ -8,9 +11,9 @@ What each setting means is in [Getting started](./getting-started.md#settings).
 The `Dockerfile` in the root builds one image. Use it on any server that runs Docker.
 
 ```bash
-docker build -t saas-kit .
-docker run -d --name saas-kit --restart unless-stopped -v "$PWD/.env:/app/.env:ro" -p 3000:3000 saas-kit
-docker logs -f saas-kit
+docker build -t omni-jumphost-app .
+docker run -d --name omni-jumphost-app --restart unless-stopped -v "$PWD/.env:/app/.env:ro" -p 3000:3000 omni-jumphost-app
+docker logs -f omni-jumphost-app
 ```
 
 - **`.env`** is mounted as a file. `--env-file` would keep the quotes around a value as part of it. The app runs as user 1000, who must be able to read the file.
@@ -20,7 +23,7 @@ docker logs -f saas-kit
 - Every start first updates the database.
 - https: put a web server such as Caddy or Nginx in front of port 3000.
 - Several copies behind a load balancer: [Several servers](./several-servers.md).
-- A new version: `git pull`, build again, `docker rm -f saas-kit`, and the same `docker run`.
+- A new version: `git pull`, build again, `docker rm -f omni-jumphost-app`, and the same `docker run`.
 
 ## On your own server
 
@@ -35,8 +38,8 @@ docker logs -f saas-kit
 
 ```bash
 sudo apt-get update && sudo apt-get install -y git
-git clone https://github.com/alterbytedev/alterbyte-saas-kit.git
-cd alterbyte-saas-kit
+git clone https://github.com/alterbytedev/prisma-jumphost.git
+cd prisma-jumphost
 sudo ./scripts/install-production.sh
 ```
 
@@ -73,7 +76,7 @@ sign in or change the code, and starts again by itself after a crash or a restar
 
 ```bash
 # A new version. The site stays online, and keeps the old version when the new one does not work.
-cd alterbyte-saas-kit && git pull && sudo ./scripts/install-production.sh
+cd prisma-jumphost && git pull && sudo ./scripts/install-production.sh
 
 systemctl status alterbyte                # is it running?
 sudo journalctl -u alterbyte -f           # what it says

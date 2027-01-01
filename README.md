@@ -12,7 +12,7 @@ On a new **Debian 13** server with `sudo`, about 10 minutes with the first build
 
 ```bash
 sudo apt-get update && sudo apt-get install -y git openssl
-git clone -b m0 https://github.com/alterbytedev/prisma-jumphost.git
+git clone https://github.com/alterbytedev/prisma-jumphost.git
 cd prisma-jumphost
 sudo ./scripts/install-jumphost.sh
 ```
@@ -25,7 +25,7 @@ By hand instead:
 
 ```bash
 sudo apt-get update && sudo apt-get install -y git docker.io docker-compose docker-buildx openssl
-git clone -b m0 https://github.com/alterbytedev/prisma-jumphost.git
+git clone https://github.com/alterbytedev/prisma-jumphost.git
 cd prisma-jumphost/services/gateway
 cp .env.example .env      # then fill it in; it says how to make each secret
 sudo docker compose up -d --build
@@ -135,7 +135,7 @@ The app is Next.js, React and TypeScript with PostgreSQL and Prisma. The session
 This starts the app alone:
 
 ```bash
-git clone -b m0 https://github.com/alterbytedev/prisma-jumphost.git
+git clone https://github.com/alterbytedev/prisma-jumphost.git
 cd prisma-jumphost
 ./scripts/install-dev.sh     # Ubuntu or Debian: installs what is missing and starts http://localhost:3000
 ```

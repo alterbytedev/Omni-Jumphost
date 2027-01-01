@@ -17,7 +17,7 @@ Test teknis (M0). Host diatur dari layar Hosts dan tersimpan di database.
 
 ## 0. Perbaikan dan sisa M0
 
-- [x] 0.1 SSH/RDP ditolak di `jumphostalter.alterbytelabs.com` (alamat di `.env` masih yang lama)
+- [x] 0.1 SSH/RDP ditolak di server live (alamat di `.env` masih yang lama)
 - [x] 0.2 Pesan yang jelas kalau alamat halaman tidak cocok, dan boleh lebih dari satu alamat (`MORE_URLS`)
 - [x] 0.3 Sesi putus ditinggal: sesi idle 6 menit bertahan, jadi koneksi dari laptop yang terputus (sleep atau jaringan)
 - [~] 0.4 Cek browser yang kadang gagal: ganti tab dan gambar RDP sudah diperbaiki; cek `put`/`get` pernah 1 kali tanpa jawaban, sebabnya belum ketemu

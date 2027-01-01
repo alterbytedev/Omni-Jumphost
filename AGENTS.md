@@ -1,6 +1,6 @@
 # AGENTS.md
 
-The starting point for every AI agent (Codex, Cursor, Claude and others) in **alterbyte-saas-kit**, a Next.js template for business apps. People start at [README.md](./README.md) and [docs/README.md](./docs/README.md).
+The starting point for every AI agent (Codex, Cursor, Claude and others) in **Omni Jumphost**, a jump host in the browser, built on a Next.js kit for business apps. People start at [README.md](./README.md) and [docs/README.md](./docs/README.md).
 
 ## Always
 

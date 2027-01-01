@@ -1,6 +1,7 @@
 {
   "name": "omni-jumphost",
   "version": "1.0.0",
+  "description": "A jump host in the browser: SSH, Telnet, RDP, file transfer and browsers",
   "private": true,
   "license": "MIT",
   "sideEffects": [
