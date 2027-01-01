@@ -9,5 +9,5 @@ import { getActiveTenant } from "@/lib/server/tenant";
 export const GET = withPermissionAndRateLimit(["hosts:connect"], async (_request, user) => {
   const [tenant, permissions] = await Promise.all([getActiveTenant(user), getPermissions(user)]);
   const reach = await readReach(tenant.id, { userId: user.id, seesAll: seesAllHosts(permissions) });
-  return NextResponse.json(reach, { headers: { "Cache-Control": "no-store" } });
+  return NextResponse.json({ data: reach }, { headers: { "Cache-Control": "no-store" } });
 });
